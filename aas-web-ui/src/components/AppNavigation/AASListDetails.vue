@@ -54,7 +54,7 @@
           @click="gotoSubmodelList()"
         />
         <!-- Download AAS on Desktop -->
-        <v-tooltip location="end" :open-delay="600">
+        <v-tooltip location="end">
           <template #activator="{ props }">
             <v-btn
               v-if="singleAas && !isMobile"
@@ -96,6 +96,13 @@
             :v-chip-content="
               getKeyTypeAbbreviation(assetAdministrationShellData.modelType)
             "
+          />
+          <!-- AAS DerivedFrom -->
+          <v-divider v-if="assetAdministrationShellData?.derivedFrom?.keys?.length > 0" />
+
+          <DerivedFromElement
+            v-if="assetAdministrationShellData?.derivedFrom?.keys?.length > 0"
+            :derived-from-object="assetAdministrationShellData.derivedFrom"
           />
           <!-- AAS Administrative Information-->
           <v-divider v-if="assetAdministrationShellData?.administration" />
