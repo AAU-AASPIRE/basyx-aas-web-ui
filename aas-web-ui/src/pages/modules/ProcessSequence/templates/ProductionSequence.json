@@ -1,0 +1,3852 @@
+{
+  "modelType": "Submodel",
+  "kind": "Template",
+  "id": "https://smartproductionlab.aau.dk/templates/ProductionSequence/3/0",
+  "idShort": "ProductionSequence",
+  "semanticId": {
+    "type": "ExternalReference",
+    "keys": [
+      {
+        "type": "GlobalReference",
+        "value": "https://smartproductionlab.aau.dk/SubmodelTemplate/ProductionSequence/3/0"
+      }
+    ]
+  },
+  "submodelElements": [
+    {
+      "modelType": "Property",
+      "idShort": "Revision",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Revision/1/0"
+          }
+        ]
+      },
+      "valueType": "xs:nonNegativeInteger",
+      "value": "0",
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Property",
+      "idShort": "SequenceId",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/SequenceId/1/0"
+          }
+        ]
+      },
+      "valueType": "xs:string",
+      "value": "product",
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Property",
+      "idShort": "Name",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+          }
+        ]
+      },
+      "valueType": "xs:string",
+      "value": "Product",
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "Property",
+      "idShort": "Role",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Role/1/0"
+          }
+        ]
+      },
+      "valueType": "xs:string",
+      "value": "Primary",
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "ReferenceElement",
+      "idShort": "Subject",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Subject/1/0"
+          }
+        ]
+      },
+      "value": {
+        "type": "ModelReference",
+        "keys": [
+          {
+            "type": "AssetAdministrationShell",
+            "value": "urn:example:product"
+          }
+        ]
+      },
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "SubmodelElementCollection",
+      "idShort": "Steps",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+          }
+        ]
+      },
+      "value": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Step_0000",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "NodeId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Filling_1",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Kind",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "step",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Filling",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Order",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:nonNegativeInteger",
+              "value": "0",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Outputs",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Outputs/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Output_0000",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Output/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "OutputId",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/OutputId/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "measured-weight",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "Measured weight",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "DataType",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/DataType/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "number",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Unit",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Unit/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "g",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "ReferenceElement",
+                      "idShort": "ResultReference",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/ResultReference/1/0"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "type": "ModelReference",
+                        "keys": [
+                          {
+                            "type": "Submodel",
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                          },
+                          {
+                            "type": "SubmodelElementCollection",
+                            "value": "Dispensing"
+                          },
+                          {
+                            "type": "SubmodelElementCollection",
+                            "value": "Start"
+                          },
+                          {
+                            "type": "Operation",
+                            "value": "Start"
+                          },
+                          {
+                            "type": "Property",
+                            "value": "Weight"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "ZeroToOne",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "ProcessOwner",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/ProcessOwner/1/0"
+                  }
+                ]
+              },
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "AssetAdministrationShell",
+                    "value": "https://smartproductionlab.aau.dk/demo/pharma/aas/vial-2ml"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "ProcessReference",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/ProcessReference/1/0"
+                  }
+                ]
+              },
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "Submodel",
+                    "value": "https://smartproductionlab.aau.dk/demo/pharma/sm/vial-2ml/parameters"
+                  },
+                  {
+                    "type": "SubmodelElement",
+                    "value": "Processes"
+                  },
+                  {
+                    "type": "SubmodelElement",
+                    "value": "Process_2"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "ParameterOverrides",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/ParameterOverrides/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Override_0",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/ParameterOverride/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "ReferenceElement",
+                      "idShort": "ParameterReference",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/ParameterReference/1/0"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "type": "ModelReference",
+                        "keys": [
+                          {
+                            "type": "Submodel",
+                            "value": "https://smartproductionlab.aau.dk/demo/pharma/sm/vial-2ml/parameters"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "Processes"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "Process_2"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "ProductParameters"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "FillVolume"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Value",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Value/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "1.8",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "DataType",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/DataType/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "xs:double",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Unit",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Unit/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "mL",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "ZeroToOne",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "Resource",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Resource/1/0"
+                  }
+                ]
+              },
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "AssetAdministrationShell",
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "Skill",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Skill/1/0"
+                  }
+                ]
+              },
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "Submodel",
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                  },
+                  {
+                    "type": "SubmodelElementCollection",
+                    "value": "Dispensing"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "ExecutionMode",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/ExecutionMode/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "station",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Bindings",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Bindings/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Binding_0000",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Binding/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "Volume",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "ReferenceElement",
+                      "idShort": "SourceAas",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/SourceAas/1/0"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "type": "ModelReference",
+                        "keys": [
+                          {
+                            "type": "AssetAdministrationShell",
+                            "value": "https://smartproductionlab.aau.dk/demo/pharma/aas/vial-2ml"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "ZeroToOne",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "ReferenceElement",
+                      "idShort": "SourceElement",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/SourceElement/1/0"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "type": "ModelReference",
+                        "keys": [
+                          {
+                            "type": "Submodel",
+                            "value": "https://smartproductionlab.aau.dk/demo/pharma/sm/vial-2ml/parameters"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "Processes"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "Process_2"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "ProductParameters"
+                          },
+                          {
+                            "type": "SubmodelElement",
+                            "value": "FillVolume"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "ZeroToOne",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "ReferenceElement",
+                      "idShort": "InputReference",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/InputReference/1/0"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "type": "ModelReference",
+                        "keys": [
+                          {
+                            "type": "Submodel",
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                          },
+                          {
+                            "type": "SubmodelElementCollection",
+                            "value": "Dispensing"
+                          },
+                          {
+                            "type": "SubmodelElementCollection",
+                            "value": "Start"
+                          },
+                          {
+                            "type": "Operation",
+                            "value": "Start"
+                          },
+                          {
+                            "type": "Property",
+                            "value": "Volume"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "ZeroToOne",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Step_0001",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "NodeId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "decision",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Kind",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "decision",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Weight decision",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Order",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:nonNegativeInteger",
+              "value": "1",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Condition",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Condition/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "Property",
+                  "idShort": "ConditionType",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/ConditionType/1/0"
+                      }
+                    ]
+                  },
+                  "valueType": "xs:string",
+                  "value": "all",
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "One",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Conditions",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Conditions/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Condition_0000",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Condition/1/0"
+                          }
+                        ]
+                      },
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "ConditionType",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/ConditionType/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "comparison",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Operator",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Operator/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "gte",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Unit",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Unit/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "g",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "SubmodelElementCollection",
+                          "idShort": "Expected",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Expected/1/0"
+                              }
+                            ]
+                          },
+                          "value": [
+                            {
+                              "modelType": "Property",
+                              "idShort": "DataType",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/DataType/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "number",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "Value",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Value/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:double",
+                              "value": "2",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "SubmodelElementCollection",
+                          "idShort": "Operand",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Operand/1/0"
+                              }
+                            ]
+                          },
+                          "value": [
+                            {
+                              "modelType": "Property",
+                              "idShort": "OperandType",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/OperandType/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "output",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "StepId",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/StepId/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "Filling_1",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "OutputId",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/OutputId/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "measured-weight",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "ZeroToOne",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Order",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:nonNegativeInteger",
+                          "value": "0",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "OneToMany",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Condition_0001",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Condition/1/0"
+                          }
+                        ]
+                      },
+                      "value": [
+                        {
+                          "modelType": "Property",
+                          "idShort": "ConditionType",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/ConditionType/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "comparison",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Operator",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Operator/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "lte",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Unit",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Unit/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:string",
+                          "value": "g",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "SubmodelElementCollection",
+                          "idShort": "Expected",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Expected/1/0"
+                              }
+                            ]
+                          },
+                          "value": [
+                            {
+                              "modelType": "Property",
+                              "idShort": "DataType",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/DataType/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "number",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "Value",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Value/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:double",
+                              "value": "2.1",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "SubmodelElementCollection",
+                          "idShort": "Operand",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Operand/1/0"
+                              }
+                            ]
+                          },
+                          "value": [
+                            {
+                              "modelType": "Property",
+                              "idShort": "OperandType",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/OperandType/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "output",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "StepId",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/StepId/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "Filling_1",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "modelType": "Property",
+                              "idShort": "OutputId",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/OutputId/1/0"
+                                  }
+                                ]
+                              },
+                              "valueType": "xs:string",
+                              "value": "measured-weight",
+                              "qualifiers": [
+                                {
+                                  "type": "SMT/Cardinality",
+                                  "kind": "TemplateQualifier",
+                                  "valueType": "xs:string",
+                                  "value": "One",
+                                  "semanticId": {
+                                    "type": "ExternalReference",
+                                    "keys": [
+                                      {
+                                        "type": "GlobalReference",
+                                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "ZeroToOne",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "modelType": "Property",
+                          "idShort": "Order",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                              }
+                            ]
+                          },
+                          "valueType": "xs:nonNegativeInteger",
+                          "value": "1",
+                          "qualifiers": [
+                            {
+                              "type": "SMT/Cardinality",
+                              "kind": "TemplateQualifier",
+                              "valueType": "xs:string",
+                              "value": "One",
+                              "semanticId": {
+                                "type": "ExternalReference",
+                                "keys": [
+                                  {
+                                    "type": "GlobalReference",
+                                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ],
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "OneToMany",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "One",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Branches",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branches/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Branch_0000",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branch/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "BranchId",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/BranchId/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "yes",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "Yes",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Order",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:nonNegativeInteger",
+                      "value": "0",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Steps",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Branch_0001",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branch/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "BranchId",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/BranchId/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "no",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "No",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Order",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:nonNegativeInteger",
+                      "value": "1",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Steps",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Step_0002",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "NodeId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "optional",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Kind",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "conditional",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Periodic inspection",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Order",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:nonNegativeInteger",
+              "value": "2",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Condition",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Condition/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "Property",
+                  "idShort": "ConditionType",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/ConditionType/1/0"
+                      }
+                    ]
+                  },
+                  "valueType": "xs:string",
+                  "value": "everyNthProduct",
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "One",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "EveryNProducts",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/EveryNProducts/1/0"
+                      }
+                    ]
+                  },
+                  "valueType": "xs:positiveInteger",
+                  "value": "5",
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "One",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "modelType": "Property",
+                  "idShort": "CounterScope",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/CounterScope/1/0"
+                      }
+                    ]
+                  },
+                  "valueType": "xs:string",
+                  "value": "productionRun",
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "One",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Steps",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Step_0003",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "NodeId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "call",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Kind",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "call",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Subprocess",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Order",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:nonNegativeInteger",
+              "value": "3",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "ReferenceElement",
+              "idShort": "SequenceReference",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/SequenceReference/1/0"
+                  }
+                ]
+              },
+              "value": {
+                "type": "ModelReference",
+                "keys": [
+                  {
+                    "type": "Submodel",
+                    "value": "https://smartproductionlab.aau.dk/templates/ProductionSequence/3/0"
+                  },
+                  {
+                    "type": "SubmodelElementCollection",
+                    "value": "Subprocesses"
+                  },
+                  {
+                    "type": "SubmodelElementCollection",
+                    "value": "Subprocess_0000"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "ZeroToOne",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Step_0004",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "NodeId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "parallel",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Kind",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "parallel",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Parallel work",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Order",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:nonNegativeInteger",
+              "value": "4",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Branches",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branches/1/0"
+                  }
+                ]
+              },
+              "value": [
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Branch_0000",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branch/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "BranchId",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/BranchId/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "a",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "Branch A",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Order",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:nonNegativeInteger",
+                      "value": "0",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Steps",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "modelType": "SubmodelElementCollection",
+                  "idShort": "Branch_0001",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Branch/1/0"
+                      }
+                    ]
+                  },
+                  "value": [
+                    {
+                      "modelType": "Property",
+                      "idShort": "BranchId",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/BranchId/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "b",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Name",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:string",
+                      "value": "Branch B",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "Property",
+                      "idShort": "Order",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
+                          }
+                        ]
+                      },
+                      "valueType": "xs:nonNegativeInteger",
+                      "value": "1",
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "modelType": "SubmodelElementCollection",
+                      "idShort": "Steps",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                          }
+                        ]
+                      },
+                      "qualifiers": [
+                        {
+                          "type": "SMT/Cardinality",
+                          "kind": "TemplateQualifier",
+                          "valueType": "xs:string",
+                          "value": "One",
+                          "semanticId": {
+                            "type": "ExternalReference",
+                            "keys": [
+                              {
+                                "type": "GlobalReference",
+                                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "qualifiers": [
+                    {
+                      "type": "SMT/Cardinality",
+                      "kind": "TemplateQualifier",
+                      "valueType": "xs:string",
+                      "value": "ZeroToMany",
+                      "semanticId": {
+                        "type": "ExternalReference",
+                        "keys": [
+                          {
+                            "type": "GlobalReference",
+                            "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ],
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "One",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "modelType": "SubmodelElementCollection",
+      "idShort": "Subprocesses",
+      "semanticId": {
+        "type": "ExternalReference",
+        "keys": [
+          {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProductionSequence/LocalSubprocesses/1/0"
+          }
+        ]
+      },
+      "value": [
+        {
+          "modelType": "SubmodelElementCollection",
+          "idShort": "Subprocess_0000",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://smartproductionlab.aau.dk/ProductionSequence/SubprocessDefinition/1/0"
+              }
+            ]
+          },
+          "value": [
+            {
+              "modelType": "Property",
+              "idShort": "SequenceId",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/SequenceId/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "subprocess",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "Property",
+              "idShort": "Name",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
+                  }
+                ]
+              },
+              "valueType": "xs:string",
+              "value": "Subprocess",
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "modelType": "SubmodelElementCollection",
+              "idShort": "Steps",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Steps/1/0"
+                  }
+                ]
+              },
+              "qualifiers": [
+                {
+                  "type": "SMT/Cardinality",
+                  "kind": "TemplateQualifier",
+                  "valueType": "xs:string",
+                  "value": "One",
+                  "semanticId": {
+                    "type": "ExternalReference",
+                    "keys": [
+                      {
+                        "type": "GlobalReference",
+                        "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "qualifiers": [
+            {
+              "type": "SMT/Cardinality",
+              "kind": "TemplateQualifier",
+              "valueType": "xs:string",
+              "value": "ZeroToMany",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "qualifiers": [
+        {
+          "type": "SMT/Cardinality",
+          "kind": "TemplateQualifier",
+          "valueType": "xs:string",
+          "value": "ZeroToOne",
+          "semanticId": {
+            "type": "ExternalReference",
+            "keys": [
+              {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/SubmodelTemplates/Cardinality/1/0"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "description": [
+    {
+      "language": "en",
+      "text": "Application Production Sequence 3.0. See README.md for cardinalities, conditional node shapes, ownership and matching rules. Example values are illustrative defaults, not production prescriptions."
+    }
+  ]
+}
