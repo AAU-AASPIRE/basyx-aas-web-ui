@@ -322,7 +322,8 @@
       notice.value = `Recorded ${count} coordinate points in InfluxDB.`
     } catch (error_) {
       if (ticket === generation) {
-        error.value = String(error_); needsReload.value = true
+        error.value = String(error_)
+        needsReload.value = true
       }
     } finally {
       if (ticket === generation) busy.value = false

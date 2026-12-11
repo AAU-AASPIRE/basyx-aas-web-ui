@@ -106,7 +106,8 @@ async function sync (input: { aasId: string, expected: Element }, request: Incom
   for (const ref of shell.submodels ?? []) {
     const candidate = await read(`/submodels/${encode(ref.keys[0].value)}`)
     if (candidate.idShort === 'Variables') {
-      sm = candidate; break
+      sm = candidate
+      break
     }
   }
   const coordinates = field(field(sm, 'Measurements'), 'Coordinates')
