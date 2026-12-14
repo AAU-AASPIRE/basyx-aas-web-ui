@@ -274,12 +274,16 @@ rm -rf "$PLACEHOLDER_WORK_DIR"
 trap - EXIT
 
 COORDINATES_PID=""
+TRACE_PID=""
 BFF_PID=""
 NGINX_PID=""
 
 stop_processes() {
     if [ -n "$COORDINATES_PID" ]; then
         kill "$COORDINATES_PID" 2>/dev/null || true
+    fi
+    if [ -n "$TRACE_PID" ]; then
+        kill "$TRACE_PID" 2>/dev/null || true
     fi
     if [ -n "$NGINX_PID" ]; then
         kill "$NGINX_PID" 2>/dev/null || true
@@ -301,6 +305,10 @@ fi
 node /usr/src/app/dist-bff/configurator/server.js &
 COORDINATES_PID="$!"
 
+# The execution trace's analysis (read-only; the same InfluxDB credentials, bucket execution).
+node /usr/src/app/dist-bff/trace/server.js &
+TRACE_PID="$!"
+
 # Start Nginx
 nginx -g 'daemon off;' &
 NGINX_PID="$!"
@@ -308,6 +316,12 @@ NGINX_PID="$!"
 while :; do
     if ! kill -0 "$COORDINATES_PID" 2>/dev/null; then
         wait "$COORDINATES_PID"
+        EXIT_CODE="$?"
+        stop_processes
+        break
+    fi
+    if ! kill -0 "$TRACE_PID" 2>/dev/null; then
+        wait "$TRACE_PID"
         EXIT_CODE="$?"
         stop_processes
         break

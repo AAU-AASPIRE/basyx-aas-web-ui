@@ -1,0 +1,174 @@
+import type { Point } from '../../../server/trace/analysis'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { analyseBatch, analyseTask, criticalPath, parsePoints, shortName, toSpans } from '../../../server/trace/analysis'
+import { createTraceServer, fluxString, fluxTime } from '../../../server/trace/server'
+
+const T0 = Date.parse('2026-12-11T10:00:00Z')
+const U1 = 'urn:uuid:u1', U2 = 'urn:uuid:u2', MODULE = 'https://smartproductionlab.aau.dk/aas/filling#module'
+const run = { process: 'urn:process', run: 'r1', task_kind: 'production', controller: 'bt', batch: 'B1' }
+let ids = 0
+
+/** The points the controller writes for a span: start and end merged, as InfluxDB stores them. */
+function span (measurement: string, tags: Record<string, string>, start: number, end: number, fields: Record<string, string | number | boolean>, parent?: string): Point & { id: string } {
+  const id = `s${++ids}`
+  return { id, measurement, time: T0 + start, tags: { ...run, ...tags }, fields: { span_id: id, ...(parent ? { parent_id: parent } : {}), end_ns: (T0 + end) * 1e6, duration_ms: end - start, ...fields } }
+}
+
+/** A unit: Occupying (with the wait), Filling (invoke), Releasing; the times in ms from T0. */
+function unit (task: string, start: number, wait: number, holder?: string) {
+  const t = span('exec_task', { task }, start, start + wait + 3000, { status: 'succeeded' })
+  const occupy = span('exec_node', { task, node: 'occupy', capability: 'Occupying', resource: MODULE }, start + 100, start + 100 + wait + 400, { status: 'succeeded', outcome: 'done' }, t.id)
+  const waited = wait > 0
+    ? [span('exec_step', { task, node: 'occupy', phase: 'cond-wait' }, start + 100, start + 100 + wait, {}, occupy.id),
+        span('exec_check', { task, node: 'occupy', check: 'Pre' }, start + 100, start + 100 + wait, { result: true, polls: 58, query: 'ASK {}', evidence: JSON.stringify([{ subject: MODULE, property: 'https://smartproductionlab.aau.dk/dmp/state#OccupiedBy', value: holder, writer: 'bt:occupy', time: '2026-12-11T10:00:00Z' }]) }, occupy.id)]
+    : []
+  const fill = span('exec_node', { task, node: 'fill', capability: 'Filling', resource: MODULE }, start + wait + 600, start + wait + 2600, { status: 'succeeded' }, t.id)
+  const points: Point[] = [t, occupy, ...waited,
+    span('exec_step', { task, node: 'occupy', phase: 'invoke' }, start + 100 + wait, start + 100 + wait + 300, { invocation: 'urn:inv' }, occupy.id),
+    fill,
+    span('exec_step', { task, node: 'fill', phase: 'pre' }, start + wait + 600, start + wait + 650, {}, fill.id),
+    span('exec_step', { task, node: 'fill', phase: 'invoke' }, start + wait + 650, start + wait + 2400, {}, fill.id),
+    span('exec_step', { task, node: 'fill', phase: 'await' }, start + wait + 2400, start + wait + 2600, {}, fill.id)]
+  return points
+}
+
+/** Annotated CSV as InfluxDB answers: a table per series and field, each with its datatype row and header. */
+function csv (points: Point[]): string {
+  const tables: string[] = []
+  for (const point of points) {
+    const tagNames = Object.keys(point.tags)
+    for (const [field, value] of Object.entries(point.fields)) {
+      const type = typeof value === 'number' ? (Number.isInteger(value) && field !== 'duration_ms' ? 'long' : 'double') : (typeof value === 'boolean' ? 'boolean' : 'string')
+      const cell = (text: string) => /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+      tables.push([
+        `#datatype,string,long,dateTime:RFC3339,dateTime:RFC3339,dateTime:RFC3339,${type},string,string${tagNames.map(() => ',string').join('')}`,
+        `,result,table,_start,_stop,_time,_value,_field,_measurement,${tagNames.join(',')}`,
+        `,_result,0,2026-12-11T00:00:00Z,2026-12-12T00:00:00Z,${new Date(point.time).toISOString()},${cell(String(value))},${field},${point.measurement},${tagNames.map(name => cell(point.tags[name]!)).join(',')}`,
+      ].join('\r\n'))
+    }
+  }
+  return tables.join('\r\n\r\n') + '\r\n'
+}
+
+const batch = () => [...unit(U1, 0, 0), ...unit(U2, 200, 11_800, U1)]
+
+describe('The trace\'s analysis', () => {
+  it('reads InfluxDB\'s annotated CSV back into points, the fields of a span merged', () => {
+    const points = parsePoints(csv(batch()))
+    expect(points).toHaveLength(batch().length)
+    const check = points.find(point => point.measurement === 'exec_check')!
+    expect(check.fields.polls).toBe(58)
+    expect(check.fields.result).toBe(true)
+    expect(JSON.parse(String(check.fields.evidence))[0].value).toBe(U1)
+    expect(check.tags).toMatchObject({ task: U2, node: 'occupy', check: 'Pre', batch: 'B1' })
+  })
+
+  it('breaks a unit\'s time down by phase and puts its steps\' phases and checks under them', () => {
+    const view = analyseTask(toSpans(parsePoints(csv(unit(U1, 0, 0)))))!
+    expect(view.status).toBe('succeeded')
+    expect(view.nodes.map(node => node.node)).toEqual(['occupy', 'fill'])
+    expect(view.nodes[1]!.phases.map(phase => phase.tags.phase)).toEqual(['pre', 'invoke', 'await'])
+    expect(view.breakdown.invoke).toBe(2050)
+    expect(view.breakdown.await).toBe(200)
+    expect(view.breakdown.between).toBe(100 + 100 + 400)
+    expect(view.critical).toEqual(view.nodes.map(node => node.id))
+  })
+
+  it('attributes the second unit\'s wait to the first, which held the module', () => {
+    const view = analyseTask(toSpans(batch()).filter(span => span.tags.task === U2), new Set([U1, U2]))!
+    const wait = view.causes.find(cause => cause.bone === 'Machine')!
+    expect(wait.seconds).toBeCloseTo(11.8)
+    expect(wait.holder).toBe(U1)
+    expect(wait.rib).toBe('module held by another task')
+    expect(wait.detail).toContain('OccupiedBy = u1')
+    expect(view.causes.find(cause => cause.bone === 'Measurement')?.seconds).toBeCloseTo(0.2)
+  })
+
+  it('gives a batch its fishbone, Pareto, KPIs and the module\'s occupancy lanes', () => {
+    const view = analyseBatch(toSpans(batch()))
+    expect(view.tasks.map(task => task.task)).toEqual([U1, U2])
+    expect(view.kpis).toMatchObject({ units: 2, succeeded: 2, failed: 0, firstPassYield: 1, wipMax: 2 })
+    expect(view.kpis.waitingShare).toBeCloseTo((11_800 + 400) / (3000 + 14_800))
+    expect(view.pareto[0]).toMatchObject({ bone: 'Machine', rib: 'module held by another task' })
+    expect(view.fishbone.Machine[0]!.incidents).toHaveLength(1)
+    // The module is used for occupy's invoke and fill, twice, not while unit 2 waited for it.
+    expect(view.resources[0]).toMatchObject({ resource: MODULE, busySeconds: 2 * (0.4 + 2) })
+    const uses = view.lanes.filter(lane => lane.kind === 'use')
+    expect(uses.every((lane, i) => i === 0 || lane.start >= uses[i - 1]!.end)).toBe(true)
+    expect(view.lanes.filter(lane => lane.kind === 'wait')).toHaveLength(1)
+    expect(view.nodes.find(node => node.node === 'fill')).toMatchObject({ count: 2, failed: 0 })
+  })
+
+  it('classifies a wait on the unit\'s own state as Material and one without evidence as Method', () => {
+    const points = unit(U1, 0, 1000, U1)
+    const check = points.find(point => point.measurement === 'exec_check')!
+    check.fields.evidence = JSON.stringify([{ subject: U1, property: 'urn:p#Location', value: 'urn:shuttle' }])
+    expect(analyseTask(toSpans(points))!.causes.find(cause => cause.node === 'occupy' && cause.seconds === 1)?.bone).toBe('Material')
+    check.fields.evidence = '[]'
+    expect(analyseTask(toSpans(points))!.causes.find(cause => cause.node === 'occupy' && cause.seconds === 1)?.bone).toBe('Method')
+  })
+
+  it('records a failed step as an incident and follows the critical path backwards', () => {
+    const points = unit(U1, 0, 0)
+    points.find(point => point.measurement === 'exec_node' && point.tags.node === 'fill')!.fields.status = 'failed'
+    points.find(point => point.measurement === 'exec_node' && point.tags.node === 'fill')!.fields.error = 'Jammed'
+    expect(analyseTask(toSpans(points))!.causes.find(cause => cause.rib === 'Filling: failed')?.detail).toBe('Jammed')
+    const parallel = [{ id: 'a', start: 0, end: 10 }, { id: 'b', start: 0, end: 5 }, { id: 'c', start: 10, end: 20 }] as any
+    expect(criticalPath(parallel, 20)).toEqual(['a', 'c'])
+    expect(shortName('urn:uuid:u1')).toBe('u1')
+  })
+})
+
+describe('The trace\'s endpoint', () => {
+  const nativeFetch = globalThis.fetch
+  afterEach(() => vi.unstubAllGlobals())
+  async function serve (run: (get: (path: string) => Promise<Response>, queries: string[]) => Promise<void>, token = 'secret') {
+    const queries: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
+      const flux = JSON.parse(String(init.body)).query as string
+      queries.push(flux)
+      expect(url).toBe('http://influx/api/v2/query?org=ap2030')
+      expect((init.headers as Record<string, string>).Authorization).toBe(`Token ${token}`)
+      const all = batch()
+      const pick = flux.includes('r._measurement == "exec_task"') ? all.filter(point => point.measurement === 'exec_task') : (flux.includes(`r.task == "${U2}"`) ? all.filter(point => point.tags.task === U2) : all)
+      return new Response(csv(pick))
+    }))
+    const server = createTraceServer({ influx: 'http://influx', org: 'ap2030', bucket: 'execution', token })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    const { port } = server.address() as { port: number }
+    try {
+      await run(path => nativeFetch(`http://127.0.0.1:${port}/api/trace/${path}`), queries)
+    } finally {
+      await new Promise<void>(resolve => server.close(() => resolve()))
+    }
+  }
+
+  it('lists the tasks, newest first', async () => serve(async get => {
+    const { tasks } = await (await get('tasks?start=-1d')).json()
+    expect(tasks.map((task: any) => task.task)).toEqual([U2, U1])
+    expect(tasks[0]).toMatchObject({ status: 'succeeded', batch: 'B1', kind: 'production' })
+  }))
+
+  it('answers a task\'s trace with its wait attributed, and a batch\'s analysis', async () => serve(async (get, queries) => {
+    const task = await (await get(`task?task=${encodeURIComponent(U2)}`)).json()
+    expect(task.causes.find((cause: any) => cause.holder === U1)).toBeTruthy()
+    expect(queries[1]).toContain('r.run == "r1"')
+    const view = await (await get('batch?batch=B1&start=2026-12-11T00:00:00Z&stop=2026-12-12T00:00:00Z')).json()
+    expect(view.kpis.units).toBe(2)
+    expect(queries.at(-1)).toContain('range(start: 2026-12-11T00:00:00Z, stop: 2026-12-12T00:00:00Z)')
+  }))
+
+  it('never passes Flux from the request and refuses bad input', async () => serve(async (get, queries) => {
+    expect((await get('task?task=a%22%29%20%7C%3E%20drop()')).status).toBe(200)
+    expect(queries[0]).toContain(String.raw`r.task == "a\") |> drop()"`)
+    expect((await get('batch?batch=$%7Bx%7D')).status).toBe(400)
+    expect((await get('tasks?start=yesterday')).status).toBe(400)
+    expect(() => fluxTime('2026-12-11T00:00:00Z; drop', '-1d')).toThrow()
+    expect(fluxString(String.raw`a"b\c`, 'x')).toBe(String.raw`"a\"b\\c"`)
+  }))
+
+  it('reports its status without a token and refuses queries then', async () => serve(async get => {
+    expect(await (await get('status')).json()).toEqual({ enabled: false, bucket: 'execution' })
+    expect((await get('tasks')).status).toBe(503)
+  }, ''))
+})

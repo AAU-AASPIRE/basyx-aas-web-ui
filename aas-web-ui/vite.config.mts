@@ -109,6 +109,12 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       hmr: true,
       proxy: {
+        // Mirrors the nginx location of the execution trace's analysis (server/trace, run with
+        // node dist-bff/trace/server.js after pnpm bff:build).
+        '/api/trace': {
+          target: process.env.TRACE_SERVER_URL || 'http://localhost:3003',
+          changeOrigin: true,
+        },
         '/api/catena-x/edc': {
           target: process.env.CX_EDC_BFF_UPSTREAM_URL || 'http://localhost:3001',
           changeOrigin: true,
