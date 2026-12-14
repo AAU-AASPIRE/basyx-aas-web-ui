@@ -2,7 +2,7 @@
   <v-defaults-provider :defaults="{ VTextField: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VAutocomplete: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VSelect: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VCard: { rounded: 'lg', flat: true, border: true }, VBtn: { rounded: 'lg' } }">
     <v-container class="configurator pa-4 pa-md-6" fluid>
       <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-        <div><h1 class="text-headline-medium">Configurator</h1><p class="text-body-medium">Configure products, arrange your line and place production orders.</p></div>
+        <div><h1 class="text-headline-medium">{{ heading.title }}</h1><p class="text-body-medium">{{ heading.text }}</p></div>
         <v-spacer />
         <v-chip v-if="dirty" size="small" variant="tonal">{{ changed.length }} unsaved {{ changed.length === 1 ? 'model' : 'models' }}</v-chip>
         <v-btn :disabled="working" prepend-icon="mdi-refresh" variant="text" @click="reload">{{ dirty ? 'Discard drafts and reload' : 'Refresh catalog' }}</v-btn>
@@ -32,7 +32,7 @@
       >{{ notice }}</v-alert>
 
       <v-alert v-if="!editable" class="mb-3" density="compact" type="info">Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
-      <v-tabs v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
+      <v-tabs v-if="!section" v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
 
       <template v-if="tab === 'products'">
         <div class="selection-toolbar d-flex ga-3 align-center flex-wrap pa-4 mb-5">
@@ -173,6 +173,8 @@
   import ProductEditor from './ProductEditor.vue'
   import { useRepository } from './useRepository'
   defineOptions({ inheritAttrs: false, moduleTitle: 'Configurator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false, preserveRouteQuery: true })
+  /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it); ``sequencePath`` is where the process sequence editor is. */
+  const props = defineProps<{ section?: string, sequencePath?: string }>()
   const repository = useRepository()
   const environment = useEnvStore()
   const infrastructure = useInfrastructureStore()
@@ -184,7 +186,7 @@
   const error = ref('')
   const notice = ref('')
   const needsReload = ref(false)
-  const tab = ref('products')
+  const tab = ref(props.section ?? 'products')
   const productId = ref('')
   const systemId = ref('')
   const newDialog = ref(false)
@@ -220,6 +222,16 @@
     review.value = true
   }
   const dirty = computed(() => changed.value.length > 0)
+  const headings: Record<string, { title: string, text: string }> = {
+    products: { title: 'Products', text: 'Configure the products: their components, parameters and capability requirements.' },
+    lines: { title: 'Production line', text: 'Place the modules round the planar table and lay out the shuttles\' routing.' },
+    processes: { title: 'Process AASs', text: 'The process AASs of each product on each line.' },
+    orders: { title: 'Orders', text: 'Place production orders.' },
+  }
+  const heading = computed(() => props.section ? headings[props.section] ?? headings.products! : { title: 'Configurator', text: 'Configure products, arrange your line and place production orders.' })
+  watch(() => props.section, next => {
+    if (next) tab.value = next
+  })
   onBeforeRouteLeave(() => !working.value && (!dirty.value || window.confirm('Leave and discard unsaved configurator changes?')))
   watch(() => [infrastructure.getSelectedInfrastructure?.id, infrastructure.getAASRepoURL, infrastructure.getSubmodelRepoURL], () => {
     models.value = []
@@ -357,7 +369,7 @@
   async function openSequence () {
     if (!product.value) return
     try {
-      await router.push({ path: '/modules/processsequence', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
+      await router.push({ path: props.sequencePath ?? '/modules/processsequence', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
     } catch (error_) {
       error.value = String(error_)
     }
