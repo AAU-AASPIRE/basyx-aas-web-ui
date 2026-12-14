@@ -26,6 +26,11 @@
 
     <LineControls class="mb-4" :connected="false" />
 
+    <div class="d-flex align-center ga-2 mb-3 text-body-small">
+      <v-icon :color="stream.color" icon="mdi-circle" size="x-small" />
+      <span>{{ stream.text }}</span>
+    </div>
+
     <v-alert
       v-if="error"
       class="mb-3"
@@ -52,6 +57,7 @@
             :geometry="board.geometry"
             :modules="board.modules"
             :selected="selected"
+            :shuttles="shuttles"
             @select="selected = $event.id"
           />
         </v-card>
@@ -74,6 +80,29 @@
 
           <v-card-text v-if="board.modules.length === 0">No module is placed on this table yet.</v-card-text>
         </v-card>
+
+        <v-card
+          border
+          class="mt-4"
+          flat
+          rounded="lg"
+          title="Shuttles"
+        >
+          <v-list density="compact">
+            <v-list-item
+              v-for="item in message?.shuttles ?? []"
+              :key="item.id"
+              :active="selected === item.name"
+              :subtitle="item.x === undefined ? 'no position yet' : `${item.x}, ${item.y} mm · ${item.rz}° · ${item.xbot}`"
+              :title="`${item.id} · ${item.name}`"
+              @click="selected = item.name"
+            >
+              <template #append><v-chip :color="stateColor(item.state)" size="small" variant="tonal">{{ item.state }}</v-chip></template>
+            </v-list-item>
+          </v-list>
+
+          <v-card-text v-if="!message">No shuttle data: the planar controller publishes it with MQTT_URL set.</v-card-text>
+        </v-card>
       </v-col>
     </v-row>
   </v-container>
@@ -85,11 +114,28 @@
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
   import { stateColor } from './health'
+  import { boardShuttles } from './live'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
+  import { useTable } from './useTable'
 
   const { loading, error, lineId, lines, table, geometry, modules, refresh } = useLine()
   const { list } = useHealth()
+  const { message, connected, error: streamError, broker, age } = useTable()
+  const shuttles = computed(() => boardShuttles(message.value))
+  /** How the table's stream is: live, quiet (the controller stopped publishing) or not connected. */
+  const stream = computed(() => {
+    if (!connected.value) {
+      return { color: 'error', text: `No connection to the table's MQTT broker (${broker.value || 'not set'})${streamError.value ? `: ${streamError.value}` : ''}` }
+    }
+    if (age.value === undefined) {
+      return { color: 'warning', text: `Connected to ${broker.value}; the planar controller has not published` }
+    }
+    if (age.value > 10) {
+      return { color: 'warning', text: `The planar controller last published ${Math.round(age.value)} s ago` }
+    }
+    return { color: 'success', text: `Live from the planar controller: ${message.value!.table.name} ${message.value!.table.state}, ${shuttles.value.length} shuttles` }
+  })
 
   const selected = ref('')
 

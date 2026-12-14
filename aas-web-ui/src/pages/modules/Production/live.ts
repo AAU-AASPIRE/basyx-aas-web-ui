@@ -1,0 +1,88 @@
+import type { BoardShuttle } from './components/TableBoard.vue'
+
+/** The line whose data is shown: the agents' keys are under ``aaspire/<line>/`` (aaspire-mas, --line). */
+export const LINE = 'lab'
+
+/** Where the live data comes from: the table over MQTT on WebSockets (Mosquitto, 9001; the planar
+ * controller publishes it, MQTT_URL) and the agents over Zenoh's remote API (zenoh-ws, 10000), both on
+ * the host of the AAS repository unless set in the browser (localStorage ``production.mqtt``,
+ * ``production.zenoh``). */
+export function liveEndpoints (repository: string, stored: (key: string) => string | null = key => localStorage.getItem(key)) {
+  let host = 'localhost'
+  try {
+    host = new URL(repository).hostname || host
+  } catch {
+    // not a URL: the default host
+  }
+  return {
+    mqtt: stored('production.mqtt') || `ws://${host}:9001`,
+    zenoh: stored('production.zenoh') || `ws://${host}:10000`,
+    topic: `aaspire/${LINE}/table`,
+  }
+}
+
+/** What the planar controller publishes on ``aaspire/<line>/table`` (planar/mqtt_publisher.py). */
+export interface TableMessage {
+  at: number
+  table: { name: string, state: string }
+  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string }[]
+}
+
+export function parseTable (text: string): TableMessage | undefined {
+  try {
+    const found = JSON.parse(text)
+    return found && typeof found === 'object' && Array.isArray(found.shuttles) && found.table ? found as TableMessage : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The shuttles of a table message that have a pose, as the board draws them. */
+export function boardShuttles (message: TableMessage | undefined): BoardShuttle[] {
+  return (message?.shuttles ?? []).flatMap(shuttle => [shuttle.x, shuttle.y, shuttle.rz].every(value => typeof value === 'number' && Number.isFinite(value))
+    ? [{ id: shuttle.name, number: shuttle.id, x: shuttle.x!, y: shuttle.y!, rz: shuttle.rz! }]
+    : [])
+}
+
+/** One line of the agents' log, from a Zenoh sample (``aaspire/<line>/trace/<agent>``, ``events/...``). */
+export interface LogLine {
+  key: string
+  time?: number
+  agent: string
+  kind: string
+  text: string
+  unit?: string
+  conversation?: string
+  entry?: Record<string, any>
+}
+
+const short = (id: unknown): string => typeof id === 'string' ? id.split(/[/#]/).findLast(Boolean) ?? id : ''
+const member = (found: any): string => short(found?.identification?.id ?? found?.id ?? found)
+
+export function logLine (key: string, text: string): LogLine {
+  const parts = key.split('/')
+  let entry: Record<string, any> | undefined
+  try {
+    const parsed = JSON.parse(text)
+    entry = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : undefined
+  } catch {
+    // not JSON: shown as text
+  }
+  if (parts[2] === 'trace' && entry) {
+    const frame = entry.message?.frame
+    const said = frame ? `${frame.type ?? 'message'} ${member(frame.sender)} → ${frame.receiver ? member(frame.receiver) : 'all'}` : ''
+    const decided = entry.decision ?? entry.what ?? entry.event ?? entry.reason ?? ''
+    return {
+      key,
+      time: typeof entry.time === 'number' ? entry.time : undefined,
+      agent: short(entry.agent ?? parts[3]),
+      kind: String(entry.kind ?? 'trace'),
+      text: [said, typeof decided === 'string' ? decided : JSON.stringify(decided)].filter(Boolean).join(' · ') || String(entry.kind ?? ''),
+      unit: entry.unit,
+      conversation: entry.conversation,
+      entry,
+    }
+  }
+  // events/<kind>/<source> and anything else on the line
+  return { key, time: typeof entry?.time === 'number' ? entry.time : undefined, agent: short(parts.at(-1)), kind: parts[2] === 'events' ? `event ${parts[3] ?? ''}`.trim() : parts.slice(2, -1).join('/'), text: entry ? JSON.stringify(entry).slice(0, 240) : text.slice(0, 240), entry }
+}
