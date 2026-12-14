@@ -92,6 +92,67 @@ export function newSystem (name: string, id: string, table: Model): Model {
   return model
 }
 
+const LAB = 'https://smartproductionlab.aau.dk'
+/** The planar table's AAS as modreg names it (aaspire-tools modreg/planar.py): registering the table
+ * from its controller replaces a draft made here with the controller's full description. */
+export const TABLE_AAS = { id: `${LAB}/aas/PlanarTableAAS`, idShort: 'PlanarTableAAS', asset: `${LAB}/assets/PlanarTable` }
+/** A planar table's AAS for a line on a server that has none yet: its frame (TableBase), each
+ * flyway's centre relative to it, and its Parameters (Columns, Rows, FlywaySize), as modreg writes
+ * them. No skills or interfaces: those come from the controller when modreg registers the table. */
+export function newTable (columns: number, rows: number, pitch: number): Model {
+  if (![columns, rows].every(n => Number.isInteger(n) && n > 0 && n <= 20) || !(pitch > 0)) {
+    throw new Error('A table needs 1 to 20 columns and rows of flyways and a flyway size above 0 mm.')
+  }
+  const { id, idShort, asset } = TABLE_AAS
+  const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
+  const variables = `${id}/submodels/Variables`
+  const base = { type: 'ModelReference', keys: [{ type: 'Submodel', value: variables }, ...['Measurements', 'Coordinates', 'TableBase'].map(value => ({ type: 'SubmodelElementCollection', value }))] }
+  const axes = [['X', 'xframe'], ['Y', 'yframe'], ['Z', 'zframe'], ['Roll', 'rxframe'], ['Pitch', 'ryframe'], ['Yaw', 'rzframe']] as const
+  const point = (name: string, meaning: string, x: number, y: number, description: string): Element => ({
+    modelType: 'SubmodelElementCollection',
+    idShort: name,
+    description: [{ language: 'en', text: description }],
+    semanticId: ref(`${LAB}/variables/Coordinate/1/0`),
+    supplementalSemanticIds: [ref(`${LAB}/semantics/${meaning}`)],
+    value: [
+      ...axes.map(([axis, frame]) => ({ modelType: 'Property', idShort: axis, valueType: 'xs:double', value: String(axis === 'X' ? x : (axis === 'Y' ? y : 0)), semanticId: ref(`https://admin-shell.io/idta/cds/${frame}/1`) })),
+      ...(name === 'TableBase' ? [] : [{ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: ref(`${LAB}/variables/Coordinate/RelativeTo/1/0`), value: base }]),
+    ],
+  })
+  const cells = Array.from({ length: columns * rows }, (_, i) => ({ column: i % columns, row: Math.floor(i / columns) }))
+  const parameter = (name: string, valueType: string, value: number, unit: string, description: string): Element => ({
+    modelType: 'SubmodelElementCollection',
+    idShort: name,
+    description: [{ language: 'en', text: description }],
+    value: [{ modelType: 'Property', idShort: 'Value', valueType, value: String(value) }, ...(unit ? [{ modelType: 'Property', idShort: 'Unit', valueType: 'xs:string', value: unit }] : [])],
+  })
+  const submodels: Element[] = [
+    { modelType: 'Submodel', id: variables, idShort: 'Variables', kind: 'Instance', semanticId: ref(`${LAB}/submodels/Variables/1/0`), submodelElements: [
+      { modelType: 'SubmodelElementCollection', idShort: 'Measurements', semanticId: ref(`${LAB}/variables/Measurements/1/0`), value: [
+        { modelType: 'SubmodelElementCollection', idShort: 'Coordinates', semanticId: ref(`${LAB}/variables/Coordinates/1/0`), value: [
+          point('TableBase', 'TableBase', 0, 0, 'The corner of the table the shuttles\' positions are measured from'),
+          ...cells.map(({ column, row }) => point(`Flyway_${column}_${row}`, 'Flyway', (column + 0.5) * pitch, (row + 0.5) * pitch, `The centre of the flyway in column ${column}, row ${row}`)),
+        ] },
+      ] },
+    ] },
+    { modelType: 'Submodel', id: `${id}/submodels/Parameters`, idShort: 'Parameters', kind: 'Instance', semanticId: ref(`${LAB}/ARSO/Parameters/1/0/Submodel`), submodelElements: [
+      parameter('Columns', 'xs:int', columns, '', 'Flyway positions along the table\'s X axis (a position may hold none)'),
+      parameter('Rows', 'xs:int', rows, '', 'Flyway positions along the table\'s Y axis (a position may hold none)'),
+      parameter('FlywaySize', 'xs:double', pitch, 'mm', 'A flyway\'s side'),
+    ] },
+    { modelType: 'Submodel', id: `${id}/submodels/HierarchicalStructures`, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
+      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: asset, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: cells.map(({ column, row }) => ({
+        modelType: 'Entity', idShort: `Flyway_${column}_${row}`, entityType: 'CoManagedEntity', description: [{ language: 'en', text: `Flyway in column ${column}, row ${row}` }], supplementalSemanticIds: [ref(`${LAB}/semantics/Flyway`)], semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/Node/1/0'), statements: [],
+      })) },
+      { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
+    ] },
+  ]
+  return {
+    shell: { modelType: 'AssetAdministrationShell', id, idShort, displayName: [{ language: 'en', text: 'Planar table' }], assetInformation: { assetKind: 'Instance', assetType: `${LAB}/Resource/Module`, globalAssetId: asset }, submodels: submodels.map(sm => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value: sm.id }] })) },
+    submodels,
+  }
+}
+
 export interface Part { node: Element, path: string[], depth: number }
 export function parts (model: Model): Part[] {
   function visit (node: Element, path: string[], depth: number): Part[] {

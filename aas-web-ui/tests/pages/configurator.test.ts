@@ -1,7 +1,7 @@
 import type { Element, Model } from '../../src/pages/modules/Configurator/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleCenter, newPart, newProduct, newSystem, parts, perimeterPose, place, pose, properties, setParameter, tableGeometry } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleCenter, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {
@@ -74,6 +74,22 @@ describe('Configurator reference models and physical placement', () => {
     expect(children(entry(system)).map(node => node.globalAssetId)).toEqual([asset(t)])
     expect(canonical(t)).toBe(before)
     expect(asset(system)).not.toBe(asset(t))
+  })
+  it('makes a table for a line on a server without one: its flyways, size and frame, under modreg\'s identifiers', () => {
+    const t = newTable(3, 4, 240)
+    expect(t.shell.id).toBe(TABLE_AAS.id)
+    expect(asset(t)).toBe(TABLE_AAS.asset)
+    expect(jsonization.assetAdministrationShellFromJsonable(t.shell as never).error).toBeNull()
+    for (const sm of t.submodels) {
+      expect(jsonization.submodelFromJsonable(sm as never).error).toBeNull()
+    }
+    expect(tableGeometry(t)).toMatchObject({ columns: 3, rows: 4, pitch: 240, width: 720, height: 960, measured: true })
+    expect(tableGeometry(t)?.cells).toHaveLength(12)
+    const m = resource('module', [point('ModuleBase', 0, 0)])
+    place(m, t, { x: 0, y: 120, yaw: -90 })
+    expect(pose(m, t)).toEqual({ x: 0, y: 120, yaw: -90 })
+    expect(children(entry(newSystem('Line', 'urn:new:line', t))).map(node => node.globalAssetId)).toEqual([TABLE_AAS.asset])
+    expect(() => newTable(0, 4, 240)).toThrow()
   })
   it('keeps fill volume consistent with process parameters, capabilities and liquid quantity', () => {
     const model = newProduct('vial', 'Vial', 'urn:test:vial')

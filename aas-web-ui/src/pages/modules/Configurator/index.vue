@@ -72,7 +72,7 @@
             label="Production system AAS"
           />
 
-          <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading || tables.length === 0" prepend-icon="mdi-plus" @click="createSystemDialog = true">New production line</v-btn>
+          <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading" prepend-icon="mdi-plus" @click="createSystemDialog = true">New production line</v-btn>
           <v-btn :disabled="working || dirty || !editable || !system" prepend-icon="mdi-database-clock-outline" variant="text" @click="recordHistory">Record coordinate history</v-btn>
         </div>
 
@@ -210,7 +210,12 @@
   function markChanged (...ids: string[]) {
     for (const id of ids) editedIds.value.add(id)
   }
-  function addSystem (model: Model) {
+  /** A new line, and the new table it stands on when the server had none (saved first, as it comes first). */
+  function addSystem (model: Model, table?: Model) {
+    if (table) {
+      models.value.push(table)
+      markChanged(table.shell.id)
+    }
     models.value.push(model)
     systemId.value = model.shell.id
     markChanged(model.shell.id)
