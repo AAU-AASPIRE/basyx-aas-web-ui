@@ -1,4 +1,5 @@
 import type { BoardShuttle } from './components/TableBoard.vue'
+import type { Geometry } from './useLine'
 
 /** The line whose data is shown: the agents' keys are under ``aaspire/<line>/`` (aaspire-mas, --line). */
 export const LINE = 'lab'
@@ -35,6 +36,33 @@ export function parseTable (text: string): TableMessage | undefined {
   } catch {
     return undefined
   }
+}
+
+/** The table's layout as its PMC has it, which the planar controller publishes on
+ * ``aaspire/<line>/table/layout``: columns (along x) and rows (along y) of flyways ``flyway`` mm wide,
+ * and the positions [column, row] of the frame without a flyway. */
+export interface TableLayout { columns: number, rows: number, flyway: number, holes: [number, number][] }
+
+export function parseLayout (text: string): TableLayout | undefined {
+  try {
+    const found = JSON.parse(text)
+    const whole = (value: unknown) => Number.isInteger(value) && (value as number) > 0
+    return found && whole(found.columns) && whole(found.rows) && typeof found.flyway === 'number' && found.flyway > 0 && Array.isArray(found.holes ?? [])
+      ? { columns: found.columns, rows: found.rows, flyway: found.flyway, holes: (found.holes ?? []).filter((hole: unknown) => Array.isArray(hole) && hole.length === 2) }
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The board's geometry from the table's layout: a flyway at every position of the frame but the holes. */
+export function layoutGeometry (layout: TableLayout): Geometry {
+  const { columns, rows, flyway: pitch } = layout
+  const holes = new Set(layout.holes.map(([c, r]) => `${c},${r}`))
+  const cells = Array.from({ length: columns * rows }, (_, i) => [i % columns, Math.floor(i / columns)] as const)
+    .filter(([c, r]) => !holes.has(`${c},${r}`))
+    .map(([c, r]) => ({ x: (c + 0.5) * pitch, y: (r + 0.5) * pitch }))
+  return { cells, pitch, columns, rows, width: columns * pitch, height: rows * pitch, measured: true }
 }
 
 /** The shuttles of a table message that have a pose, as the board draws them. */

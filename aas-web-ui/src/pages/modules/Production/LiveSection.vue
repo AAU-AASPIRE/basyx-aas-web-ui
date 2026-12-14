@@ -26,9 +26,18 @@
 
     <LineControls class="mb-4" :connected="false" />
 
-    <div class="d-flex align-center ga-2 mb-3 text-body-small">
+    <div class="d-flex align-center ga-2 mb-3 text-body-small flex-wrap">
       <v-icon :color="stream.color" icon="mdi-circle" size="x-small" />
       <span>{{ stream.text }}</span>
+      <v-spacer />
+
+      <v-switch
+        v-model="showFrames"
+        color="primary"
+        density="compact"
+        hide-details
+        label="Coordinate frames"
+      />
     </div>
 
     <v-alert
@@ -40,13 +49,13 @@
     >{{ error }}</v-alert>
 
     <v-alert
-      v-if="!table"
+      v-if="shape.source === 'lab'"
       class="mb-3"
       density="compact"
       type="info"
       variant="tonal"
     >
-      The AAS server has no planar table: the lab's table ({{ LAB_TABLE.columns }} by {{ LAB_TABLE.rows }} flyways of {{ LAB_TABLE.pitch }} mm) is drawn, and the modules where they registered.
+      Neither the planar controller nor the AAS server has given the table's layout: the lab's table ({{ LAB_TABLE.columns }} by {{ LAB_TABLE.rows }} flyways of {{ LAB_TABLE.pitch }} mm) is drawn.
     </v-alert>
 
     <v-row>
@@ -54,7 +63,8 @@
         <v-card border flat rounded="lg">
           <TableBoard
             aria-label="The planar table with the modules round it"
-            :geometry="board.geometry"
+            :frames="showFrames ? board.frames : undefined"
+            :geometry="shape.geometry"
             :modules="board.modules"
             :selected="selected"
             :shuttles="shuttles"
@@ -70,7 +80,7 @@
               v-for="item in board.modules"
               :key="item.id"
               :active="selected === item.id"
-              :subtitle="`${item.pose.x}, ${item.pose.y} mm · ${item.pose.yaw}°`"
+              :subtitle="`${item.pose.x}, ${item.pose.y} mm · ${item.pose.yaw}° · ${item.from}`"
               :title="item.name"
               @click="selected = item.id"
             >
@@ -103,6 +113,28 @@
 
           <v-card-text v-if="!message">No shuttle data: the planar controller publishes it with MQTT_URL set.</v-card-text>
         </v-card>
+
+        <v-card
+          border
+          class="mt-4"
+          flat
+          rounded="lg"
+          subtitle="The modules' points in the table's frame, from their coordinates"
+          title="Coordinate frames"
+        >
+          <v-list density="compact">
+            <v-list-item
+              v-for="frame in points"
+              :key="frame.id"
+              :active="selected === frame.aas"
+              :subtitle="`${frame.meaning} · ${frame.x}, ${frame.y}, ${frame.z} mm · ${frame.heading}°`"
+              :title="`${short(frame.owner)} · ${frame.name}`"
+              @click="selected = frame.aas"
+            />
+          </v-list>
+
+          <v-card-text v-if="points.length === 0">No module on the table has a processing or transfer point in its coordinates.</v-card-text>
+        </v-card>
       </v-col>
     </v-row>
   </v-container>
@@ -110,18 +142,20 @@
 
 <script setup lang="ts">
   import type { BoardModule } from './components/TableBoard.vue'
-  import { label } from '../Configurator/model'
+  import type { Placement } from './frames'
+  import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
+  import { moduleBases, placeFrames } from './frames'
   import { stateColor } from './health'
-  import { boardShuttles } from './live'
+  import { boardShuttles, layoutGeometry } from './live'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
 
-  const { loading, error, lineId, lines, table, geometry, modules, refresh } = useLine()
+  const { models, loading, error, lineId, lines, line, members, table, geometry, refresh } = useLine()
   const { list } = useHealth()
-  const { message, connected, error: streamError, broker, age } = useTable()
+  const { message, layout, connected, error: streamError, broker, age } = useTable()
   const shuttles = computed(() => boardShuttles(message.value))
   /** How the table's stream is: live, quiet (the controller stopped publishing) or not connected. */
   const stream = computed(() => {
@@ -138,19 +172,54 @@
   })
 
   const selected = ref('')
+  const showFrames = ref(localStorage.getItem('production.frames') !== 'false')
+  watch(showFrames, show => localStorage.setItem('production.frames', String(show)))
 
-  /** The table and its modules: from the AAS where it has them, else the lab's table and the modules'
-   * registered places (their module services); each module's state from its module service. */
+  /** The table's flyways: as its PMC has them (the planar controller publishes the layout), else as
+   * its AAS has them, else the lab's table. */
+  const shape = computed(() => {
+    if (layout.value) {
+      return { geometry: layoutGeometry(layout.value), source: 'controller' }
+    }
+    if (table.value && geometry.value) {
+      return { geometry: geometry.value, source: 'aas' }
+    }
+    return { geometry: labGeometry(), source: 'lab' }
+  })
+
+  const short = (name: string) => name.replace(/(Module)?AAS$/, '')
+
+  /** Where the modules' services say they are plugged in (their switch port's place on the table). */
+  const ports = computed(() => new Map(list.value.flatMap(reading => reading.position?.pose ? [[reading.service.id, reading.position] as const] : [])))
+
+  /** Every coordinate placed in the table's frame (frames.ts): a module's base where its port is, or
+   * where its AAS has it; its points follow it. */
+  const frames = computed(() => {
+    const placements: Record<string, Placement> = Object.fromEntries([...ports.value].map(([id, position]) => [id, { pose: position.pose, relativeTo: position.relative_to }]))
+    return placeFrames(models.value, { table: table.value, rootAas: [TABLE_AAS.id, TABLE_AAS.idShort, TABLE_AAS.asset], placements })
+  })
+
+  /** The modules on the table: those plugged into a port, and those the AAS places that are on the
+   * line; each with its state from its module service. */
   const board = computed(() => {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
     const state = (id: string) => byId.get(id)?.health?.module?.state
-    const placed: BoardModule[] = modules.value.map(item => ({ id: item.id, name: item.name, pose: item.pose, state: state(item.id), color: stateColor(state(item.id)) }))
-    if (table.value && geometry.value) {
-      return { geometry: geometry.value, modules: placed }
-    }
-    const registered: BoardModule[] = list.value.flatMap(reading => reading.position?.pose
-      ? [{ id: reading.service.id, name: reading.health?.module?.name ?? reading.service.name, pose: reading.position.pose, state: state(reading.service.id), color: stateColor(state(reading.service.id)) }]
-      : [])
-    return { geometry: labGeometry(), modules: registered }
+    const bases = moduleBases(frames.value)
+    const modules: (BoardModule & { from: string })[] = models.value.flatMap(model => {
+      const id = model.shell.id
+      const port = ports.value.get(id)
+      const base = bases.get(id)
+      if (kind(model) !== 'Module' || (!port && (!base || (line.value && !members.value.has(asset(model)))))) {
+        return []
+      }
+      const pose = base ?? port!.pose
+      const from = port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS'
+      return [{ id, name: short(label(model.shell)), pose, from, state: state(id), color: stateColor(state(id)) }]
+    })
+    const shown = new Set(modules.map(item => item.id))
+    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && ['ModuleBase', 'ProcessingPoint', 'TransferPoint'].includes(frame.meaning))
+    return { modules, frames: drawn }
   })
+
+  const points = computed(() => board.value.frames.filter(frame => frame.meaning === 'ProcessingPoint' || frame.meaning === 'TransferPoint'))
 </script>

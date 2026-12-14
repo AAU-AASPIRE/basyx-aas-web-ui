@@ -1,10 +1,11 @@
-import type { TableMessage } from './live'
+import type { TableLayout, TableMessage } from './live'
 import type { MqttClient } from 'mqtt'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { liveEndpoints, parseTable } from './live'
+import { liveEndpoints, parseLayout, parseTable } from './live'
 
 // One MQTT connection for every section that shows the table; open while any of them is.
 const message = shallowRef<TableMessage>()
+const layout = shallowRef<TableLayout>()
 const connected = ref(false)
 const error = ref('')
 const broker = ref('')
@@ -15,7 +16,8 @@ let ticker: ReturnType<typeof setInterval> | undefined
 let users = 0
 let opening: Promise<void> | undefined
 
-/** The table's live state (the shuttles' poses and states) from the planar controller, over MQTT. */
+/** The table's live state (the shuttles' poses and states) and its layout (the flyways, as the PMC
+ * has them) from the planar controller, over MQTT. */
 export function useTable () {
   const infrastructure = useInfrastructureStore()
 
@@ -33,7 +35,7 @@ export function useTable () {
     client.on('connect', () => {
       connected.value = true
       error.value = ''
-      client?.subscribe(topic)
+      client?.subscribe([topic, `${topic}/layout`])
     })
     client.on('close', () => {
       connected.value = false
@@ -41,8 +43,13 @@ export function useTable () {
     client.on('error', error_ => {
       error.value = error_.message
     })
-    client.on('message', (_topic, payload) => {
-      const found = parseTable(new TextDecoder().decode(payload))
+    client.on('message', (at, payload) => {
+      const text = new TextDecoder().decode(payload)
+      if (at === `${topic}/layout`) {
+        layout.value = parseLayout(text) ?? layout.value
+        return
+      }
+      const found = parseTable(text)
       if (found) {
         message.value = found
       }
@@ -74,5 +81,5 @@ export function useTable () {
   /** Seconds since the controller last published (it does at least every 5 s), or undefined. */
   const age = computed(() => message.value ? Math.max(0, now.value / 1000 - message.value.at) : undefined)
 
-  return { message, connected, error, broker, age }
+  return { message, layout, connected, error, broker, age }
 }

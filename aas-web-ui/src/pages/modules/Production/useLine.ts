@@ -78,5 +78,5 @@ export function useLine () {
     }
   }
 
-  return { models, endpoints, loading, error, lineId, lines, line, table, geometry, modules, refresh }
+  return { models, endpoints, loading, error, lineId, lines, line, members, table, geometry, modules, refresh }
 }

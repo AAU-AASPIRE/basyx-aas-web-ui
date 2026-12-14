@@ -94,6 +94,32 @@
       >{{ item.state }}</text>
     </g>
 
+    <!-- The coordinate frames (the AAS's Coordinates, placed on the table): x red, y green, seen from above. -->
+    <g v-if="frames && frames.length > 0" class="frames">
+      <g v-for="frame in placedFrames" :key="frame.id" :class="['frame', frame.meaning]">
+        <title>{{ frame.title }}</title>
+
+        <line
+          class="axis-x"
+          :x1="frame.cx"
+          :x2="frame.xx"
+          :y1="frame.cy"
+          :y2="frame.xy"
+        />
+
+        <line
+          class="axis-y"
+          :x1="frame.cx"
+          :x2="frame.yx"
+          :y1="frame.cy"
+          :y2="frame.yy"
+        />
+
+        <circle class="origin" :cx="frame.cx" :cy="frame.cy" r="5" />
+        <text class="frame-name" :x="frame.cx + 10" :y="frame.cy + frame.dy">{{ frame.name }}</text>
+      </g>
+    </g>
+
     <!-- Links: a unit's quotes (dashed) and bookings (solid) from its shuttle to the stations. -->
     <line
       v-for="(link, i) in links ?? []"
@@ -146,6 +172,7 @@
 <script setup lang="ts">
   import type { Pose } from '../../Configurator/model'
   import type { Routing } from '../../Configurator/routing'
+  import type { Frame } from '../frames'
   import type { Geometry } from '../useLine'
   import { moduleCenter } from '../../Configurator/model'
 
@@ -160,6 +187,7 @@
     shuttles?: BoardShuttle[]
     links?: BoardLink[]
     routing?: Routing
+    frames?: Frame[]
     selected?: string
     ariaLabel?: string
   }>()
@@ -176,6 +204,31 @@
     const center = moduleCenter(item.pose, props.geometry.pitch)
     return { ...item, cx: center.x, cy: sy(center.y), color: item.color ? STATE_COLORS[item.color] ?? item.color : undefined }
   }))
+
+  // Where a frame's name goes (below or above its origin), so a module's base and points that share a place stay legible.
+  const LABEL_OFFSET: Record<string, number> = { TableBase: 30, ModuleBase: 30, TransferPoint: -10, ProcessingPoint: -38 }
+
+  /** Each frame's origin and the ends of its x and y axes on the screen (its axes projected on the table). */
+  const placedFrames = computed(() => {
+    const length = props.geometry.pitch * 0.25
+    return (props.frames ?? []).map(frame => {
+      const m = frame.world
+      const [cx, cy] = [frame.x, sy(frame.y)]
+      return {
+        id: frame.id,
+        meaning: frame.meaning,
+        dy: LABEL_OFFSET[frame.meaning] ?? -10,
+        name: frame.name,
+        title: `${frame.owner} ${frame.name} (${frame.meaning}): ${frame.x}, ${frame.y}, ${frame.z} mm, ${frame.heading}°`,
+        cx,
+        cy,
+        xx: cx + m[0]![0]! * length,
+        xy: cy - m[1]![0]! * length,
+        yx: cx + m[0]![1]! * length,
+        yy: cy - m[1]![1]! * length,
+      }
+    })
+  })
 
   function sy (y: number): number {
     return props.geometry.height - y
@@ -203,6 +256,12 @@
 .module.selected .module-body { stroke-width: 10; }
 .module-name { font-size: 26px; font-weight: 600; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
 .module-state { font-size: 22px; text-anchor: middle; }
+.frames { pointer-events: none; }
+.frame line { stroke-width: 5; stroke-linecap: round; }
+.axis-x { stroke: #e5484d; }
+.axis-y { stroke: #00a35b; }
+.origin { fill: rgb(var(--v-theme-on-surface)); stroke: rgb(var(--v-theme-surface)); stroke-width: 2; }
+.frame-name { font-size: 22px; fill: rgb(var(--v-theme-on-surface)); paint-order: stroke; stroke: rgb(var(--v-theme-surface)); stroke-width: 4px; }
 .link { stroke: rgb(var(--v-theme-primary)); stroke-width: 4; }
 .link.quote { stroke-dasharray: 10 8; stroke-opacity: .7; }
 .link-head { fill: rgb(var(--v-theme-primary)); }
