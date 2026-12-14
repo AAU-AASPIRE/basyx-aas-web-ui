@@ -2,12 +2,16 @@ import type { Element, Model } from './model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { useAASHandling } from '@/composables/AAS/AASHandling'
 import { useAASRepositoryClient } from '@/composables/Client/AASRepositoryClient'
+import { useSMRegistryClient } from '@/composables/Client/SMRegistryClient'
 import { useSMRepositoryClient } from '@/composables/Client/SMRepositoryClient'
 import { useRequestHandling } from '@/composables/RequestHandling'
 import { useEnvStore } from '@/store/EnvironmentStore'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { usesSubmodelSuperpath } from '@/utils/InfrastructureUtils'
 import { canonical, coordinate, field, label, submodel } from './model'
+
+/** Submodels a model is loaded without (the first: where a module's endpoints are). */
+export const INTERFACE_SUBMODELS = ['AssetInterfacesDescription', 'AssetInterfacesMappingConfiguration']
 
 /** Keep raw repository documents: viewer-enriched objects must never be written back. */
 export function useRepository () {
@@ -18,6 +22,7 @@ export function useRepository () {
   // registry descriptors yet, and indexing may still be pending during readback.
   const { postAas, putAas, getAasEndpointById } = useAASRepositoryClient()
   const { getSmEndpointById, putSubmodel, postSubmodel, putSubmodelElement } = useSMRepositoryClient()
+  const { fetchSmDescriptorList } = useSMRegistryClient()
   const { getRequest, postRequest } = useRequestHandling()
   const identity = () => JSON.stringify([infrastructure.getSelectedInfrastructure?.id, infrastructure.getAASRepoURL, infrastructure.getSubmodelRepoURL])
   async function read (endpoint: string): Promise<Element> {
@@ -30,17 +35,49 @@ export function useRepository () {
     }
     return result.data as Element
   }
-  async function load (id: string): Promise<Model> {
+  // What the submodel registry says of each submodel (its idShort and semanticId), read with the catalog.
+  let descriptors = new Map<string, Element>()
+  /** The interface submodels: none of the configurator's, and megabytes each (a module's whole OPC UA
+   * interface), so never loaded with a model. Known by the registry's descriptor, else by the id's end. */
+  function isInterface (id: string): string | undefined {
+    const descriptor = descriptors.get(id)
+    const names: string[] = descriptor ? [descriptor.idShort, ...(descriptor.semanticId?.keys ?? []).map((key: Element) => key.value)] : [id.split('/').at(-1) ?? '']
+    return INTERFACE_SUBMODELS.find(name => names.some(found => typeof found === 'string' && found.includes(name)))
+  }
+  /** A model without its interface submodels (``interfaces`` gets their ids). */
+  async function load (id: string, interfaces?: string[]): Promise<Model> {
     const shell = await read(await getAasEndpointById(id))
     const ids: string[] = (shell.submodels ?? []).map((ref: Element) => ref.keys?.find((key: Element) => key.type === 'Submodel')?.value).filter(Boolean)
-    return { shell, submodels: await Promise.all(ids.map(sm => read(getSmEndpointById(sm, id)))) }
+    const kept = ids.filter(sm => {
+      const skipped = isInterface(sm)
+      if (skipped === INTERFACE_SUBMODELS[0]) {
+        interfaces?.push(sm)
+      }
+      return !skipped
+    })
+    return { shell, submodels: await Promise.all(kept.map(sm => read(getSmEndpointById(sm, id)))) }
   }
-  async function catalog (): Promise<{ models: Model[], failures: string[] }> {
-    const shells = await fetchAasList()
-    const results = await Promise.allSettled(shells.map(shell => load(shell.id)))
+  /** Every model on the server, and the id of each one's AssetInterfacesDescription (left out of the models). */
+  async function catalog (): Promise<{ models: Model[], failures: string[], interfaces: Record<string, string> }> {
+    const [shells, found] = await Promise.all([fetchAasList(), fetchSmDescriptorList().catch(() => [])])
+    descriptors = new Map(found.map((descriptor: Element) => [descriptor.id, descriptor]))
+    const lists = shells.map(() => [] as string[])
+    const results = await Promise.allSettled(shells.map((shell, i) => load(shell.id, lists[i])))
     return {
       models: results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
       failures: results.flatMap((result, i) => result.status === 'rejected' ? [label(shells[i])] : []),
+      interfaces: Object.fromEntries(shells.flatMap((shell, i) => lists[i]![0] ? [[shell.id, lists[i]![0]]] : [])),
+    }
+  }
+  /** The base URL of an interface in an AssetInterfacesDescription (the OPC UA endpoint of a module):
+   * only that property is read, not the whole description. */
+  async function interfaceEndpoint (shellId: string, smId: string): Promise<string | undefined> {
+    const url = getSmEndpointById(smId, shellId)
+    for (const name of ['interface_opcua', 'InterfaceOPCUA']) {
+      const result = await getRequest(`${url}/submodel-elements/${name}.EndpointMetadata.base`, 'reading a module\'s endpoint', true, undefined, { suppressStatuses: [404] })
+      if (result.success && typeof result.data?.value === 'string') {
+        return result.data.value
+      }
     }
   }
   async function checkOrderReferences (model: Model, baselines: Model[]) {
@@ -178,5 +215,5 @@ export function useRepository () {
       throw new Error(`${error instanceof Error ? error.message : error}${writes ? ` ${writes} document(s) were saved; reload and review the partial result before retrying.` : ''}`, { cause: error })
     }
   }
-  return { catalog, load, save, recordCoordinates, getAasEndpointById, identity }
+  return { catalog, load, save, recordCoordinates, getAasEndpointById, identity, interfaceEndpoint }
 }

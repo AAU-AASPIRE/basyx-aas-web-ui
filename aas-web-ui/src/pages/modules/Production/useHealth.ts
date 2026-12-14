@@ -22,8 +22,8 @@ async function ask<T> (url: string): Promise<T> {
 
 /** Each module's health and registered place, read from its module service every 3 s. */
 export function useHealth () {
-  const { models } = useLine()
-  const services = computed(() => moduleServices(models.value))
+  const { models, endpoints } = useLine()
+  const services = computed(() => moduleServices(models.value, endpoints.value))
 
   async function poll () {
     await Promise.all(services.value.map(async service => {

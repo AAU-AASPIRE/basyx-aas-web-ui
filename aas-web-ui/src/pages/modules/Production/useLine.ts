@@ -17,6 +17,8 @@ export function labGeometry (): Geometry {
 
 // One catalog for every section of the module: read once, again on request or when the infrastructure changes.
 const models = shallowRef<Model[]>([])
+// Each module's OPC UA endpoint by shell id, read apart from the models (see useRepository's catalog).
+const endpoints = shallowRef<Record<string, string | undefined>>({})
 const loading = ref(false)
 const error = ref('')
 const lineId = ref(localStorage.getItem('production.line') ?? '')
@@ -65,6 +67,10 @@ export function useLine () {
       if (result.failures.length > 0) {
         error.value = `Could not load: ${result.failures.join(', ')}.`
       }
+      const read = await Promise.all(Object.entries(result.interfaces).map(async ([shell, sm]) => [shell, await repository.interfaceEndpoint(shell, sm).catch(() => undefined)] as const))
+      if (ticket === identity.value) {
+        endpoints.value = Object.fromEntries(read)
+      }
     } catch (error_) {
       error.value = String(error_)
     } finally {
@@ -72,5 +78,5 @@ export function useLine () {
     }
   }
 
-  return { models, loading, error, lineId, lines, line, table, geometry, modules, refresh }
+  return { models, endpoints, loading, error, lineId, lines, line, table, geometry, modules, refresh }
 }

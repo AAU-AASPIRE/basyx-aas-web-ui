@@ -20,12 +20,13 @@ export interface Position { port?: string, side?: string, flyway?: number, pose:
 /** A module with a service: its AAS, its Pi's address and the service's base URL. */
 export interface ModuleService { id: string, name: string, host: string, url: string }
 
-/** The modules whose AAS names an OPC UA endpoint on a host (their AssetInterfacesDescription):
- * the module service runs on that host. Components (no endpoint of their own) are left out. */
-export function moduleServices (models: Model[]): ModuleService[] {
+/** The modules whose AAS names an OPC UA endpoint on a host (their AssetInterfacesDescription, read
+ * apart: ``endpoints`` by shell id): the module service runs on that host. Components (no endpoint of
+ * their own) are left out. */
+export function moduleServices (models: Model[], endpoints: Record<string, string | undefined> = {}): ModuleService[] {
   const found = new Map<string, ModuleService>()
   for (const model of models) {
-    const host = endpointHost(model)
+    const host = hostOf(endpoints[model.shell.id]) ?? endpointHost(model)
     if (host && !found.has(host)) {
       found.set(host, { id: model.shell.id, name: label(model.shell).replace(/(Module)?AAS$/, ''), host, url: `http://${host}:${SERVICE_PORT}` })
     }
@@ -37,13 +38,17 @@ export function moduleServices (models: Model[]): ModuleService[] {
 export function endpointHost (model: Model): string | undefined {
   for (const sm of model.submodels) {
     for (const node of walk(sm)) {
-      const value = typeof node.value === 'string' ? node.value : ''
-      const match = /^opc\.tcp:\/\/([^:/]+)/.exec(value)
-      if (match) {
-        return match[1]
+      const host = hostOf(typeof node.value === 'string' ? node.value : undefined)
+      if (host) {
+        return host
       }
     }
   }
+}
+
+/** The host of an opc.tcp URL. */
+export function hostOf (url: string | undefined): string | undefined {
+  return url ? /^opc\.tcp:\/\/([^:/]+)/.exec(url)?.[1] : undefined
 }
 
 /** What a reading comes to, for the colour and the word shown: unreachable when the service did not answer. */

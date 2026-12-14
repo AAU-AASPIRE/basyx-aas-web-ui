@@ -1,6 +1,6 @@
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
-import { duration, endpointHost, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
+import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { sections } from '../../src/pages/modules/Production/sections'
 
 function module (idShort: string, endpoint?: string) {
@@ -26,6 +26,15 @@ describe('Production: the modules\' services', () => {
   it('takes one service per host, and none without an endpoint', () => {
     expect(moduleServices([module('A', 'opc.tcp://10.0.0.1:4840/Objects'), module('B', 'opc.tcp://10.0.0.1:4841')])).toHaveLength(1)
     expect(endpointHost(module('C', 'http://10.0.0.2:8080'))).toBeUndefined()
+  })
+
+  it('takes the endpoint read apart from the model, which is loaded without its interface description', () => {
+    const endpoints = { 'https://example.org/aas/FillingModuleAAS': 'opc.tcp://172.20.100.181:4840/', 'https://example.org/aas/TableAAS': undefined }
+    expect(moduleServices([module('FillingModuleAAS'), module('TableAAS')], endpoints)).toEqual([
+      { id: 'https://example.org/aas/FillingModuleAAS', name: 'Filling', host: '172.20.100.181', url: 'http://172.20.100.181:8000' },
+    ])
+    expect(hostOf('opc.tcp://pi-filling.local:4840')).toBe('pi-filling.local')
+    expect(hostOf(undefined)).toBeUndefined()
   })
 
   it('judges a reading: unreachable without an answer, else the service\'s own status', () => {
