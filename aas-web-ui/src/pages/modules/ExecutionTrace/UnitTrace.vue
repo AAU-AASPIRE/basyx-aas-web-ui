@@ -129,6 +129,21 @@
         >open {{ shortName(cause.holder) }}</v-btn>
       </div>
 
+      <!-- What the device did: the DMP's log of each call, joined on the task's Session (D50). -->
+      <v-table v-if="currentDevice.length > 0" class="mb-2" density="compact">
+        <thead><tr><th>Device call</th><th>Outcome</th><th class="text-right">Device time</th><th>Logged at</th><th>Sent and answered</th></tr></thead>
+
+        <tbody>
+          <tr v-for="call in currentDevice" :key="`${call.skill}${call.time}`">
+            <td>{{ call.skill }}</td>
+            <td>{{ call.outcome ?? '' }}</td>
+            <td class="text-right">{{ call.durationMs === undefined ? '' : seconds(call.durationMs / 1000, 2) }}</td>
+            <td>{{ new Date(call.time).toLocaleTimeString() }}</td>
+            <td class="text-body-small">{{ operationFields(call.fields) }}</td>
+          </tr>
+        </tbody>
+      </v-table>
+
       <div v-if="current.checks.length === 0" class="text-body-small text-medium-emphasis">No checks recorded in this step.</div>
 
       <v-expansion-panels class="mt-2" variant="accordion">
@@ -197,6 +212,13 @@
     selected.value = rows.value.find(row => row.label === longest?.node)?.id ?? rows.value[0]?.id ?? ''
   }, { immediate: true })
   const current = computed(() => rows.value.find(row => row.id === selected.value))
+  const currentDevice = computed(() => (current.value?.phases ?? []).flatMap(phase => phase.device ?? []))
+  function operationFields (fields: Record<string, unknown>) {
+    return Object.entries(fields)
+      .filter(([key]) => key.startsWith('Operation.'))
+      .map(([key, value]) => `${key.slice('Operation.'.length)} = ${typeof value === 'string' ? shortName(value) : value}`)
+      .join(', ')
+  }
   const currentCauses = computed(() => props.view.causes.filter(cause => cause.seconds > 0.05 && (cause.node ?? '') === (current.value?.id === 'loose' ? '' : current.value?.label) && cause.bone !== 'Method'))
   const critical = computed(() => new Set(props.view.critical))
   const known = computed(() => new Set(props.tasks))

@@ -6,7 +6,9 @@
 export type Value = string | number | boolean
 export interface Point { measurement: string, time: number, tags: Record<string, string>, fields: Record<string, Value> }
 export type Kind = 'task' | 'node' | 'step' | 'check'
-export interface Span { kind: Kind, id: string, parent?: string, start: number, end?: number, duration?: number, tags: Record<string, string>, fields: Record<string, Value> }
+export interface Span { kind: Kind, id: string, parent?: string, start: number, end?: number, duration?: number, tags: Record<string, string>, fields: Record<string, Value>, device?: DeviceCall[] }
+/** A row of the DMP's call log (`operation_<skill>`, aas-model's Variables/Log/<skill>): what the device did. */
+export interface DeviceCall { skill: string, time: number, outcome?: string, durationMs?: number, fields: Record<string, Value> }
 export interface Evidence { subject?: string, property?: string, value?: Value, writer?: string, source?: string, time?: string }
 export interface Check extends Span { check: string, result?: boolean, polls?: number, evidence: Evidence[] }
 export interface NodeView extends Span { node: string, phases: Span[], checks: Check[] }
@@ -214,6 +216,37 @@ export function classifyWait (phase: string, task: string, node: string, check: 
 const within = (inner: Span, outer: Span) => inner.start >= outer.start - 1 && (inner.end ?? inner.start) <= (outer.end ?? Number.POSITIVE_INFINITY) + 1
 
 /** One task's trace: its nodes with their phases and checks, the breakdown of its time and the causes of its lost time. */
+const DEVICE_SLACK_MS = 2000 // the DMP logs the reply a moment after the controller's invoke span ends
+
+/**
+ * The DMP's call log rows of the task, each on the `invoke` phase whose window holds it (D50, spec 17.10): every call of
+ * a task sends the task's IRI as its Session, which the row records among the Operation's variables (`Operation.Uuid`,
+ * `Operation.Session`), so the two join with no id passed between them. A row goes to the nearest invoke only.
+ */
+export function attachDeviceCalls (view: TaskView, points: Point[]): TaskView {
+  const calls: DeviceCall[] = points
+    .filter(point => point.measurement.startsWith('operation_') && Object.entries(point.fields).some(([key, value]) => /(?:^|\.)(?:Uuid|Session)$/.test(key) && value === view.task))
+    .map(point => ({
+      skill: point.measurement.slice('operation_'.length),
+      time: point.time,
+      outcome: typeof point.fields.Outcome === 'string' ? point.fields.Outcome : undefined,
+      durationMs: typeof point.fields.DurationMs === 'number' ? point.fields.DurationMs : undefined,
+      fields: point.fields,
+    }))
+  const invokes = [...view.nodes.flatMap(node => node.phases), ...view.loose.phases].filter(phase => phase.tags.phase === 'invoke')
+  for (const call of calls) {
+    const distance = (phase: Span) => {
+      const end = phase.end ?? phase.start
+      return call.time < phase.start ? phase.start - call.time : Math.max(0, call.time - end)
+    }
+    const near = invokes.filter(phase => distance(phase) <= DEVICE_SLACK_MS).toSorted((a, b) => distance(a) - distance(b))[0]
+    if (near) {
+      (near.device ??= []).push(call)
+    }
+  }
+  return view
+}
+
 export function analyseTask (spans: Span[], knownTasks = new Set<string>()): TaskView | undefined {
   const head = spans.find(span => span.kind === 'task')
   if (!head) {

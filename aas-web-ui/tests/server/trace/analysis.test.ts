@@ -1,6 +1,6 @@
 import type { Point } from '../../../server/trace/analysis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { analyseBatch, analyseTask, criticalPath, parsePoints, shortName, toSpans } from '../../../server/trace/analysis'
+import { analyseBatch, analyseTask, attachDeviceCalls, criticalPath, parsePoints, shortName, toSpans } from '../../../server/trace/analysis'
 import { createTraceServer, fluxString, fluxTime } from '../../../server/trace/server'
 
 const T0 = Date.parse('2026-12-11T10:00:00Z')
@@ -119,6 +119,19 @@ describe('The trace\'s analysis', () => {
   })
 })
 
+describe('The device\'s side of a call', () => {
+  it('puts the DMP\'s log row on the invoke whose window holds it, joined on the task\'s Session (D50)', () => {
+    const view = analyseTask(toSpans(parsePoints(csv(unit(U2, 200, 11_800, U1)))))!
+    const log = (task: string, at: number, skill = 'Dispensing'): Point => ({ measurement: `operation_${skill}`, time: T0 + at, tags: {}, fields: { 'Outcome': 'Succeeded', 'DurationMs': 1650, 'Operation.Uuid': task, 'Operation.Volume': 2 } })
+    // Filling's invoke runs 12650..14400 ms; the DMP logs the reply 100 ms after it ends.
+    attachDeviceCalls(view, [log(U2, 14_500), log(U1, 14_500), log(U2, 60_000), log(U2, 12_400, 'Occupy')])
+    const fill = view.nodes.find(node => node.node === 'fill')!.phases.find(phase => phase.tags.phase === 'invoke')!
+    expect(fill.device).toEqual([{ skill: 'Dispensing', time: T0 + 14_500, outcome: 'Succeeded', durationMs: 1650, fields: expect.objectContaining({ 'Operation.Volume': 2 }) }])
+    const occupy = view.nodes.find(node => node.node === 'occupy')!.phases.find(phase => phase.tags.phase === 'invoke')!
+    expect(occupy.device?.map(call => call.skill)).toEqual(['Occupy']) // 12400: nearer Occupying's invoke (12100..12400)
+  })
+})
+
 describe('The trace\'s endpoint', () => {
   const nativeFetch = globalThis.fetch
   afterEach(() => vi.unstubAllGlobals())
@@ -133,7 +146,7 @@ describe('The trace\'s endpoint', () => {
       const pick = flux.includes('r._measurement == "exec_task"') ? all.filter(point => point.measurement === 'exec_task') : (flux.includes(`r.task == "${U2}"`) ? all.filter(point => point.tags.task === U2) : all)
       return new Response(csv(pick))
     }))
-    const server = createTraceServer({ influx: 'http://influx', org: 'ap2030', bucket: 'execution', token })
+    const server = createTraceServer({ influx: 'http://influx', org: 'ap2030', bucket: 'execution', dmpBucket: 'ap2030', token })
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const { port } = server.address() as { port: number }
     try {
@@ -153,6 +166,7 @@ describe('The trace\'s endpoint', () => {
     const task = await (await get(`task?task=${encodeURIComponent(U2)}`)).json()
     expect(task.causes.find((cause: any) => cause.holder === U1)).toBeTruthy()
     expect(queries[1]).toContain('r.run == "r1"')
+    expect(queries[2]).toMatch(/from\(bucket: "ap2030"\)[\s\S]*r\._measurement =~ \/\^operation_\//) // the DMP's call log
     const view = await (await get('batch?batch=B1&start=2026-12-11T00:00:00Z&stop=2026-12-12T00:00:00Z')).json()
     expect(view.kpis.units).toBe(2)
     expect(queries.at(-1)).toContain('range(start: 2026-12-11T00:00:00Z, stop: 2026-12-12T00:00:00Z)')

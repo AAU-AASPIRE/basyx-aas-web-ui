@@ -2,15 +2,17 @@
 // queries (never Flux from the browser), keeps the token on the server, and answers with what analysis.ts generates.
 //   GET /api/trace/status
 //   GET /api/trace/tasks?start&stop[&batch]   the tasks (exec_task) in the range, newest first
-//   GET /api/trace/task?task&start&stop        one task's spans, breakdown, causes and critical path
+//   GET /api/trace/task?task&start&stop        one task's spans, breakdown, causes and critical path, and on each
+//                                              invoke the DMP's log of the device's call (joined on the Session, D50)
 //   GET /api/trace/batch?batch&start&stop      KPIs, fishbone, Pareto, per node and per resource, occupancy lanes
 import type { Point } from './analysis.js'
 import type { ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
-import { analyseBatch, analyseTask, byTask, parsePoints, toSpans } from './analysis.js'
+import { analyseBatch, analyseTask, attachDeviceCalls, byTask, parsePoints, toSpans } from './analysis.js'
 
-export interface TraceConfig { influx: string, org: string, bucket: string, token: string }
+/** bucket: the executors' spans; dmpBucket: where the DMP logs its calls (operation_<skill>) */
+export interface TraceConfig { influx: string, org: string, bucket: string, dmpBucket: string, token: string }
 
 function fail (message: string, status = 400): never {
   throw Object.assign(new Error(message), { status })
@@ -92,7 +94,10 @@ export function createTraceServer (config: TraceConfig) {
         if (!view) {
           fail('No such task in the range', 404)
         }
-        return respond(response, 200, view)
+        // What the devices did for it: the DMP's call log over the task's own window, joined on the Session (D50).
+        const from = new Date(view.start - 5000).toISOString(), to = new Date((view.end ?? Date.now()) + 5000).toISOString()
+        const logged = await query(traceQuery(config.dmpBucket, from, to, 'r._measurement =~ /^operation_/')).catch(() => [])
+        return respond(response, 200, attachDeviceCalls(view, logged))
       }
       if (route === 'batch') {
         const batch = fluxString(url.searchParams.get('batch'), 'batch')
@@ -115,6 +120,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     influx: process.env.TRACE_INFLUX_URL ?? process.env.CONFIGURATOR_INFLUX_URL ?? 'http://influxdb:8086',
     org: process.env.TRACE_INFLUX_ORG ?? process.env.CONFIGURATOR_INFLUX_ORG ?? 'ap2030',
     bucket: process.env.TRACE_INFLUX_BUCKET ?? 'execution',
+    dmpBucket: process.env.TRACE_DMP_BUCKET ?? process.env.CONFIGURATOR_INFLUX_BUCKET ?? 'ap2030',
     token: process.env.TRACE_INFLUX_TOKEN ?? process.env.CONFIGURATOR_INFLUX_TOKEN ?? '',
   }).listen(3003, '127.0.0.1')
 }
