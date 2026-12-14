@@ -1,0 +1,57 @@
+import type { Health } from '../../src/pages/modules/Production/health'
+import { describe, expect, it } from 'vitest'
+import { duration, endpointHost, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
+import { sections } from '../../src/pages/modules/Production/sections'
+
+function module (idShort: string, endpoint?: string) {
+  const interfaces = endpoint
+    ? [{ idShort: 'AssetInterfacesDescription', submodelElements: [{ idShort: 'InterfaceOPCUA', modelType: 'SubmodelElementCollection', value: [{ idShort: 'EndpointMetadata', modelType: 'SubmodelElementCollection', value: [{ idShort: 'base', modelType: 'Property', value: endpoint }] }] }] }]
+    : []
+  return { shell: { id: `https://example.org/aas/${idShort}`, idShort }, submodels: interfaces }
+}
+
+describe('Production: the modules\' services', () => {
+  it('finds each module service from the OPC UA endpoint its AAS names', () => {
+    const models = [
+      module('StopperingModuleAAS', 'opc.tcp://172.20.100.155:4840'),
+      module('CappingModuleAAS', 'opc.tcp://172.20.100.152:4840'),
+      module('StopperingArmAAS'),
+    ]
+    expect(moduleServices(models)).toEqual([
+      { id: 'https://example.org/aas/CappingModuleAAS', name: 'Capping', host: '172.20.100.152', url: 'http://172.20.100.152:8000' },
+      { id: 'https://example.org/aas/StopperingModuleAAS', name: 'Stoppering', host: '172.20.100.155', url: 'http://172.20.100.155:8000' },
+    ])
+  })
+
+  it('takes one service per host, and none without an endpoint', () => {
+    expect(moduleServices([module('A', 'opc.tcp://10.0.0.1:4840/Objects'), module('B', 'opc.tcp://10.0.0.1:4841')])).toHaveLength(1)
+    expect(endpointHost(module('C', 'http://10.0.0.2:8080'))).toBeUndefined()
+  })
+
+  it('judges a reading: unreachable without an answer, else the service\'s own status', () => {
+    const health = { status: 'degraded', problems: ['module Stopped'] } as Health
+    expect(verdict(health, undefined)).toBe('degraded')
+    expect(verdict(health, 'timeout')).toBe('unreachable')
+    expect(verdict(undefined, undefined)).toBe('unknown')
+  })
+
+  it('colours the PackML states', () => {
+    expect(stateColor('Execute')).toBe('success')
+    expect(stateColor('Held')).toBe('warning')
+    expect(stateColor('Idle')).toBe('info')
+    expect(stateColor('Aborted')).toBe('error')
+    expect(stateColor('Stopped')).toBe('grey')
+    expect(stateColor(undefined)).toBe('grey')
+  })
+
+  it('says an uptime in its largest units', () => {
+    expect(duration(341_073)).toBe('3 d 22 h')
+    expect(duration(3720)).toBe('1 h 2 min')
+    expect(duration(undefined)).toBe('–')
+  })
+
+  it('lists every section once, operate before configure', () => {
+    expect(new Set(sections.map(section => section.path)).size).toBe(sections.length)
+    expect(sections.findIndex(section => section.group === 'configure')).toBeGreaterThan(sections.findLastIndex(section => section.group === 'operate'))
+  })
+})

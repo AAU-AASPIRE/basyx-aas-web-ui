@@ -1,0 +1,85 @@
+import type { Model, Pose } from '../Configurator/model'
+import { label, walk } from '../Configurator/model'
+
+/** A module's own service on its Pi (deploy's module_service): GET /health, /position, /aas on port 8000. */
+export const SERVICE_PORT = 8000
+
+export interface Container { name: string, image: string, state: string, status: string, restarts: number, started: string }
+export interface Health {
+  at: string
+  status: 'ok' | 'degraded' | 'down'
+  problems: string[]
+  containers: Container[] | null
+  program: { deployed: boolean, application?: string, blocks?: number, bytes?: number, modified?: string, sha256?: string } | null
+  ports: { opcua: boolean, management: boolean }
+  module: { name: string, state: string, occupied?: boolean, homed?: Record<string, boolean>, skills?: Record<string, string> } | null
+  pi: { temperature_c?: number, load?: number[], uptime_s?: number, memory_used?: number, disk_used?: number } | null
+}
+export interface Position { port?: string, side?: string, flyway?: number, pose: Pose, relative_to?: string[], set_by?: string, at?: string }
+
+/** A module with a service: its AAS, its Pi's address and the service's base URL. */
+export interface ModuleService { id: string, name: string, host: string, url: string }
+
+/** The modules whose AAS names an OPC UA endpoint on a host (their AssetInterfacesDescription):
+ * the module service runs on that host. Components (no endpoint of their own) are left out. */
+export function moduleServices (models: Model[]): ModuleService[] {
+  const found = new Map<string, ModuleService>()
+  for (const model of models) {
+    const host = endpointHost(model)
+    if (host && !found.has(host)) {
+      found.set(host, { id: model.shell.id, name: label(model.shell).replace(/(Module)?AAS$/, ''), host, url: `http://${host}:${SERVICE_PORT}` })
+    }
+  }
+  return [...found.values()].toSorted((a, b) => a.name.localeCompare(b.name))
+}
+
+/** The host of the first opc.tcp endpoint in the model's submodels, if any. */
+export function endpointHost (model: Model): string | undefined {
+  for (const sm of model.submodels) {
+    for (const node of walk(sm)) {
+      const value = typeof node.value === 'string' ? node.value : ''
+      const match = /^opc\.tcp:\/\/([^:/]+)/.exec(value)
+      if (match) {
+        return match[1]
+      }
+    }
+  }
+}
+
+/** What a reading comes to, for the colour and the word shown: unreachable when the service did not answer. */
+export type Verdict = Health['status'] | 'unreachable' | 'unknown'
+export function verdict (health: Health | undefined, error: string | undefined): Verdict {
+  if (error) {
+    return 'unreachable'
+  }
+  return health?.status ?? 'unknown'
+}
+
+export const verdictColor: Record<Verdict, string> = { ok: 'success', degraded: 'warning', down: 'error', unreachable: 'error', unknown: 'grey' }
+
+/** A module's PackML state as a colour: running green, stopped grey, held or suspended amber, faults red. */
+export function stateColor (state: string | undefined): string {
+  if (!state) {
+    return 'grey'
+  }
+  if (['Execute', 'Completed'].includes(state)) {
+    return 'success'
+  }
+  if (['Held', 'Holding', 'Suspended', 'Suspending', 'Unholding', 'Unsuspending', 'Starting', 'Resetting', 'Completing', 'Idle'].includes(state)) {
+    return state === 'Idle' ? 'info' : 'warning'
+  }
+  if (['Aborted', 'Aborting', 'Taken'].includes(state)) {
+    return 'error'
+  }
+  return 'grey'
+}
+
+export function duration (seconds: number | undefined): string {
+  if (seconds === undefined) {
+    return '–'
+  }
+  const days = Math.floor(seconds / 86_400)
+  const hours = Math.floor(seconds % 86_400 / 3600)
+  const minutes = Math.floor(seconds % 3600 / 60)
+  return days > 0 ? `${days} d ${hours} h` : (hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`)
+}
