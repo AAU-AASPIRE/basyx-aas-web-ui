@@ -105,7 +105,7 @@
               v-for="item in robots"
               :key="item.id"
               :active="selected === item.id"
-              :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip}`"
+              :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip} · base ${item.base.x}, ${item.base.y} mm, ${item.base.yaw}°`"
               :title="`${item.name} · ${item.role}`"
               @click="selected = item.id"
             />
@@ -170,7 +170,7 @@
   import { frameLabel, moduleBases, moduleKind, placeFrames } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
-  import { CORNER_NAMES, LAB_ROBOTS } from './robots'
+  import { CORNER_NAMES, LAB_ROBOTS, robotFrame } from './robots'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
@@ -248,7 +248,7 @@
     })
     const shown = new Set(modules.map(item => item.id))
     const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && ['ModuleBase', 'ProcessingPoint', 'TransferPoint'].includes(frame.meaning))
-    return { modules, frames: drawn }
+    return { modules, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
   })
 
   /** Each module's end effectors (its EndEffector coordinates), with a boom from the module's base on the table's edge. */

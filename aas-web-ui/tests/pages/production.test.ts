@@ -4,6 +4,7 @@ import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
+import { LAB_ROBOTS, robotFrame } from '../../src/pages/modules/Production/robots'
 import { sections } from '../../src/pages/modules/Production/sections'
 
 function module (idShort: string, endpoint?: string) {
@@ -226,6 +227,15 @@ describe('Production: the modules\' drawings', () => {
   it('names a transfer point as the module\'s station and a processing point after the module', () => {
     expect(frameLabel({ owner: 'Stoppering2ModuleAAS', name: 'Transfer', meaning: 'TransferPoint' })).toBe('stoppering2_p')
     expect(frameLabel({ owner: 'FillingModuleAAS', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_fill')
-    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('ModuleBase')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('filling_base')
+  })
+})
+
+describe('Production: the robots', () => {
+  it('places each robot\'s base frame in the table\'s frame, X towards the table', () => {
+    const [kuka1, kuka4] = LAB_ROBOTS.map(robot => robotFrame(robot))
+    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 45, source: 'root' })
+    expect(frameLabel(kuka1!)).toBe('KUKA1_base')
+    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 135 })
   })
 })

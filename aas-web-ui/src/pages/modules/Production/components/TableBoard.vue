@@ -16,71 +16,6 @@
         viewBox="0 0 10 10"
       ><path class="link-head" d="M0,0 L10,5 L0,10 z" /></marker>
 
-      <!-- Light from the top left of the screen: a shadow down and to the right, lids lighter at the top left. -->
-      <filter
-        id="board-shadow"
-        height="150%"
-        width="150%"
-        x="-25%"
-        y="-25%"
-      ><feDropShadow
-        dx="6"
-        dy="9"
-        flood-color="#000"
-        flood-opacity=".35"
-        stdDeviation="7"
-      /></filter>
-
-      <linearGradient
-        id="board-lid"
-        x1="0"
-        x2="1"
-        y1="0"
-        y2="1"
-      >
-        <stop offset="0" stop-color="#ffffff" />
-        <stop offset="1" stop-color="#d6dbe1" />
-      </linearGradient>
-
-      <linearGradient
-        id="board-lid-inner"
-        x1="0"
-        x2="1"
-        y1="0"
-        y2="1"
-      >
-        <stop offset="0" stop-color="#f3f5f7" />
-        <stop offset="1" stop-color="#e2e6eb" />
-      </linearGradient>
-
-      <radialGradient id="board-steel" cx=".38" cy=".35" r=".7">
-        <stop offset="0" stop-color="#f7f9fb" />
-        <stop offset=".7" stop-color="#c3c9d1" />
-        <stop offset="1" stop-color="#8f97a2" />
-      </radialGradient>
-
-      <radialGradient id="board-white" cx=".38" cy=".32" r=".75">
-        <stop offset="0" stop-color="#ffffff" />
-        <stop offset=".75" stop-color="#e6e9ed" />
-        <stop offset="1" stop-color="#bfc5cc" />
-      </radialGradient>
-
-      <linearGradient
-        id="board-link"
-        x1="0"
-        x2="0"
-        y1="0"
-        y2="1"
-      >
-        <stop offset="0" stop-color="#ffffff" />
-        <stop offset=".55" stop-color="#eef0f3" />
-        <stop offset="1" stop-color="#c4cad1" />
-      </linearGradient>
-
-      <radialGradient id="board-glass" cx=".35" cy=".35" r=".7">
-        <stop offset="0" stop-color="#9fd0ff" />
-        <stop offset="1" stop-color="#0d2238" />
-      </radialGradient>
     </defs>
 
     <!-- The table underneath, the modules fixed to its edge: a slot for a module at every flyway all
@@ -108,25 +43,16 @@
         <text class="slot-name" :x="slot.lx" :y="slot.ly">{{ slot.id }}</text>
       </g>
 
-      <g v-for="plate in plates" :key="plate.corner" :transform="`translate(${plate.x}, ${plate.y})`">
-        <rect
-          class="plate"
-          :height="band * 0.8"
-          rx="10"
-          :width="band * 0.8"
-          :x="-band * 0.4"
-          :y="-band * 0.4"
-        />
-
-        <circle
-          v-for="([bx, by], i) in [[-1, -1], [1, -1], [1, 1], [-1, 1]]"
-          :key="i"
-          class="bolt"
-          :cx="bx * band * 0.32"
-          :cy="by * band * 0.32"
-          r="6"
-        />
-      </g>
+      <rect
+        v-for="plate in plates"
+        :key="plate.corner"
+        class="plate"
+        :height="band * 0.8"
+        rx="10"
+        :width="band * 0.8"
+        :x="plate.x - band * 0.4"
+        :y="plate.y - band * 0.4"
+      />
     </g>
 
     <!-- The planar table: its frame and flyways (y up in the table, down on the screen). -->
@@ -173,8 +99,8 @@
       />
     </g>
 
-    <!-- The modules round the table, seen from above: the enclosure in the screen's light, its linear axis and
-         equipment in its own frame (its base on the table's edge, y into the table). -->
+    <!-- The modules round the table, seen from above: a plain box, the kind's colour along its outer edge (in its
+         own frame: its front on the table's edge, y into the table). -->
     <g
       v-for="item in placedModules"
       :key="item.id"
@@ -186,133 +112,25 @@
       @click="$emit('select', { kind: 'module', id: item.id })"
       @keydown.enter="$emit('select', { kind: 'module', id: item.id })"
     >
-      <g filter="url(#board-shadow)">
-        <rect
-          class="module-body"
-          :height="body"
-          rx="14"
-          :width="body"
-          :x="item.cx - body / 2"
-          :y="item.cy - body / 2"
-        />
-      </g>
-
       <rect
-        class="module-lid"
-        :height="body - 20"
-        rx="9"
-        :width="body - 20"
-        :x="item.cx - body / 2 + 10"
-        :y="item.cy - body / 2 + 10"
+        class="module-body"
+        :height="body"
+        rx="10"
+        :width="body"
+        :x="item.cx - body / 2"
+        :y="item.cy - body / 2"
       />
 
       <g :transform="item.transform">
-        <!-- the kind's colour along the outer edge -->
         <rect
           class="accent"
-          :height="p * 0.06"
-          rx="4"
-          :width="body - 28"
-          :x="-(body - 28) / 2"
-          :y="-p * 0.9"
+          :height="p * 0.07"
+          :width="body"
+          :x="-body / 2"
+          :y="-p * 0.93"
         />
-
-        <!-- the linear axis from the back towards the table, its carriage near the edge -->
-        <rect
-          class="rail"
-          :height="p * 0.7"
-          rx="5"
-          :width="p * 0.1"
-          :x="-p * 0.05"
-          :y="-p * 0.82"
-        />
-
-        <line
-          class="rail-groove"
-          x1="0"
-          x2="0"
-          :y1="-p * 0.8"
-          :y2="-p * 0.14"
-        />
-
-        <rect
-          class="carriage"
-          :height="p * 0.12"
-          rx="5"
-          :width="p * 0.17"
-          :x="-p * 0.085"
-          :y="-p * 0.27"
-        />
-
-        <!-- what the module does, beside the axis -->
-        <g :transform="`translate(${-p * 0.22}, ${-p * 0.55})`">
-          <template v-if="item.kind === 'filling'">
-            <rect
-              class="box"
-              :height="p * 0.1"
-              rx="4"
-              :width="p * 0.14"
-              :x="-p * 0.07"
-              :y="p * 0.14"
-            />
-
-            <circle class="steel" :r="p * 0.12" />
-            <circle class="liquid" :r="p * 0.085" />
-          </template>
-
-          <template v-else-if="item.kind === 'stoppering'">
-            <circle class="steel" :r="p * 0.14" />
-            <circle class="ring" :r="p * 0.1" />
-            <circle class="ring" :r="p * 0.055" />
-
-            <circle
-              v-for="i in 6"
-              :key="i"
-              class="part"
-              :cx="Math.cos(i * 1.05) * p * 0.1"
-              :cy="Math.sin(i * 1.05) * p * 0.1"
-              :r="p * 0.022"
-            />
-          </template>
-
-          <template v-else-if="item.kind === 'capping'">
-            <rect
-              class="steel-box"
-              :height="p * 0.26"
-              rx="8"
-              :width="p * 0.24"
-              :x="-p * 0.12"
-              :y="-p * 0.13"
-            />
-
-            <circle
-              v-for="([u, v], i) in [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]]"
-              :key="i"
-              class="part"
-              :cx="u * p * 0.06"
-              :cy="v * p * 0.065"
-              :r="p * 0.035"
-            />
-          </template>
-
-          <template v-else-if="item.kind === 'inspection'">
-            <rect
-              class="camera"
-              :height="p * 0.16"
-              rx="6"
-              :width="p * 0.2"
-              :x="-p * 0.1"
-              :y="-p * 0.08"
-            />
-
-            <circle class="lens" :r="p * 0.05" />
-          </template>
-
-          <circle v-else class="steel" :r="p * 0.1" />
-        </g>
       </g>
 
-      <!-- the state as a lamp in the lid's corner -->
       <circle
         class="lamp"
         :cx="item.cx + body / 2 - 22"
@@ -330,32 +148,6 @@
         :x="item.cx"
         :y="item.cy + 30"
       >{{ item.state }}</text>
-    </g>
-
-    <!-- The coordinate frames (the AAS's Coordinates, placed on the table): x red, y green, seen from above. -->
-    <g v-if="frames && frames.length > 0" class="frames">
-      <g v-for="frame in placedFrames" :key="frame.id" :class="['frame', frame.meaning]">
-        <title>{{ frame.title }}</title>
-
-        <line
-          class="axis-x"
-          :x1="frame.cx"
-          :x2="frame.xx"
-          :y1="frame.cy"
-          :y2="frame.xy"
-        />
-
-        <line
-          class="axis-y"
-          :x1="frame.cx"
-          :x2="frame.yx"
-          :y1="frame.cy"
-          :y2="frame.yy"
-        />
-
-        <circle class="origin" :cx="frame.cx" :cy="frame.cy" r="5" />
-        <text class="frame-name" :x="frame.cx + 10" :y="frame.cy + frame.dy">{{ frame.name }}</text>
-      </g>
     </g>
 
     <!-- Links: a unit's quotes (dashed) and bookings (solid) from its shuttle to the stations. -->
@@ -453,7 +245,7 @@
       </g>
     </g>
 
-    <!-- The robots on their corner plates, from above: white KR4s, the arm towards the nearest flyway. -->
+    <!-- The robots on their corner plates, from above: a white base and arm, the arm along the base frame's X. -->
     <g
       v-for="robot in placedRobots"
       :key="robot.id"
@@ -467,72 +259,71 @@
     >
       <title>{{ robot.name }} · {{ robot.role }}{{ robot.state ? ` · ${robot.state}` : '' }}</title>
 
-      <g filter="url(#board-shadow)" :transform="`translate(${robot.x}, ${robot.y})`">
-        <!-- the base and the turning column (axis 1) -->
-        <circle class="robot-base" :r="p * 0.3" />
-        <circle class="robot-ring" :r="p * 0.22" />
+      <g :transform="`translate(${robot.x}, ${robot.y})`">
+        <circle class="robot-base" :r="p * 0.26" />
 
         <g :transform="`rotate(${robot.angle})`">
-          <!-- the upper arm (axes 2 and 3) -->
           <rect
             class="robot-link"
-            :height="p * 0.24"
-            :rx="p * 0.12"
-            :width="p * 0.86"
-            :x="-p * 0.12"
-            :y="-p * 0.12"
+            :height="p * 0.18"
+            :rx="p * 0.09"
+            :width="p * 1.1"
+            :x="0"
+            :y="-p * 0.09"
           />
 
-          <circle class="robot-motor" :cy="p * 0.15" :r="p * 0.085" />
-          <circle class="robot-cap" :r="p * 0.13" />
+          <circle class="robot-joint" :cx="p * 0.55" :r="p * 0.1" />
 
-          <!-- the forearm (axis 4) to the wrist (axis 5) -->
-          <rect
-            class="robot-link"
-            :height="p * 0.17"
-            :rx="p * 0.085"
-            :width="p * 0.66"
-            :x="p * 0.66"
-            :y="-p * 0.085"
-          />
-
-          <circle class="robot-joint" :cx="p * 0.7" :r="p * 0.13" />
-          <circle class="robot-cap" :cx="p * 0.7" :r="p * 0.065" />
-          <circle class="robot-joint" :cx="p * 1.3" :r="p * 0.085" />
-
-          <!-- the flange (axis 6) and the gripper's fingers -->
           <rect
             class="robot-flange"
-            :height="p * 0.14"
+            :height="p * 0.16"
             rx="3"
-            :width="p * 0.07"
-            :x="p * 1.37"
-            :y="-p * 0.07"
-          />
-
-          <rect
-            v-for="side in [-1, 1]"
-            :key="side"
-            class="robot-finger"
-            :height="p * 0.03"
-            rx="2"
-            :width="p * 0.1"
-            :x="p * 1.44"
-            :y="side * p * 0.045 - p * 0.015"
+            :width="p * 0.06"
+            :x="p * 1.1"
+            :y="-p * 0.08"
           />
         </g>
+
+        <circle class="robot-joint" :r="p * 0.12" />
       </g>
 
       <circle
         v-if="robot.color"
         class="lamp"
-        :cx="robot.x + p * 0.21"
-        :cy="robot.y - p * 0.21"
+        :cx="robot.x + p * 0.19"
+        :cy="robot.y - p * 0.19"
         r="9"
         :style="{ fill: robot.color }"
       />
 
       <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.name }} · {{ robot.role }}</text>
+    </g>
+
+    <!-- The coordinate frames (the AAS's Coordinates, placed on the table, the robots' bases too): x red,
+         y green, seen from above, over everything. -->
+    <g v-if="frames && frames.length > 0" class="frames">
+      <g v-for="frame in placedFrames" :key="frame.id" :class="['frame', frame.meaning]">
+        <title>{{ frame.title }}</title>
+
+        <line
+          class="axis-x"
+          :x1="frame.cx"
+          :x2="frame.xx"
+          :y1="frame.cy"
+          :y2="frame.xy"
+        />
+
+        <line
+          class="axis-y"
+          :x1="frame.cx"
+          :x2="frame.yx"
+          :y1="frame.cy"
+          :y2="frame.yy"
+        />
+
+        <circle class="origin" :cx="frame.cx" :cy="frame.cy" r="5" />
+        <text class="frame-name" :x="frame.cx + 10" :y="frame.cy + frame.dy">{{ frame.name }}</text>
+      </g>
     </g>
   </svg>
 </template>
@@ -549,7 +340,7 @@
   /** ``kind``: filling, stoppering, capping or inspection (what is drawn in it), see moduleKind. */
   export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, state?: string, color?: string }
   /** A robot on the plate at a corner of the table underneath. */
-  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, state?: string, color?: string }
+  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, state?: string, color?: string }
   /** A module's end effector over the table: where it is, and the point on the table's edge its boom comes from. */
   export interface BoardTool { id: string, kind?: string, x: number, y: number, from: [number, number], title: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
@@ -601,31 +392,25 @@
     return result
   })
 
-  /** A corner's middle on the table underneath, on the screen, and the table's flyway nearest it. */
-  function corner (where: Corner): { x: number, y: number, tx: number, ty: number, below: boolean } {
+  /** A corner's middle on the table underneath, on the screen. */
+  function corner (where: Corner): { x: number, y: number } {
     const { width, height } = props.geometry
     const out = band.value / 2
-    const west = where.endsWith('west')
-    const south = where.startsWith('south')
-    return {
-      x: west ? -out : width + out,
-      y: south ? height + out : -out,
-      tx: west ? p.value / 2 : width - p.value / 2,
-      ty: south ? height - p.value / 2 : p.value / 2,
-      below: south,
-    }
+    return { x: where.endsWith('west') ? -out : width + out, y: where.startsWith('south') ? height + out : -out }
   }
 
   const plates = computed(() => (['southwest', 'southeast', 'northwest', 'northeast'] as Corner[]).map(where => ({ corner: where, ...corner(where) })))
 
+  /** Each robot at its base frame's origin, its arm along the frame's X; its name outside the table. */
   const placedRobots = computed(() => (props.robots ?? []).map(robot => {
-    const at = corner(robot.corner)
+    const below = robot.base.y < props.geometry.height / 2
+    const y = sy(robot.base.y)
     return {
       ...robot,
-      x: at.x,
-      y: at.y,
-      angle: Math.atan2(at.ty - at.y, at.tx - at.x) * 180 / Math.PI,
-      ly: at.below ? at.y + band.value / 2 + p.value * 0.15 : at.y - band.value / 2 - p.value * 0.08,
+      x: robot.base.x,
+      y,
+      angle: -robot.base.yaw,
+      ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08,
       color: robot.color ? STATE_COLORS[robot.color] ?? robot.color : undefined,
     }
   }))
@@ -639,7 +424,7 @@
   }))
 
   // Where a frame's name goes (below or above its origin), so a module's base and points that share a place stay legible.
-  const LABEL_OFFSET: Record<string, number> = { TableBase: 30, ModuleBase: 30, TransferPoint: -10, ProcessingPoint: -38 }
+  const LABEL_OFFSET: Record<string, number> = { TableBase: 30, ModuleBase: 30, RobotBase: 34, TransferPoint: -10, ProcessingPoint: -38 }
 
   /** Each frame's origin and the ends of its x and y axes on the screen (its axes projected on the table). */
   const placedFrames = computed(() => {
@@ -679,65 +464,45 @@
 
 <style scoped>
 .table-board { width: 100%; height: auto; max-height: calc(100vh - 380px); min-height: 360px; display: block; user-select: none; }
-.table-frame { fill: #2b2f36; stroke: #1b1e23; stroke-width: 6; rx: 12; }
-.flyway { fill: #3a3f48; stroke: #4a505b; stroke-width: 2; }
+.table-frame { fill: #3a3e45; stroke: #2e3238; stroke-width: 4; rx: 10; }
+.flyway { fill: #474c54; stroke: #52575f; stroke-width: 2; }
 .lane { fill: none; stroke: #008a17; stroke-width: 6; stroke-opacity: .55; stroke-linejoin: round; }
 .turn-spot { fill: none; stroke: #f2a600; stroke-width: 4; }
 .idle { fill: #f2a600; fill-opacity: .18; }
-/* the table underneath: aluminium, a recess per module slot, a plate per robot */
-.carrier { fill: #b9bfc7; stroke: #8b929c; stroke-width: 6; }
-.slot { fill: #a9b0b9; stroke: #8b929c; stroke-width: 3; stroke-dasharray: 14 8; }
+/* the table underneath: matte grey, a slot per module, a plate per robot */
+.carrier { fill: #d3d7dc; stroke: #b5bbc3; stroke-width: 3; }
+.slot { fill: #c2c7ce; stroke: #aab1ba; stroke-width: 2; }
 .slot-name { font-size: 20px; font-weight: 600; text-anchor: middle; fill: rgba(var(--v-theme-on-surface), .45); }
-.plate { fill: #9ea5ae; stroke: #7d848e; stroke-width: 3; }
-.bolt { fill: #6f7680; }
-/* the modules */
+.plate { fill: #bcc2c9; stroke: #aab1ba; stroke-width: 2; }
+/* the modules: flat, the kind's colour on the outer edge */
 .module { cursor: pointer; }
-.module-body { fill: url(#board-lid); stroke: #9aa2ac; stroke-width: 3; }
-.module.selected .module-body { stroke: rgb(var(--v-theme-primary)); stroke-width: 9; }
-.module-lid { fill: url(#board-lid-inner); stroke: #ffffff; stroke-width: 2; pointer-events: none; }
-.module.offline .module-body, .module.offline .module-lid { opacity: .55; }
-.accent { fill: #8a8a8a; }
-.module.filling .accent { fill: #257de0; }
-.module.stoppering .accent { fill: #6a4ce2; }
-.module.capping .accent { fill: #f47230; }
-.module.inspection .accent { fill: #008a17; }
-.rail { fill: #5b626c; stroke: #3d434b; stroke-width: 2; }
-.rail-groove { stroke: #2f343b; stroke-width: 3; }
-.carriage { fill: #353a42; stroke: #1f2328; stroke-width: 2; }
-.steel { fill: url(#board-steel); stroke: #7d858f; stroke-width: 2; }
-.steel-box { fill: url(#board-steel); stroke: #7d858f; stroke-width: 2; }
-.box { fill: #4a505b; }
-.liquid { fill: #257de0; fill-opacity: .8; }
-.ring { fill: none; stroke: #7d858f; stroke-width: 2; }
-.part { stroke: rgba(0, 0, 0, .25); stroke-width: 1; }
-.module.stoppering .part { fill: #6a4ce2; }
-.module.capping .part { fill: #f47230; }
-.camera { fill: #2f343b; stroke: #1b1e23; stroke-width: 2; }
-.lens { fill: url(#board-glass); stroke: #008a17; stroke-width: 3; }
-.lamp { stroke: #ffffff; stroke-width: 3; }
-.module-name { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #1f2328; paint-order: stroke; stroke: #f3f5f7; stroke-width: 6px; pointer-events: none; }
-.module-state { font-size: 22px; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #f3f5f7; stroke-width: 5px; pointer-events: none; }
-/* the robots: white KR4s */
+.module-body { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
+.module.selected .module-body { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
+.module.offline .module-body { fill: #e4e6e9; }
+.accent { fill: #9aa2ac; }
+.module.filling .accent { fill: #4a86c8; }
+.module.stoppering .accent { fill: #8370c4; }
+.module.capping .accent { fill: #d98a52; }
+.module.inspection .accent { fill: #5a9a68; }
+.lamp { stroke: #f5f6f7; stroke-width: 3; }
+.module-name { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #2b2f36; pointer-events: none; }
+.module-state { font-size: 22px; font-weight: 600; text-anchor: middle; pointer-events: none; }
+/* the robots: white, flat */
 .robot { cursor: pointer; }
-.robot-base { fill: url(#board-white); stroke: #9aa2ac; stroke-width: 3; }
-.robot-ring { fill: none; stroke: #b9c0c8; stroke-width: 3; }
-.robot-link { fill: url(#board-link); stroke: #a3abb5; stroke-width: 3; }
-.robot-joint { fill: url(#board-white); stroke: #a3abb5; stroke-width: 3; }
-.robot-cap { fill: #4a505b; stroke: #2f343b; stroke-width: 2; }
-.robot-motor { fill: #5b626c; stroke: #3d434b; stroke-width: 2; }
-.robot-flange { fill: #3d434b; }
-.robot-finger { fill: #2b2f36; }
-.robot.selected .robot-base { stroke: rgb(var(--v-theme-primary)); stroke-width: 9; }
+.robot-base, .robot-link, .robot-joint { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
+.robot-flange { fill: #5b626c; }
+.robot.selected .robot-base { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
 .robot-name { font-size: 24px; font-weight: 700; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
 .tools { pointer-events: none; opacity: .85; }
-.boom { stroke: #9aa1ab; stroke-width: 16; stroke-linecap: round; }
-.head { fill: #d4d8de; stroke: #3a3f48; stroke-width: 3; }
+.boom { stroke: #a7aeb7; stroke-width: 14; stroke-linecap: round; }
+.head { fill: #f5f6f7; stroke: #6b727c; stroke-width: 3; }
 .tip { fill: #3a3f48; }
 .tool.filling .tip { fill: #257de0; }
 .tool.stoppering .tip { fill: #6a4ce2; }
 .tool.capping .tip { fill: #f47230; }
 .frames { pointer-events: none; }
 .frame line { stroke-width: 5; stroke-linecap: round; }
+.frame.RobotBase line { stroke-width: 6; }
 .axis-x { stroke: #e5484d; }
 .axis-y { stroke: #00a35b; }
 .origin { fill: rgb(var(--v-theme-on-surface)); stroke: rgb(var(--v-theme-surface)); stroke-width: 2; }

@@ -162,7 +162,7 @@ export function placeFrames (models: Model[], options: { table?: Model, rootAas:
   return [...result.values()].filter((frame): frame is Frame => frame !== null)
 }
 
-function makeFrame (aas: string, owner: string, name: string, meaning: string, world: Matrix, source: Frame['source']): Frame {
+export function makeFrame (aas: string, owner: string, name: string, meaning: string, world: Matrix, source: Frame['source']): Frame {
   const round = (value: number) => Math.round(value * 1000) / 1000
   return { id: `${aas}#${name}`, aas, owner, name, meaning, world, x: round(world[0]![3]!), y: round(world[1]![3]!), z: round(world[2]![3]!), heading: heading(world), source }
 }
@@ -179,11 +179,15 @@ export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' 
 }
 
 /** A frame's name as the line knows it: a module's transfer point is its station, ``<module>_p``
- * (stoppering_p), its processing points ``<module>_<name>`` (stoppering_press); others their own. */
+ * (stoppering_p), its processing points ``<module>_<name>`` (stoppering_press), its base ``<module>_base``;
+ * others their own. */
 export function frameLabel (frame: Pick<Frame, 'owner' | 'name' | 'meaning'>): string {
   const module = frame.owner.replace(/(Module)?AAS$/, '').toLowerCase()
   if (frame.meaning === 'TransferPoint') {
     return `${module}_p`
+  }
+  if (frame.meaning === 'ModuleBase') {
+    return `${module}_base`
   }
   return frame.meaning === 'ProcessingPoint' ? `${module}_${frame.name.toLowerCase()}` : frame.name
 }
