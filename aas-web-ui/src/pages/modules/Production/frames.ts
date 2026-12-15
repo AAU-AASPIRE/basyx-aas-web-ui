@@ -83,7 +83,9 @@ export interface Placement { pose: Pose, relativeTo?: string[] }
 
 export const ROOT_NAME = 'TableBase'
 /** The meanings a coordinate can have (aas-model's coordinates.py), the first found naming it. */
-export const MEANINGS = ['TableBase', 'ModuleBase', 'ProcessingPoint', 'TransferPoint', 'Mount', 'EndEffector', 'Mover', 'Flyway']
+export const MEANINGS = ['TableBase', 'ModuleBase', 'ProcessingPoint', 'PlacePoint', 'PickPoint', 'TransferPoint', 'Mount', 'EndEffector', 'Mover', 'Flyway']
+/** A module's one point, where it works on the product and a shuttle stands under it (TransferPoint: AASs from before 16 Dec 2026). */
+export const POINT_MEANINGS = ['ProcessingPoint', 'PlacePoint', 'PickPoint', 'TransferPoint']
 const meaningOf = (item: Coordinate): string => MEANINGS.find(name => item.meanings.includes(name)) ?? item.meanings[0] ?? ''
 
 /** Every coordinate of ``models`` in the frame of the table's base, composed along the RelativeTo
@@ -178,16 +180,12 @@ export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' 
   return (['filling', 'stoppering', 'capping', 'inspection'] as const).find(kind => lower.includes(kind.slice(0, 5)))
 }
 
-/** A frame's name as the line knows it: a module's transfer point is its station, ``<module>_p``
- * (stoppering_p), its processing points ``<module>_<name>`` (stoppering_press), its base ``<module>_base``;
- * others their own. */
+/** A frame's name as the line knows it: a module's one point (POINT_MEANINGS) is its station, ``<module>_p``
+ * (stoppering_p), its base ``<module>_base``; others their own. */
 export function frameLabel (frame: Pick<Frame, 'owner' | 'name' | 'meaning'>): string {
   const module = frame.owner.replace(/(Module)?AAS$/, '').toLowerCase()
-  if (frame.meaning === 'TransferPoint') {
+  if (POINT_MEANINGS.includes(frame.meaning)) {
     return `${module}_p`
   }
-  if (frame.meaning === 'ModuleBase') {
-    return `${module}_base`
-  }
-  return frame.meaning === 'ProcessingPoint' ? `${module}_${frame.name.toLowerCase()}` : frame.name
+  return frame.meaning === 'ModuleBase' ? `${module}_base` : frame.name
 }

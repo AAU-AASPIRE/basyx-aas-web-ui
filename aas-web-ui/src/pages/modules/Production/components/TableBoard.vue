@@ -99,55 +99,53 @@
       />
     </g>
 
-    <!-- The modules round the table, seen from above: a plain box, the kind's colour along its outer edge (in its
-         own frame: its front on the table's edge, y into the table). -->
+    <!-- The modules round the table, seen from above: a black box, its name and where its base is, and an arm out
+         over the table to each of its points (as long as the machine reaches, as wide as its kind's). -->
     <g
       v-for="item in placedModules"
       :key="item.id"
       :aria-label="`${item.name}${item.state ? `, ${item.state}` : ''}`"
       class="module"
-      :class="[{ selected: selected === item.id, offline: item.state === 'offline' }, item.kind]"
+      :class="{ selected: selected === item.id, offline: item.state === 'offline' }"
       role="button"
       tabindex="0"
       @click="$emit('select', { kind: 'module', id: item.id })"
       @keydown.enter="$emit('select', { kind: 'module', id: item.id })"
     >
+      <title>{{ item.name }} ({{ item.position }}){{ item.state ? ` · ${item.state}` : '' }}</title>
+
+      <template v-for="(arm, i) in item.arms" :key="i">
+        <rect
+          class="module-arm"
+          :height="arm.h"
+          rx="4"
+          :width="arm.w"
+          :x="arm.x"
+          :y="arm.y"
+        />
+
+        <rect
+          class="module-arm"
+          :height="arm.head"
+          rx="4"
+          :width="arm.head"
+          :x="arm.hx - arm.head / 2"
+          :y="arm.hy - arm.head / 2"
+        />
+      </template>
+
       <rect
         class="module-body"
         :height="body"
-        rx="10"
+        rx="8"
         :width="body"
         :x="item.cx - body / 2"
         :y="item.cy - body / 2"
       />
 
-      <g :transform="item.transform">
-        <rect
-          class="accent"
-          :height="p * 0.07"
-          :width="body"
-          :x="-body / 2"
-          :y="-p * 0.93"
-        />
-      </g>
-
-      <circle
-        class="lamp"
-        :cx="item.cx + body / 2 - 22"
-        :cy="item.cy - body / 2 + 22"
-        r="9"
-        :style="{ fill: item.color ?? '#8a8a8a' }"
-      />
-
-      <text class="module-name" :x="item.cx" :y="item.cy + 4">{{ item.name }}</text>
-
-      <text
-        v-if="item.state"
-        class="module-state"
-        :style="{ fill: item.color }"
-        :x="item.cx"
-        :y="item.cy + 30"
-      >{{ item.state }}</text>
+      <text class="module-name" :x="item.cx" :y="item.cy - 2">{{ item.name }}</text>
+      <text class="module-position" :x="item.cx" :y="item.cy + 26">({{ item.position }})</text>
+      <text v-if="item.state" class="module-state" :x="item.cx" :y="item.cy + 52">{{ item.state }}</text>
     </g>
 
     <!-- Links: a unit's quotes (dashed) and bookings (solid) from its shuttle to the stations. -->
@@ -197,55 +195,8 @@
       <text v-if="shuttle.product" class="shuttle-product" :y="xbot / 2 + 22">{{ shuttle.product }}</text>
     </g>
 
-    <!-- The end effectors over the table (above the shuttles): each module's boom from its edge to the tool. -->
-    <g v-if="tools && tools.length > 0" class="tools">
-      <g v-for="tool in tools" :key="tool.id" :class="['tool', tool.kind]">
-        <title>{{ tool.title }}</title>
-
-        <line
-          class="boom"
-          :x1="tool.from[0]"
-          :x2="tool.x"
-          :y1="sy(tool.from[1])"
-          :y2="sy(tool.y)"
-        />
-
-        <g :transform="`translate(${tool.x}, ${sy(tool.y)})`">
-          <template v-if="tool.kind === 'filling'">
-            <circle class="head" r="18" />
-            <circle class="tip" r="6" />
-          </template>
-
-          <template v-else-if="tool.kind === 'stoppering'">
-            <rect
-              class="head"
-              height="34"
-              rx="4"
-              width="34"
-              x="-17"
-              y="-17"
-            />
-
-            <rect
-              class="tip"
-              height="14"
-              width="14"
-              x="-7"
-              y="-7"
-            />
-          </template>
-
-          <template v-else-if="tool.kind === 'capping'">
-            <polygon class="head" points="20,0 14,14 0,20 -14,14 -20,0 -14,-14 0,-20 14,-14" />
-            <circle class="tip" r="9" />
-          </template>
-
-          <circle v-else class="head" r="14" />
-        </g>
-      </g>
-    </g>
-
-    <!-- The robots on their corner plates, from above: a white base and arm, the arm along the base frame's X. -->
+    <!-- The robots on their corner plates, from above: how far they reach, the grey foot, the white turret (axis 1)
+         and the arm, folded, towards the table. -->
     <g
       v-for="robot in placedRobots"
       :key="robot.id"
@@ -259,42 +210,60 @@
     >
       <title>{{ robot.name }} · {{ robot.role }}{{ robot.state ? ` · ${robot.state}` : '' }}</title>
 
+      <circle class="robot-reach" :cx="robot.x" :cy="robot.y" :r="robot.reach" />
+
       <g :transform="`translate(${robot.x}, ${robot.y})`">
-        <circle class="robot-base" :r="p * 0.26" />
+        <rect
+          class="robot-foot"
+          height="180"
+          rx="22"
+          width="180"
+          x="-90"
+          y="-90"
+        />
 
         <g :transform="`rotate(${robot.angle})`">
           <rect
             class="robot-link"
-            :height="p * 0.18"
-            :rx="p * 0.09"
-            :width="p * 1.1"
-            :x="0"
-            :y="-p * 0.09"
+            height="84"
+            rx="36"
+            width="120"
+            x="-45"
+            y="-42"
           />
 
-          <circle class="robot-joint" :cx="p * 0.55" :r="p * 0.1" />
+          <rect
+            class="robot-link"
+            height="50"
+            rx="25"
+            width="140"
+            x="20"
+            y="-25"
+          />
+
+          <circle class="robot-link" cx="155" r="30" />
+
+          <rect
+            class="robot-link"
+            height="34"
+            rx="17"
+            width="105"
+            x="155"
+            y="-17"
+          />
 
           <rect
             class="robot-flange"
-            :height="p * 0.16"
-            rx="3"
-            :width="p * 0.06"
-            :x="p * 1.1"
-            :y="-p * 0.08"
+            height="28"
+            rx="4"
+            width="12"
+            x="258"
+            y="-14"
           />
         </g>
 
-        <circle class="robot-joint" :r="p * 0.12" />
+        <circle class="robot-link" r="55" />
       </g>
-
-      <circle
-        v-if="robot.color"
-        class="lamp"
-        :cx="robot.x + p * 0.19"
-        :cy="robot.y - p * 0.19"
-        r="9"
-        :style="{ fill: robot.color }"
-      />
 
       <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.name }} · {{ robot.role }}</text>
     </g>
@@ -334,15 +303,14 @@
   import type { Frame } from '../frames'
   import type { Corner } from '../robots'
   import type { Geometry } from '../useLine'
-  import { moduleCenter, moduleFront } from '../../Configurator/model'
+  import { moduleCenter, moduleSide } from '../../Configurator/model'
   import { frameLabel } from '../frames'
 
-  /** ``kind``: filling, stoppering, capping or inspection (what is drawn in it), see moduleKind. */
-  export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, state?: string, color?: string }
+  /** ``kind``: filling, stoppering, capping or inspection (how wide its arm is), see moduleKind; ``points``: where it
+   * works on the product, in the table's frame (mm), its arm reaching out to each. */
+  export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, points?: [number, number][], state?: string, color?: string }
   /** A robot on the plate at a corner of the table underneath. */
-  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, state?: string, color?: string }
-  /** A module's end effector over the table: where it is, and the point on the table's edge its boom comes from. */
-  export interface BoardTool { id: string, kind?: string, x: number, y: number, from: [number, number], title: string }
+  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, reach: number, arm: number, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
@@ -354,7 +322,6 @@
     links?: BoardLink[]
     routing?: Routing
     frames?: Frame[]
-    tools?: BoardTool[]
     robots?: BoardRobot[]
     selected?: string
     ariaLabel?: string
@@ -364,7 +331,6 @@
 
   // The live window's series colours (planar-controller's demo_planned), by shuttle number.
   const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
-  const STATE_COLORS: Record<string, string> = { success: '#00a35b', warning: '#e8a400', error: '#e5484d', info: '#257de0', grey: '#8a8a8a' }
 
   const p = computed(() => props.geometry.pitch)
   /** How far the table underneath reaches past the planar table: a module's depth and a little. */
@@ -401,30 +367,37 @@
 
   const plates = computed(() => (['southwest', 'southeast', 'northwest', 'northeast'] as Corner[]).map(where => ({ corner: where, ...corner(where) })))
 
-  /** Each robot at its base frame's origin, its arm along the frame's X; its name outside the table. */
+  /** Each robot at its base frame's origin, its arm drawn the way ``arm`` says; its name outside the table. */
   const placedRobots = computed(() => (props.robots ?? []).map(robot => {
     const below = robot.base.y < props.geometry.height / 2
     const y = sy(robot.base.y)
-    return {
-      ...robot,
-      x: robot.base.x,
-      y,
-      angle: -robot.base.yaw,
-      ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08,
-      color: robot.color ? STATE_COLORS[robot.color] ?? robot.color : undefined,
-    }
+    return { ...robot, x: robot.base.x, y, angle: -robot.arm, ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08 }
   }))
+
+  // How wide a module's arm is, by its kind (a share of a flyway); its head is half as wide again.
+  const ARM_WIDTH: Record<string, number> = { filling: 0.1, stoppering: 0.16, capping: 0.2, inspection: 0.14 }
+
   const placedModules = computed(() => props.modules.map(item => {
-    const center = moduleCenter(item.pose, props.geometry.pitch)
-    // drawn from the middle of its front on the table's edge (its base is its outer right corner),
-    // turned by its yaw, y up (the screen's is down)
-    const front = moduleFront(item.pose, props.geometry.pitch)
-    const transform = `translate(${front.x}, ${sy(front.y)}) rotate(${-front.yaw}) scale(1, -1)`
-    return { ...item, transform, cx: center.x, cy: sy(center.y), color: item.color ? STATE_COLORS[item.color] ?? item.color : undefined }
+    const { width, height, pitch } = props.geometry
+    const center = moduleCenter(item.pose, pitch)
+    const side = moduleSide(item.pose, pitch, width, height)
+    const w = pitch * (ARM_WIDTH[item.kind ?? ''] ?? 0.12)
+    const head = w * 1.5
+    // each arm from the box's front, square to the table's edge, to just past the point (in the table's frame, then on the screen)
+    const arms = (item.points ?? []).map(([px, py]) => {
+      const edge = { west: center.x + body.value / 2, east: center.x - body.value / 2, south: center.y + body.value / 2, north: center.y - body.value / 2 }[side]
+      const across = side === 'west' || side === 'east'
+      const reach = side === 'west' || side === 'south' ? Math.max(edge, (across ? px : py) + head / 2) : Math.min(edge, (across ? px : py) - head / 2)
+      const [x0, x1] = across ? [Math.min(edge, reach), Math.max(edge, reach)] : [px - w / 2, px + w / 2]
+      const [y0, y1] = across ? [py - w / 2, py + w / 2] : [Math.min(edge, reach), Math.max(edge, reach)]
+      return { x: x0, y: sy(y1), w: x1 - x0, h: y1 - y0, hx: px, hy: sy(py), head }
+    })
+    const position = `${Math.round(item.pose.x)}, ${Math.round(item.pose.y)}`
+    return { ...item, side, arms, position, cx: center.x, cy: sy(center.y) }
   }))
 
   // Where a frame's name goes (below or above its origin), so a module's base and points that share a place stay legible.
-  const LABEL_OFFSET: Record<string, number> = { TableBase: 30, ModuleBase: 30, RobotBase: 34, TransferPoint: -10, ProcessingPoint: -38 }
+  const LABEL_OFFSET: Record<string, number> = { TableBase: 30, ModuleBase: 30, RobotBase: 34 }
 
   /** Each frame's origin and the ends of its x and y axes on the screen (its axes projected on the table). */
   const placedFrames = computed(() => {
@@ -474,32 +447,23 @@
 .slot { fill: #c2c7ce; stroke: #aab1ba; stroke-width: 2; }
 .slot-name { font-size: 20px; font-weight: 600; text-anchor: middle; fill: rgba(var(--v-theme-on-surface), .45); }
 .plate { fill: #bcc2c9; stroke: #aab1ba; stroke-width: 2; }
-/* the modules: flat, the kind's colour on the outer edge */
+/* the modules: black boxes, white writing */
 .module { cursor: pointer; }
-.module-body { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
+.module-body, .module-arm { fill: #1f2124; stroke: #1f2124; stroke-width: 2; }
+.module-arm { stroke: #6b7079; }
 .module.selected .module-body { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
-.module.offline .module-body { fill: #e4e6e9; }
-.accent { fill: #9aa2ac; }
-.module.filling .accent { fill: #4a86c8; }
-.module.stoppering .accent { fill: #8370c4; }
-.module.capping .accent { fill: #d98a52; }
-.module.inspection .accent { fill: #5a9a68; }
-.lamp { stroke: #f5f6f7; stroke-width: 3; }
-.module-name { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #2b2f36; pointer-events: none; }
-.module-state { font-size: 22px; font-weight: 600; text-anchor: middle; pointer-events: none; }
-/* the robots: white, flat */
+.module.offline .module-body, .module.offline .module-arm { fill: #5d6168; }
+.module-name { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #ffffff; pointer-events: none; }
+.module-position { font-size: 20px; text-anchor: middle; fill: #ffffff; fill-opacity: .8; pointer-events: none; }
+.module-state { font-size: 18px; text-anchor: middle; fill: #ffffff; fill-opacity: .6; pointer-events: none; }
+/* the robots: white, a grey foot, how far they reach */
 .robot { cursor: pointer; }
-.robot-base, .robot-link, .robot-joint { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
+.robot-reach { fill: none; stroke: rgba(var(--v-theme-on-surface), .25); stroke-width: 2; stroke-dasharray: 10 8; pointer-events: none; }
+.robot-foot { fill: #b9bec5; stroke: #9aa2ac; stroke-width: 3; }
+.robot-link { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
 .robot-flange { fill: #5b626c; }
-.robot.selected .robot-base { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
+.robot.selected .robot-foot { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
 .robot-name { font-size: 24px; font-weight: 700; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
-.tools { pointer-events: none; opacity: .85; }
-.boom { stroke: #a7aeb7; stroke-width: 14; stroke-linecap: round; }
-.head { fill: #f5f6f7; stroke: #6b727c; stroke-width: 3; }
-.tip { fill: #3a3f48; }
-.tool.filling .tip { fill: #257de0; }
-.tool.stoppering .tip { fill: #6a4ce2; }
-.tool.capping .tip { fill: #f47230; }
 .frames { pointer-events: none; }
 .frame line { stroke-width: 5; stroke-linecap: round; }
 .frame.RobotBase line { stroke-width: 6; }

@@ -226,16 +226,16 @@ describe('Production: the modules\' drawings', () => {
 
   it('names a transfer point as the module\'s station and a processing point after the module', () => {
     expect(frameLabel({ owner: 'Stoppering2ModuleAAS', name: 'Transfer', meaning: 'TransferPoint' })).toBe('stoppering2_p')
-    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_fill')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_p')
     expect(frameLabel({ owner: 'FillingModuleAAS', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('filling_base')
   })
 })
 
 describe('Production: the robots', () => {
-  it('places each robot\'s base frame in the table\'s frame, X towards the table', () => {
+  it('places each robot\'s base frame in the table\'s frame, with the table\'s axes', () => {
     const [kuka1, kuka4] = LAB_ROBOTS.map(robot => robotFrame(robot))
-    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 45, source: 'root' })
+    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 0, source: 'root' })
     expect(frameLabel(kuka1!)).toBe('KUKA1_base')
-    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 135 })
+    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 0 })
   })
 })

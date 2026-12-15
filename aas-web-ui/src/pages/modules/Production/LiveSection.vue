@@ -69,7 +69,6 @@
             :robots="robots"
             :selected="selected"
             :shuttles="shuttles"
-            :tools="tools"
             @select="selected = $event.id"
           />
         </v-card>
@@ -105,7 +104,7 @@
               v-for="item in robots"
               :key="item.id"
               :active="selected === item.id"
-              :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip} · base ${item.base.x}, ${item.base.y} mm, ${item.base.yaw}°`"
+              :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip} · base ${item.base.x}, ${item.base.y} mm`"
               :title="`${item.name} · ${item.role}`"
               @click="selected = item.id"
             />
@@ -140,7 +139,7 @@
           class="mt-4"
           flat
           rounded="lg"
-          subtitle="The modules' points in the table's frame, from their coordinates"
+          subtitle="Each module's point, where it works on the product, in the table's frame"
           title="Coordinate frames"
         >
           <v-list density="compact">
@@ -154,7 +153,7 @@
             />
           </v-list>
 
-          <v-card-text v-if="points.length === 0">No module on the table has a processing or transfer point in its coordinates.</v-card-text>
+          <v-card-text v-if="points.length === 0">No module on the table has a processing point in its coordinates.</v-card-text>
         </v-card>
       </v-col>
     </v-row>
@@ -162,12 +161,12 @@
 </template>
 
 <script setup lang="ts">
-  import type { BoardModule, BoardTool } from './components/TableBoard.vue'
+  import type { BoardModule } from './components/TableBoard.vue'
   import type { Placement } from './frames'
-  import { asset, kind, label, moduleFront, TABLE_AAS } from '../Configurator/model'
+  import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
-  import { frameLabel, moduleBases, moduleKind, placeFrames } from './frames'
+  import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
   import { CORNER_NAMES, LAB_ROBOTS, robotFrame } from './robots'
@@ -244,20 +243,13 @@
       const from = port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS'
       const name = short(label(model.shell))
       const now = state(id)
-      return [{ id, name, kind: moduleKind(name), pose, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
+      const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
+      return [{ id, name, kind: moduleKind(name), pose, points: at, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
     })
     const shown = new Set(modules.map(item => item.id))
-    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && ['ModuleBase', 'ProcessingPoint', 'TransferPoint'].includes(frame.meaning))
+    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && (frame.meaning === 'ModuleBase' || POINT_MEANINGS.includes(frame.meaning)))
     return { modules, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
   })
 
-  /** Each module's end effectors (its EndEffector coordinates), with a boom from the module's base on the table's edge. */
-  const tools = computed<BoardTool[]>(() => board.value.modules.flatMap(item => frames.value
-    .filter(frame => frame.aas === item.id && frame.meaning === 'EndEffector')
-    .map(frame => {
-      const front = moduleFront(item.pose, shape.value.geometry.pitch)
-      return { id: frame.id, kind: item.kind, x: frame.x, y: frame.y, from: [front.x, front.y] as [number, number], title: `${item.name} ${frame.name}: ${frame.x}, ${frame.y}, ${frame.z} mm` }
-    })))
-
-  const points = computed(() => board.value.frames.filter(frame => frame.meaning === 'ProcessingPoint' || frame.meaning === 'TransferPoint'))
+  const points = computed(() => board.value.frames.filter(frame => POINT_MEANINGS.includes(frame.meaning)))
 </script>
