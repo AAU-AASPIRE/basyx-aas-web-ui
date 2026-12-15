@@ -195,8 +195,8 @@
       <text v-if="shuttle.product" class="shuttle-product" :y="xbot / 2 + 22">{{ shuttle.product }}</text>
     </g>
 
-    <!-- The robots on their corner plates, from above: how far they reach, the grey foot, the white turret (axis 1)
-         and the arm, folded, towards the table. -->
+    <!-- The robots on their corner plates, from above, as KUKA draws a KR3: a dark base plate, white body and arm,
+         thin dark outlines, the arm towards the table. -->
     <g
       v-for="robot in placedRobots"
       :key="robot.id"
@@ -210,59 +210,139 @@
     >
       <title>{{ robot.name }} · {{ robot.role }}{{ robot.state ? ` · ${robot.state}` : '' }}</title>
 
-      <circle class="robot-reach" :cx="robot.x" :cy="robot.y" :r="robot.reach" />
+      <!-- a KR3 R540 seen from above at its size (mm), its arm stretched along x: the base plate with its cable,
+           the turret (axis 1), the shoulder, the arm, the wrist and the flange -->
+      <g :transform="`translate(${robot.x}, ${robot.y}) rotate(${robot.angle})`">
+        <path class="robot-cable" d="M -100 14 C -126 14, -134 26, -136 46" />
 
-      <g :transform="`translate(${robot.x}, ${robot.y})`">
         <rect
           class="robot-foot"
-          height="180"
-          rx="22"
-          width="180"
-          x="-90"
-          y="-90"
+          height="57"
+          rx="5"
+          width="35"
+          x="-104"
+          y="-33"
         />
 
-        <g :transform="`rotate(${robot.angle})`">
-          <rect
-            class="robot-link"
-            height="84"
-            rx="36"
-            width="120"
-            x="-45"
-            y="-42"
-          />
+        <rect
+          class="robot-foot"
+          height="170"
+          rx="8"
+          width="178"
+          x="-90"
+          y="-85"
+        />
 
-          <rect
-            class="robot-link"
-            height="50"
-            rx="25"
-            width="140"
-            x="20"
-            y="-25"
-          />
+        <circle
+          v-for="([hx, hy], i) in [[-76, -72], [76, -72], [-76, 72], [76, 72]]"
+          :key="i"
+          class="robot-hole"
+          :cx="hx"
+          :cy="hy"
+          r="3.5"
+        />
 
-          <circle class="robot-link" cx="155" r="30" />
+        <circle class="robot-link" r="70" />
+        <circle class="robot-line" r="61" />
 
-          <rect
-            class="robot-link"
-            height="34"
-            rx="17"
-            width="105"
-            x="155"
-            y="-17"
-          />
+        <rect
+          class="robot-link"
+          height="66"
+          width="146"
+          x="134"
+          y="-33"
+        />
 
-          <rect
-            class="robot-flange"
-            height="28"
-            rx="4"
-            width="12"
-            x="258"
-            y="-14"
-          />
-        </g>
+        <rect
+          class="robot-link"
+          height="95"
+          rx="44"
+          width="110"
+          x="274"
+          y="-47"
+        />
 
-        <circle class="robot-link" r="55" />
+        <rect
+          v-for="side in [-1, 1]"
+          :key="side"
+          class="robot-link"
+          height="9"
+          rx="2"
+          width="12"
+          x="274"
+          :y="side * 33 - 4.5"
+        />
+
+        <rect
+          class="robot-line"
+          height="57"
+          rx="10"
+          width="56"
+          x="294"
+          y="-29"
+        />
+
+        <rect
+          class="robot-line"
+          height="46"
+          rx="8"
+          width="18"
+          x="362"
+          y="-23"
+        />
+
+        <rect
+          class="robot-flange"
+          height="54"
+          rx="3"
+          width="16"
+          x="383"
+          y="-27"
+        />
+
+        <rect
+          class="robot-flange"
+          height="40"
+          rx="3"
+          width="14"
+          x="399"
+          y="-20"
+        />
+
+        <rect
+          class="robot-flange"
+          height="26"
+          rx="3"
+          width="14"
+          x="413"
+          y="-13"
+        />
+
+        <rect
+          class="robot-link"
+          height="122"
+          rx="50"
+          width="226"
+          x="-60"
+          y="-61"
+        />
+
+        <rect
+          class="robot-line"
+          height="76"
+          rx="18"
+          width="110"
+          x="31"
+          y="-38"
+        />
+
+        <line
+          class="robot-line"
+          x1="98"
+          x2="98"
+          y1="-61"
+          y2="61"
+        />
       </g>
 
       <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.name }} · {{ robot.role }}</text>
@@ -310,7 +390,7 @@
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
   export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, points?: [number, number][], state?: string, color?: string }
   /** A robot on the plate at a corner of the table underneath. */
-  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, reach: number, arm: number, state?: string, color?: string }
+  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
@@ -449,19 +529,20 @@
 .plate { fill: #bcc2c9; stroke: #aab1ba; stroke-width: 2; }
 /* the modules: black boxes, white writing */
 .module { cursor: pointer; }
-.module-body, .module-arm { fill: #1f2124; stroke: #1f2124; stroke-width: 2; }
-.module-arm { stroke: #6b7079; }
+.module-body, .module-arm { fill: #1f2124; stroke: #ffffff; stroke-width: 3; }
 .module.selected .module-body { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
 .module.offline .module-body, .module.offline .module-arm { fill: #5d6168; }
 .module-name { font-size: 26px; font-weight: 700; text-anchor: middle; fill: #ffffff; pointer-events: none; }
 .module-position { font-size: 20px; text-anchor: middle; fill: #ffffff; fill-opacity: .8; pointer-events: none; }
 .module-state { font-size: 18px; text-anchor: middle; fill: #ffffff; fill-opacity: .6; pointer-events: none; }
-/* the robots: white, a grey foot, how far they reach */
+/* the robots: white with thin dark outlines, a dark grey base plate and flange */
 .robot { cursor: pointer; }
-.robot-reach { fill: none; stroke: rgba(var(--v-theme-on-surface), .25); stroke-width: 2; stroke-dasharray: 10 8; pointer-events: none; }
-.robot-foot { fill: #b9bec5; stroke: #9aa2ac; stroke-width: 3; }
-.robot-link { fill: #f5f6f7; stroke: #9aa2ac; stroke-width: 3; }
-.robot-flange { fill: #5b626c; }
+.robot-foot { fill: #5f6368; stroke: #3a3d42; stroke-width: 2.5; }
+.robot-hole { fill: #2b2d31; }
+.robot-cable { fill: none; stroke: #5f6368; stroke-width: 11; stroke-linecap: round; }
+.robot-link { fill: #f2f3f4; stroke: #2b2d31; stroke-width: 2.5; }
+.robot-line { fill: none; stroke: #2b2d31; stroke-width: 2; }
+.robot-flange { fill: #5f6368; stroke: #2b2d31; stroke-width: 2; }
 .robot.selected .robot-foot { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
 .robot-name { font-size: 24px; font-weight: 700; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
 .frames { pointer-events: none; }
