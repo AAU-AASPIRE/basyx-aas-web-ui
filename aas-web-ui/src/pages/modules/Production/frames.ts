@@ -171,3 +171,19 @@ function makeFrame (aas: string, owner: string, name: string, meaning: string, w
 export function moduleBases (frames: Frame[]): Map<string, Pose & { source: Frame['source'] }> {
   return new Map(frames.filter(frame => frame.meaning === 'ModuleBase').map(frame => [frame.aas, { x: frame.x, y: frame.y, yaw: frame.heading, source: frame.source }]))
 }
+
+/** What a module is, from its name: what the board draws for it and its tool. */
+export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' | 'inspection' | undefined {
+  const lower = name.toLowerCase()
+  return (['filling', 'stoppering', 'capping', 'inspection'] as const).find(kind => lower.includes(kind.slice(0, 5)))
+}
+
+/** A frame's name as the line knows it: a module's transfer point is its station, ``<module>_p``
+ * (stoppering_p), its processing points ``<module>_<name>`` (stoppering_press); others their own. */
+export function frameLabel (frame: Pick<Frame, 'owner' | 'name' | 'meaning'>): string {
+  const module = frame.owner.replace(/(Module)?AAS$/, '').toLowerCase()
+  if (frame.meaning === 'TransferPoint') {
+    return `${module}_p`
+  }
+  return frame.meaning === 'ProcessingPoint' ? `${module}_${frame.name.toLowerCase()}` : frame.name
+}

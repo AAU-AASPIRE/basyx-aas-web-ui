@@ -61,27 +61,68 @@
       />
     </g>
 
-    <!-- The modules round the table. -->
+    <!-- The modules round the table, each drawn in its own frame (its base on the table's edge, y into the table). -->
     <g
       v-for="item in placedModules"
       :key="item.id"
       :aria-label="`${item.name}${item.state ? `, ${item.state}` : ''}`"
       class="module"
-      :class="{ selected: selected === item.id }"
+      :class="[{ selected: selected === item.id }, item.kind]"
       role="button"
       tabindex="0"
       @click="$emit('select', { kind: 'module', id: item.id })"
       @keydown.enter="$emit('select', { kind: 'module', id: item.id })"
     >
-      <rect
-        class="module-body"
-        :height="geometry.pitch * 0.86"
-        rx="10"
-        :style="{ stroke: item.color }"
-        :width="geometry.pitch * 0.86"
-        :x="item.cx - geometry.pitch * 0.43"
-        :y="item.cy - geometry.pitch * 0.43"
-      />
+      <g :transform="item.transform">
+        <rect
+          class="module-body"
+          :height="geometry.pitch * 0.86"
+          rx="10"
+          :style="{ stroke: item.color }"
+          :width="geometry.pitch * 0.86"
+          :x="-geometry.pitch * 0.43"
+          :y="-geometry.pitch * 0.93"
+        />
+
+        <!-- what the module is, in its outer corner -->
+        <g class="glyph" :transform="`translate(${geometry.pitch * 0.27}, ${-geometry.pitch * 0.77})`">
+          <template v-if="item.kind === 'filling'">
+            <rect
+              height="34"
+              rx="6"
+              width="26"
+              x="-13"
+              y="-20"
+            />
+
+            <path d="M0,22 C-7,30 -7,36 0,36 C7,36 7,30 0,22 Z" />
+          </template>
+
+          <template v-else-if="item.kind === 'stoppering'">
+            <circle r="20" />
+            <circle class="dot" cx="-7" cy="-5" r="5" />
+            <circle class="dot" cx="7" cy="-5" r="5" />
+            <circle class="dot" cx="0" cy="8" r="5" />
+          </template>
+
+          <template v-else-if="item.kind === 'capping'">
+            <polygon points="20,0 10,17 -10,17 -20,0 -10,-17 10,-17" />
+            <circle class="dot" r="7" />
+          </template>
+
+          <template v-else-if="item.kind === 'inspection'">
+            <rect
+              height="24"
+              rx="4"
+              width="36"
+              x="-18"
+              y="-12"
+            />
+
+            <circle class="dot" r="7" />
+          </template>
+        </g>
+      </g>
 
       <text class="module-name" :x="item.cx" :y="item.cy - 6">{{ item.name }}</text>
 
@@ -166,6 +207,54 @@
       <text class="shuttle-number" y="1">{{ shuttle.number }}</text>
       <text v-if="shuttle.product" class="shuttle-product" :y="xbot / 2 + 22">{{ shuttle.product }}</text>
     </g>
+
+    <!-- The end effectors over the table (above the shuttles): each module's boom from its edge to the tool. -->
+    <g v-if="tools && tools.length > 0" class="tools">
+      <g v-for="tool in tools" :key="tool.id" :class="['tool', tool.kind]">
+        <title>{{ tool.title }}</title>
+
+        <line
+          class="boom"
+          :x1="tool.from[0]"
+          :x2="tool.x"
+          :y1="sy(tool.from[1])"
+          :y2="sy(tool.y)"
+        />
+
+        <g :transform="`translate(${tool.x}, ${sy(tool.y)})`">
+          <template v-if="tool.kind === 'filling'">
+            <circle class="head" r="18" />
+            <circle class="tip" r="6" />
+          </template>
+
+          <template v-else-if="tool.kind === 'stoppering'">
+            <rect
+              class="head"
+              height="34"
+              rx="4"
+              width="34"
+              x="-17"
+              y="-17"
+            />
+
+            <rect
+              class="tip"
+              height="14"
+              width="14"
+              x="-7"
+              y="-7"
+            />
+          </template>
+
+          <template v-else-if="tool.kind === 'capping'">
+            <polygon class="head" points="20,0 14,14 0,20 -14,14 -20,0 -14,-14 0,-20 14,-14" />
+            <circle class="tip" r="9" />
+          </template>
+
+          <circle v-else class="head" r="14" />
+        </g>
+      </g>
+    </g>
   </svg>
 </template>
 
@@ -175,8 +264,12 @@
   import type { Frame } from '../frames'
   import type { Geometry } from '../useLine'
   import { moduleCenter } from '../../Configurator/model'
+  import { frameLabel } from '../frames'
 
-  export interface BoardModule { id: string, name: string, pose: Pose, state?: string, color?: string }
+  /** ``kind``: filling, stoppering, capping or inspection (what is drawn in it), see moduleKind. */
+  export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, state?: string, color?: string }
+  /** A module's end effector over the table: where it is, and the point on the table's edge its boom comes from. */
+  export interface BoardTool { id: string, kind?: string, x: number, y: number, from: [number, number], title: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
@@ -188,6 +281,7 @@
     links?: BoardLink[]
     routing?: Routing
     frames?: Frame[]
+    tools?: BoardTool[]
     selected?: string
     ariaLabel?: string
   }>()
@@ -202,7 +296,9 @@
   const xbot = computed(() => props.geometry.pitch / 2 - 6)
   const placedModules = computed(() => props.modules.map(item => {
     const center = moduleCenter(item.pose, props.geometry.pitch)
-    return { ...item, cx: center.x, cy: sy(center.y), color: item.color ? STATE_COLORS[item.color] ?? item.color : undefined }
+    // the module's frame on the screen: at its base, turned by its yaw, y up (the screen's is down)
+    const transform = `translate(${item.pose.x}, ${sy(item.pose.y)}) rotate(${-item.pose.yaw}) scale(1, -1)`
+    return { ...item, transform, cx: center.x, cy: sy(center.y), color: item.color ? STATE_COLORS[item.color] ?? item.color : undefined }
   }))
 
   // Where a frame's name goes (below or above its origin), so a module's base and points that share a place stay legible.
@@ -218,7 +314,7 @@
         id: frame.id,
         meaning: frame.meaning,
         dy: LABEL_OFFSET[frame.meaning] ?? -10,
-        name: frame.name,
+        name: frameLabel(frame),
         title: `${frame.owner} ${frame.name} (${frame.meaning}): ${frame.x}, ${frame.y}, ${frame.z} mm, ${frame.heading}°`,
         cx,
         cy,
@@ -256,6 +352,23 @@
 .module.selected .module-body { stroke-width: 10; }
 .module-name { font-size: 26px; font-weight: 600; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
 .module-state { font-size: 22px; text-anchor: middle; }
+.glyph { fill: none; stroke: rgba(var(--v-theme-on-surface), .7); stroke-width: 3; }
+.glyph .dot { fill: rgba(var(--v-theme-on-surface), .7); stroke: none; }
+.module.filling .glyph { stroke: #257de0; }
+.module.filling .glyph path { fill: #257de0; stroke: none; }
+.module.stoppering .glyph { stroke: #6a4ce2; }
+.module.stoppering .glyph .dot { fill: #6a4ce2; }
+.module.capping .glyph { stroke: #f47230; }
+.module.capping .glyph .dot { fill: #f47230; }
+.module.inspection .glyph { stroke: #008a17; }
+.module.inspection .glyph .dot { fill: #008a17; }
+.tools { pointer-events: none; opacity: .85; }
+.boom { stroke: #9aa1ab; stroke-width: 16; stroke-linecap: round; }
+.head { fill: #d4d8de; stroke: #3a3f48; stroke-width: 3; }
+.tip { fill: #3a3f48; }
+.tool.filling .tip { fill: #257de0; }
+.tool.stoppering .tip { fill: #6a4ce2; }
+.tool.capping .tip { fill: #f47230; }
 .frames { pointer-events: none; }
 .frame line { stroke-width: 5; stroke-linecap: round; }
 .axis-x { stroke: #e5484d; }

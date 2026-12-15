@@ -1,6 +1,6 @@
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
-import { heading, inverse, matrix, moduleBases, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
+import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { sections } from '../../src/pages/modules/Production/sections'
@@ -177,5 +177,17 @@ describe('Production: the coordinate frames', () => {
     expect(at('FillingArmAAS', 'Tip')).toEqual([250, -25, 0])
     expect(at('FillingModuleAAS', 'Needle')).toEqual([250, -125, 0])
     expect(frames.filter(frame => frame.aas.endsWith('LooseAAS'))).toEqual([])
+  })
+})
+
+describe('Production: the modules\' drawings', () => {
+  it('knows a module\'s kind from its name', () => {
+    expect(['Filling', 'Stoppering2', 'Capping', 'Inspection', 'Other'].map(name => moduleKind(name))).toEqual(['filling', 'stoppering', 'capping', 'inspection', undefined])
+  })
+
+  it('names a transfer point as the module\'s station and a processing point after the module', () => {
+    expect(frameLabel({ owner: 'Stoppering2ModuleAAS', name: 'Transfer', meaning: 'TransferPoint' })).toBe('stoppering2_p')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_fill')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('ModuleBase')
   })
 })

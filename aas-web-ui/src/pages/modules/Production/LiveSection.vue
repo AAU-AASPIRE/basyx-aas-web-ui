@@ -68,6 +68,7 @@
             :modules="board.modules"
             :selected="selected"
             :shuttles="shuttles"
+            :tools="tools"
             @select="selected = $event.id"
           />
         </v-card>
@@ -128,7 +129,7 @@
               :key="frame.id"
               :active="selected === frame.aas"
               :subtitle="`${frame.meaning} · ${frame.x}, ${frame.y}, ${frame.z} mm · ${frame.heading}°`"
-              :title="`${short(frame.owner)} · ${frame.name}`"
+              :title="`${frameLabel(frame)} · ${short(frame.owner)} ${frame.name}`"
               @click="selected = frame.aas"
             />
           </v-list>
@@ -141,12 +142,12 @@
 </template>
 
 <script setup lang="ts">
-  import type { BoardModule } from './components/TableBoard.vue'
+  import type { BoardModule, BoardTool } from './components/TableBoard.vue'
   import type { Placement } from './frames'
   import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
-  import { moduleBases, placeFrames } from './frames'
+  import { frameLabel, moduleBases, moduleKind, placeFrames } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
   import { useHealth } from './useHealth'
@@ -214,12 +215,18 @@
       }
       const pose = base ?? port!.pose
       const from = port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS'
-      return [{ id, name: short(label(model.shell)), pose, from, state: state(id), color: stateColor(state(id)) }]
+      const name = short(label(model.shell))
+      return [{ id, name, kind: moduleKind(name), pose, from, state: state(id), color: stateColor(state(id)) }]
     })
     const shown = new Set(modules.map(item => item.id))
     const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && ['ModuleBase', 'ProcessingPoint', 'TransferPoint'].includes(frame.meaning))
     return { modules, frames: drawn }
   })
+
+  /** Each module's end effectors (its EndEffector coordinates), with a boom from the module's base on the table's edge. */
+  const tools = computed<BoardTool[]>(() => board.value.modules.flatMap(item => frames.value
+    .filter(frame => frame.aas === item.id && frame.meaning === 'EndEffector')
+    .map(frame => ({ id: frame.id, kind: item.kind, x: frame.x, y: frame.y, from: [item.pose.x, item.pose.y] as [number, number], title: `${item.name} ${frame.name}: ${frame.x}, ${frame.y}, ${frame.z} mm` }))))
 
   const points = computed(() => board.value.frames.filter(frame => frame.meaning === 'ProcessingPoint' || frame.meaning === 'TransferPoint'))
 </script>
