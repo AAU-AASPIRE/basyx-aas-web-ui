@@ -66,7 +66,7 @@
             :frames="showFrames ? board.frames : undefined"
             :geometry="shape.geometry"
             :modules="board.modules"
-            :robots="robots"
+            :robots="board.robots"
             :selected="selected"
             :shuttles="shuttles"
             @select="selected = $event.id"
@@ -78,7 +78,7 @@
         <v-card border flat rounded="lg" title="Modules">
           <v-list density="compact">
             <v-list-item
-              v-for="item in board.modules"
+              v-for="item in board.listed"
               :key="item.id"
               :active="selected === item.id"
               :subtitle="`${item.pose.x}, ${item.pose.y} mm · ${item.pose.yaw}° · ${item.from}`"
@@ -89,7 +89,7 @@
             </v-list-item>
           </v-list>
 
-          <v-card-text v-if="board.modules.length === 0">No module is placed on this table yet.</v-card-text>
+          <v-card-text v-if="board.listed.length === 0">No module is placed on this table yet.</v-card-text>
         </v-card>
 
         <v-card
@@ -101,13 +101,15 @@
         >
           <v-list density="compact">
             <v-list-item
-              v-for="item in robots"
+              v-for="item in board.robots"
               :key="item.id"
               :active="selected === item.id"
               :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip} · base ${item.base.x}, ${item.base.y} mm`"
-              :title="`${item.name} · ${item.role}`"
+              :title="`${item.name} · ${item.role}${item.module ? ` · the ${item.module} module` : ''}`"
               @click="selected = item.id"
-            />
+            >
+              <template v-if="item.module" #append><v-chip :color="item.color" size="small" variant="tonal">{{ item.state ?? 'no state' }}</v-chip></template>
+            </v-list-item>
           </v-list>
         </v-card>
 
@@ -161,8 +163,9 @@
 </template>
 
 <script setup lang="ts">
-  import type { BoardModule } from './components/TableBoard.vue'
+  import type { BoardModule, BoardRobot } from './components/TableBoard.vue'
   import type { Placement } from './frames'
+  import type { Robot } from './robots'
   import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
@@ -220,9 +223,9 @@
     return placeFrames(models.value, { table: table.value, rootAas: [TABLE_AAS.id, TABLE_AAS.idShort, TABLE_AAS.asset], placements })
   })
 
-  /** The modules on the table: those plugged into a port, and those the AAS places that are on the
-   * line; each with its state from its module service. */
-  const robots = LAB_ROBOTS
+  /** The modules on the table: those plugged into a port, those placed where their robot stands, and
+   * those the AAS places that are on the line; each with its state from its module service. A robot
+   * module (modpy's: Loading, Unloading) is drawn as its robot, at its place, and listed with the modules. */
 
   const board = computed(() => {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
@@ -240,15 +243,24 @@
         return []
       }
       const pose = base ?? port!.pose
-      const from = port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS'
+      const from = port?.robot ? `where ${port.robot} stands` : (port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS')
       const name = short(label(model.shell))
       const now = state(id)
       const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
       return [{ id, name, kind: moduleKind(name), pose, points: at, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
     })
+    const byModule = new Map(modules.map(item => [item.name, item]))
+    const robots: (BoardRobot & Robot)[] = LAB_ROBOTS.map(robot => {
+      const item = robot.module ? byModule.get(robot.module) : undefined
+      return item ? { ...robot, id: item.id, base: item.pose, module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
+    })
+    const isRobot = new Set(robots.filter(robot => robot.module).map(robot => robot.id))
     const shown = new Set(modules.map(item => item.id))
-    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && (frame.meaning === 'ModuleBase' || POINT_MEANINGS.includes(frame.meaning)))
-    return { modules, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
+    // A robot module's base is its robot's: drawn once, as the robot's (KUKA1_base); its point as any module's.
+    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase'
+      ? frame.source === 'root'
+      : shown.has(frame.aas) && ((frame.meaning === 'ModuleBase' && !isRobot.has(frame.aas)) || POINT_MEANINGS.includes(frame.meaning)))
+    return { modules: modules.filter(item => !isRobot.has(item.id)), listed: modules, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
   })
 
   const points = computed(() => board.value.frames.filter(frame => POINT_MEANINGS.includes(frame.meaning)))

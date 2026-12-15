@@ -197,19 +197,20 @@
     </g>
 
     <!-- The robots on their corner plates, from above, as KUKA draws a KR3: a dark base plate, white body and arm,
-         thin dark outlines, the arm towards the table. -->
+         thin dark outlines, the arm towards the table. A robot that is a module's is named as a module is: its
+         module and robot, where its base is and its state. -->
     <g
       v-for="robot in placedRobots"
       :key="robot.id"
-      :aria-label="`${robot.name}, ${robot.role}`"
+      :aria-label="`${robot.label}${robot.state ? `, ${robot.state}` : ''}`"
       class="robot"
-      :class="{ selected: selected === robot.id }"
+      :class="{ selected: selected === robot.id, offline: robot.state === 'offline' }"
       role="button"
       tabindex="0"
       @click="$emit('select', { kind: 'robot', id: robot.id })"
       @keydown.enter="$emit('select', { kind: 'robot', id: robot.id })"
     >
-      <title>{{ robot.name }} · {{ robot.role }}{{ robot.state ? ` · ${robot.state}` : '' }}</title>
+      <title>{{ robot.label }} ({{ robot.position }}){{ robot.state ? ` · ${robot.state}` : '' }}</title>
 
       <!-- a KR3 R540 seen from above at its size (mm), its arm stretched along x: the base plate with its cable,
            the turret (axis 1), the shoulder, the arm, the wrist and the flange -->
@@ -346,7 +347,8 @@
         />
       </g>
 
-      <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.name }} · {{ robot.role }}</text>
+      <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.label }}</text>
+      <text v-if="robot.module" class="robot-position" :x="robot.x" :y="robot.ly + 26">({{ robot.position }}){{ robot.state ? ` · ${robot.state}` : '' }}</text>
     </g>
 
     <!-- The coordinate frames (the AAS's Coordinates, placed on the table, the robots' bases too): x red,
@@ -391,7 +393,8 @@
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
   export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, points?: [number, number][], state?: string, color?: string }
   /** A robot on the plate at a corner of the table underneath. */
-  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, state?: string, color?: string }
+  /** ``module``: the module the robot is (Loading), named with it; ``state``: that module's. */
+  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
@@ -418,7 +421,8 @@
   const band = computed(() => p.value * 1.05)
   /** A module's enclosure (and a slot's), square. */
   const body = computed(() => p.value * 0.86)
-  const margin = computed(() => band.value + p.value * 0.22)
+  // a robot that is a module's has a second line under its name: room for it
+  const margin = computed(() => band.value + p.value * 0.22 + ((props.robots ?? []).some(robot => robot.module) ? 34 : 0))
   const xbot = computed(() => props.geometry.pitch / 2 - 6)
 
   /** A slot for a module at every flyway on every side (W1 the west side's first from the bottom, S1 the
@@ -452,7 +456,9 @@
   const placedRobots = computed(() => (props.robots ?? []).map(robot => {
     const below = robot.base.y < props.geometry.height / 2
     const y = sy(robot.base.y)
-    return { ...robot, x: robot.base.x, y, angle: -robot.arm, ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08 }
+    const label = robot.module ? `${robot.module} · ${robot.name}` : `${robot.name} · ${robot.role}`
+    const position = `${Math.round(robot.base.x)}, ${Math.round(robot.base.y)}`
+    return { ...robot, label, position, x: robot.base.x, y, angle: -robot.arm, ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08 - (robot.module ? 26 : 0) }
   }))
 
   // How wide a module's arm is, by its kind (a share of a flyway); its head is half as wide again.
@@ -547,6 +553,8 @@
 .robot-flange { fill: #5f6368; stroke: #2b2d31; stroke-width: 2; }
 .robot.selected .robot-foot { stroke: rgb(var(--v-theme-primary)); stroke-width: 8; }
 .robot-name { font-size: 24px; font-weight: 700; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); }
+.robot-position { font-size: 20px; text-anchor: middle; fill: rgb(var(--v-theme-on-surface)); fill-opacity: .75; }
+.robot.offline .robot-link { fill: #b9bdc2; }
 .frames { pointer-events: none; }
 .frame line { stroke-width: 5; stroke-linecap: round; }
 .frame.RobotBase line { stroke-width: 6; }
