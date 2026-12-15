@@ -84,7 +84,7 @@ export interface Placement { pose: Pose, relativeTo?: string[] }
 export const ROOT_NAME = 'TableBase'
 /** The meanings a coordinate can have (aas-model's coordinates.py), the first found naming it. */
 export const MEANINGS = ['TableBase', 'ModuleBase', 'ProcessingPoint', 'PlacePoint', 'PickPoint', 'TransferPoint', 'Mount', 'EndEffector', 'Mover', 'Flyway']
-/** A module's one point, where it works on the product and a shuttle stands under it (TransferPoint: AASs from before 16 Dec 2026). */
+/** A module's one point, where it works on the product and a shuttle stands under it (TransferPoint: AASs from before 15 Dec 2026). */
 export const POINT_MEANINGS = ['ProcessingPoint', 'PlacePoint', 'PickPoint', 'TransferPoint']
 const meaningOf = (item: Coordinate): string => MEANINGS.find(name => item.meanings.includes(name)) ?? item.meanings[0] ?? ''
 

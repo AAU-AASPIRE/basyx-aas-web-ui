@@ -447,7 +447,7 @@ function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
 }
 /** A module's base from the middle of its front on the table's edge (a perimeter pose): the corner of its footprint
  * nearest the table's base (the least x and y), with the table's axes, so its yaw is 0 and its points are only
- * translations from it (since 16 Dec 2026; deploy's register.py and aseptic-line's example_line agree). The module is
+ * translations from it (since 15 Dec 2026; deploy's register.py and aseptic-line's example_line agree). The module is
  * one flyway (``pitch``) wide and deep. */
 export function moduleBase (front: Pose, pitch: number): Pose {
   const center = inModule(front, 0, -pitch / 2)

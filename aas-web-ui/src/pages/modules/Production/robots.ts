@@ -7,7 +7,7 @@ import { makeFrame, matrix } from './frames'
  * the bottom right corner. KUKA5 (172.20.100.16, a KR4 R600) may become a scrapping robot later. Drawn
  * from above as white KUKAs. ``ip``: its controller, where the C3 Bridge answers. ``base``: its base frame
  * (KUKA's $ROBROOT) relative to the planar table's TableBase, mm, with the table's axes as every frame of
- * the line has (16 Dec 2026): the middle of its corner plate (not measured yet; if the robot stands turned,
+ * the line has (15 Dec 2026): the middle of its corner plate (not measured yet; if the robot stands turned,
  * its frame keeps that turn). ``reach``: how far its wrist reaches from axis 1 (KR3 R540: 541 mm).
  * ``arm``: which way its arm points in the drawing, degrees (towards the table's middle; later its axis 1
  * as the C3 Bridge reads it). */
