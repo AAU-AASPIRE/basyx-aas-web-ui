@@ -8,7 +8,7 @@ export interface Reading { service: ModuleService, health?: Health, position?: P
 const PERIOD = 3000
 const TIMEOUT = 2500
 const MAX_RETRY = 30_000
-// By host: how many times in a row it did not answer, and when to ask it again.
+// By service (its URL: a host may serve several modules): how many times in a row it did not answer, and when to ask it again.
 const failures: Record<string, number> = {}
 const retryAt: Record<string, number> = {}
 
@@ -25,9 +25,9 @@ const known: Record<string, Position> = (() => {
     return {}
   }
 })()
-function remember (host: string, position: Position | undefined) {
-  if (position && JSON.stringify(known[host]) !== JSON.stringify(position)) {
-    known[host] = position
+function remember (url: string, position: Position | undefined) {
+  if (position && JSON.stringify(known[url]) !== JSON.stringify(position)) {
+    known[url] = position
     localStorage.setItem(KNOWN, JSON.stringify(known))
   }
 }
@@ -49,24 +49,24 @@ export function useHealth () {
 
   async function poll () {
     await Promise.all(services.value.map(async service => {
-      const before = readings.value[service.host]
+      const before = readings.value[service.url]
       // A module that does not answer is asked again later and later (3 s, 6 s, ... up to 30 s), so
       // that an offline Pi does not fill the browser's console; it is still asked, and is back at once.
-      if (Date.now() < (retryAt[service.host] ?? 0)) {
+      if (Date.now() < (retryAt[service.url] ?? 0)) {
         return
       }
       try {
         const health = await ask<Health>(`${service.url}/health`)
         const position = await ask<Position>(`${service.url}/position`).catch(() => undefined)
-        failures[service.host] = 0
-        retryAt[service.host] = 0
-        remember(service.host, position)
-        readings.value = { ...readings.value, [service.host]: { service, health, position, at: Date.now(), okAt: Date.now() } }
+        failures[service.url] = 0
+        retryAt[service.url] = 0
+        remember(service.url, position)
+        readings.value = { ...readings.value, [service.url]: { service, health, position, at: Date.now(), okAt: Date.now() } }
       } catch (error_) {
         const message = error_ instanceof Error ? error_.message : String(error_)
-        failures[service.host] = (failures[service.host] ?? 0) + 1
-        retryAt[service.host] = Date.now() + Math.min(MAX_RETRY, PERIOD * 2 ** (failures[service.host]! - 1)) - PERIOD / 2
-        readings.value = { ...readings.value, [service.host]: { position: known[service.host], ...before, service, error: message, at: Date.now() } }
+        failures[service.url] = (failures[service.url] ?? 0) + 1
+        retryAt[service.url] = Date.now() + Math.min(MAX_RETRY, PERIOD * 2 ** (failures[service.url]! - 1)) - PERIOD / 2
+        readings.value = { ...readings.value, [service.url]: { position: known[service.url], ...before, service, error: message, at: Date.now() } }
       }
     }))
   }
@@ -87,7 +87,7 @@ export function useHealth () {
   })
   watch(services, () => void poll())
 
-  const list = computed(() => services.value.map(service => readings.value[service.host] ?? { service, position: known[service.host] }))
+  const list = computed(() => services.value.map(service => readings.value[service.url] ?? { service, position: known[service.url] }))
 
   return { services, readings, list, poll }
 }

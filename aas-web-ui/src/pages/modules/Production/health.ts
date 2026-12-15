@@ -1,7 +1,9 @@
 import type { Model, Pose } from '../Configurator/model'
 import { label, walk } from '../Configurator/model'
 
-/** A module's own service on its Pi (deploy's module_service): GET /health, /position, /aas on port 8000. */
+/** A module's own service on its Pi (deploy's module_service): GET /health, /position, /aas on port 8000. A host
+ * that serves several modules (modpy's robot modules on the research server) has each one's at
+ * /modules/<Module>. */
 export const SERVICE_PORT = 8000
 
 export interface Container { name: string, image: string, state: string, status: string, restarts: number, started: string }
@@ -15,7 +17,8 @@ export interface Health {
   module: { name: string, state: string, occupied?: boolean, homed?: Record<string, boolean>, skills?: Record<string, string> } | null
   pi: { temperature_c?: number, load?: number[], uptime_s?: number, memory_used?: number, disk_used?: number } | null
 }
-export interface Position { port?: string, side?: string, flyway?: number, pose: Pose, relative_to?: string[], set_by?: string, at?: string }
+/** ``robot``: a robot module's place, fixed where its robot stands (deploy's places.yaml), not a port's. */
+export interface Position { port?: string, side?: string, flyway?: number, robot?: string, pose: Pose, relative_to?: string[], set_by?: string, at?: string }
 
 /** A module with a service: its AAS, its Pi's address and the service's base URL. */
 export interface ModuleService { id: string, name: string, host: string, url: string }
@@ -23,18 +26,20 @@ export interface ModuleService { id: string, name: string, host: string, url: st
 const LOOPBACK = /^(?:localhost|127\.|0\.0\.0\.0$)/
 
 /** The modules whose AAS names an OPC UA endpoint on a host (their AssetInterfacesDescription, read
- * apart: ``endpoints`` by shell id): the module service runs on that host. Components (no endpoint of
- * their own) are left out. */
+ * apart: ``endpoints`` by shell id): the module service runs on that host, at its root, or at
+ * /modules/<Module> when the host serves several modules. Components (no endpoint of their own) are
+ * left out. */
 export function moduleServices (models: Model[], endpoints: Record<string, string | undefined> = {}): ModuleService[] {
-  const found = new Map<string, ModuleService>()
+  const byHost = new Map<string, Map<string, string>>()
   for (const model of models) {
     const host = hostOf(endpoints[model.shell.id]) ?? endpointHost(model)
     // A loopback host is a planned endpoint, not a Pi on the network.
-    if (host && !LOOPBACK.test(host) && !found.has(host)) {
-      found.set(host, { id: model.shell.id, name: label(model.shell).replace(/(Module)?AAS$/, ''), host, url: `http://${host}:${SERVICE_PORT}` })
+    if (host && !LOOPBACK.test(host)) {
+      byHost.set(host, (byHost.get(host) ?? new Map()).set(model.shell.id, label(model.shell).replace(/(Module)?AAS$/, '')))
     }
   }
-  return [...found.values()].toSorted((a, b) => a.name.localeCompare(b.name))
+  return [...byHost].flatMap(([host, modules]) => [...modules].map(([id, name]) =>
+    ({ id, name, host, url: `http://${host}:${SERVICE_PORT}${modules.size > 1 ? `/modules/${name}` : ''}` }))).toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
 /** The host of the first opc.tcp endpoint in the model's submodels, if any. */

@@ -27,8 +27,11 @@ describe('Production: the modules\' services', () => {
     ])
   })
 
-  it('takes one service per host, and none without an endpoint', () => {
-    expect(moduleServices([module('A', 'opc.tcp://10.0.0.1:4840/Objects'), module('B', 'opc.tcp://10.0.0.1:4841')])).toHaveLength(1)
+  it('takes each module of a host that serves several at /modules/<Module>, and none without an endpoint', () => {
+    expect(moduleServices([module('LoadingModuleAAS', 'opc.tcp://172.20.100.172:4840'), module('UnloadingModuleAAS', 'opc.tcp://172.20.100.172:4840/')])).toEqual([
+      { id: 'https://example.org/aas/LoadingModuleAAS', name: 'Loading', host: '172.20.100.172', url: 'http://172.20.100.172:8000/modules/Loading' },
+      { id: 'https://example.org/aas/UnloadingModuleAAS', name: 'Unloading', host: '172.20.100.172', url: 'http://172.20.100.172:8000/modules/Unloading' },
+    ])
     expect(endpointHost(module('C', 'http://10.0.0.2:8080'))).toBeUndefined()
   })
 
