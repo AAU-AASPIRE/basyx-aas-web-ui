@@ -100,7 +100,8 @@
     </g>
 
     <!-- The modules round the table, seen from above: a black box, its name and where its base is, and an arm out
-         over the table to each of its points (as long as the machine reaches, as wide as its kind's). -->
+         over the table to each of its points (as long as the machine reaches, as wide as its kind's; none for the
+         inspection module, whose cameras look from where it stands). -->
     <g
       v-for="item in placedModules"
       :key="item.id"
@@ -464,7 +465,8 @@
     const w = pitch * (ARM_WIDTH[item.kind ?? ''] ?? 0.12)
     const head = w * 1.5
     // each arm from the box's front, square to the table's edge, to just past the point (in the table's frame, then on the screen)
-    const arms = (item.points ?? []).map(([px, py]) => {
+    // the inspection module's cameras look at its point from the module: no arm reaches out to it
+    const arms = (item.kind === 'inspection' ? [] : item.points ?? []).map(([px, py]) => {
       const edge = { west: center.x + body.value / 2, east: center.x - body.value / 2, south: center.y + body.value / 2, north: center.y - body.value / 2 }[side]
       const across = side === 'west' || side === 'east'
       const reach = side === 'west' || side === 'south' ? Math.max(edge, (across ? px : py) + head / 2) : Math.min(edge, (across ? px : py) - head / 2)
