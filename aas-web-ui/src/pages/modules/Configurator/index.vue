@@ -238,6 +238,16 @@
   watch(() => props.section, next => {
     if (next) tab.value = next
   })
+  /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
+   * section that shows them is opened. (Declared before the watcher below, which refreshes at once.) */
+  const SECTION_KINDS: Record<string, string[]> = {
+    products: ['Product'],
+    lines: ['System', 'Module'],
+    processes: ['Process', 'Product', 'System'],
+    orders: ['Product', 'System', 'Order'],
+  }
+  const kindsOf = (section: string) => SECTION_KINDS[section] ?? [...new Set(Object.values(SECTION_KINDS).flat())]
+  const loadedKinds = new Set<string>()
   onBeforeRouteLeave(() => !working.value && (!dirty.value || window.confirm('Leave and discard unsaved configurator changes?')))
   watch(() => [infrastructure.getSelectedInfrastructure?.id, infrastructure.getAASRepoURL, infrastructure.getSubmodelRepoURL], () => {
     models.value = []
@@ -249,16 +259,6 @@
     void refresh()
   }, { immediate: true })
   onBeforeUnmount(() => generation++)
-  /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
-   * section that shows them is opened. */
-  const SECTION_KINDS: Record<string, string[]> = {
-    products: ['Product'],
-    lines: ['System', 'Module'],
-    processes: ['Process', 'Product', 'System'],
-    orders: ['Product', 'System', 'Order'],
-  }
-  const kindsOf = (section: string) => SECTION_KINDS[section] ?? [...new Set(Object.values(SECTION_KINDS).flat())]
-  const loadedKinds = new Set<string>()
   watch(tab, next => {
     const missing = kindsOf(next).filter(name => !loadedKinds.has(name))
     if (missing.length > 0 && !busy.value) void more(missing)
