@@ -461,8 +461,12 @@ export type Side = 'west' | 'east' | 'south' | 'north'
 /** The side of the table (``width`` by ``height``) a module stands on, from its base: where its middle is. */
 export function moduleSide (base: Pose, pitch: number, width: number, height: number): Side {
   const { x, y } = moduleCenter(base, pitch)
-  if (x < 0) return 'west'
-  if (x > width) return 'east'
+  if (x < 0) {
+    return 'west'
+  }
+  if (x > width) {
+    return 'east'
+  }
   return y > height ? 'north' : 'south'
 }
 /** The middle of a module's front, where it meets the table's edge, and which way it faces (a perimeter pose), from its base. */
