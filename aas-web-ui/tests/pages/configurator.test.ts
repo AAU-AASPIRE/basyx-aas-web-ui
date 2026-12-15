@@ -1,7 +1,7 @@
 import type { Element, Model } from '../../src/pages/modules/Configurator/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleBase, moduleCenter, moduleFront, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {
@@ -115,12 +115,14 @@ describe('Configurator reference models and physical placement', () => {
     expect(perimeterPose(400, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(-1000, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(610, 800, 960, 720, 240)).toEqual({ x: 600, y: 720, yaw: 180 })
-    // east of the table, facing west: its right is north, so its base is the outer north corner
-    expect(moduleBase({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 1200, y: 480, yaw: 90 })
-    expect(moduleFront({ x: 1200, y: 480, yaw: 90 }, 240)).toEqual({ x: 960, y: 360, yaw: 90 })
-    expect(moduleCenter({ x: 1200, y: 480, yaw: 90 }, 240)).toEqual({ x: 1080, y: 360 })
-    // west, facing east: its right is south
-    expect(moduleBase({ x: 0, y: 840, yaw: -90 }, 240)).toEqual({ x: -240, y: 720, yaw: -90 })
+    // the base is the footprint's corner nearest the table's base, with the table's axes (yaw 0)
+    expect(moduleBase({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 960, y: 240, yaw: 0 })
+    expect(moduleFront({ x: 960, y: 240, yaw: 0 }, 240, 960, 720)).toEqual({ x: 960, y: 360, yaw: 90 })
+    expect(moduleCenter({ x: 960, y: 240, yaw: 0 }, 240)).toEqual({ x: 1080, y: 360 })
+    expect(moduleBase({ x: 0, y: 840, yaw: -90 }, 240)).toEqual({ x: -240, y: 720, yaw: 0 })
+    expect(moduleBase({ x: 360, y: 960, yaw: 180 }, 240)).toEqual({ x: 240, y: 960, yaw: 0 })
+    expect(moduleBase({ x: 360, y: 0, yaw: 0 }, 240)).toEqual({ x: 240, y: -240, yaw: 0 })
+    expect(['west', 'east', 'south', 'north'].map(side => moduleSide({ west: { x: -240, y: 0, yaw: 0 }, east: { x: 720, y: 0, yaw: 0 }, south: { x: 0, y: -240, yaw: 0 }, north: { x: 0, y: 960, yaw: 0 } }[side]!, 240, 720, 960))).toEqual(['west', 'east', 'south', 'north'])
   })
   it('attaches a previously unplaced module by adding its optional RelativeTo reference', () => {
     const base = point('ModuleBase', 0, 0)
