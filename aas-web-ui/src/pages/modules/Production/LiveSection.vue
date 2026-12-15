@@ -66,6 +66,7 @@
             :frames="showFrames ? board.frames : undefined"
             :geometry="shape.geometry"
             :modules="board.modules"
+            :robots="robots"
             :selected="selected"
             :shuttles="shuttles"
             :tools="tools"
@@ -90,6 +91,25 @@
           </v-list>
 
           <v-card-text v-if="board.modules.length === 0">No module is placed on this table yet.</v-card-text>
+        </v-card>
+
+        <v-card
+          border
+          class="mt-4"
+          flat
+          rounded="lg"
+          title="Robots"
+        >
+          <v-list density="compact">
+            <v-list-item
+              v-for="item in robots"
+              :key="item.id"
+              :active="selected === item.id"
+              :subtitle="`${item.model} · ${CORNER_NAMES[item.corner]} corner · ${item.ip}`"
+              :title="`${item.name} · ${item.role}`"
+              @click="selected = item.id"
+            />
+          </v-list>
         </v-card>
 
         <v-card
@@ -144,12 +164,13 @@
 <script setup lang="ts">
   import type { BoardModule, BoardTool } from './components/TableBoard.vue'
   import type { Placement } from './frames'
-  import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
+  import { asset, kind, label, moduleFront, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
   import { frameLabel, moduleBases, moduleKind, placeFrames } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
+  import { CORNER_NAMES, LAB_ROBOTS } from './robots'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
@@ -202,9 +223,15 @@
 
   /** The modules on the table: those plugged into a port, and those the AAS places that are on the
    * line; each with its state from its module service. */
+  const robots = LAB_ROBOTS
+
   const board = computed(() => {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
-    const state = (id: string) => byId.get(id)?.health?.module?.state
+    // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s.
+    const state = (id: string) => {
+      const reading = byId.get(id)
+      return reading?.error ? 'offline' : reading?.health?.module?.state
+    }
     const bases = moduleBases(frames.value)
     const modules: (BoardModule & { from: string })[] = models.value.flatMap(model => {
       const id = model.shell.id
@@ -216,7 +243,8 @@
       const pose = base ?? port!.pose
       const from = port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS'
       const name = short(label(model.shell))
-      return [{ id, name, kind: moduleKind(name), pose, from, state: state(id), color: stateColor(state(id)) }]
+      const now = state(id)
+      return [{ id, name, kind: moduleKind(name), pose, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
     })
     const shown = new Set(modules.map(item => item.id))
     const drawn = frames.value.filter(frame => frame.meaning === 'TableBase' ? frame.source === 'root' : shown.has(frame.aas) && ['ModuleBase', 'ProcessingPoint', 'TransferPoint'].includes(frame.meaning))
@@ -226,7 +254,10 @@
   /** Each module's end effectors (its EndEffector coordinates), with a boom from the module's base on the table's edge. */
   const tools = computed<BoardTool[]>(() => board.value.modules.flatMap(item => frames.value
     .filter(frame => frame.aas === item.id && frame.meaning === 'EndEffector')
-    .map(frame => ({ id: frame.id, kind: item.kind, x: frame.x, y: frame.y, from: [item.pose.x, item.pose.y] as [number, number], title: `${item.name} ${frame.name}: ${frame.x}, ${frame.y}, ${frame.z} mm` }))))
+    .map(frame => {
+      const front = moduleFront(item.pose, shape.value.geometry.pitch)
+      return { id: frame.id, kind: item.kind, x: frame.x, y: frame.y, from: [front.x, front.y] as [number, number], title: `${item.name} ${frame.name}: ${frame.x}, ${frame.y}, ${frame.z} mm` }
+    })))
 
   const points = computed(() => board.value.frames.filter(frame => frame.meaning === 'ProcessingPoint' || frame.meaning === 'TransferPoint'))
 </script>
