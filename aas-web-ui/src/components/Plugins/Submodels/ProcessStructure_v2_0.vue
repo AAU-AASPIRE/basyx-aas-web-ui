@@ -183,7 +183,8 @@
   })
 
   // An edge curves (it does not share a channel with others) in the colour of the lane it leaves; a guarded one is
-  // dashed, its guard shown once it is selected or hovered so labels do not pile up at a branch.
+  // dashed and labelled with its guard. With a process selected, what does not touch it (edge and label alike) is
+  // greyed out, so of a branch's guards only the one into or out of the selection stands out.
   const flowEdges = computed((): Edge[] => {
     const laneOf = new Map(graph.value.processes.map(p => [p.name, graph.value.lanes.indexOf(p.resourceType)]))
     return graph.value.edges.map(e => {
@@ -203,7 +204,11 @@
           opacity: selected.value && !touched ? 0.12 : 0.8,
           ...(guard ? { strokeDasharray: '6 4' } : {}),
         },
-        ...(guard && (touched || !selected.value) ? { label: guard, labelStyle: { fill: colour, fontSize: '11px' }, labelBgStyle: { fillOpacity: 0.9 } } : {}),
+        // Always given (vue-flow keeps a label an update leaves out), greyed out like the edge where it does not touch.
+        label: guard ?? '',
+        labelStyle: { fill: colour, fontSize: touched ? '12px' : '11px', fontWeight: touched ? 600 : 400, opacity: selected.value && !touched ? 0.15 : 1 },
+        labelBgStyle: { fillOpacity: selected.value && !touched ? 0.15 : 0.9 },
+        labelShowBg: Boolean(guard),
       }
     })
   })
