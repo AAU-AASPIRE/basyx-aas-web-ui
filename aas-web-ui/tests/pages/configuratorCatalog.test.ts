@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { shellKind } from '../../src/pages/modules/Configurator/model'
 import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
+import { uuid } from '../../src/pages/modules/Configurator/uuid'
 import { base64Encode } from '../../src/utils/EncodeDecodeUtils'
 
 const HS = 'https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'
@@ -73,5 +74,19 @@ describe('Reading the catalog by part and by kind', () => {
     const { models } = await useRepository().catalog({ kinds: ['System', 'Product'] })
     expect(models.map(model => model.shell.id)).toEqual(['B', 'P'])
     expect(asked.filter(path => path.includes('/A/'))).toEqual([])
+  })
+})
+
+describe('Configurator: ids over plain http', () => {
+  it('makes a version 4 UUID where crypto.randomUUID is missing (no secure context)', () => {
+    const randomUUID = crypto.randomUUID
+    Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true })
+    try {
+      const made = [uuid(), uuid()]
+      expect(made[0]).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      expect(made[0]).not.toBe(made[1])
+    } finally {
+      Object.defineProperty(crypto, 'randomUUID', { value: randomUUID, configurable: true })
+    }
   })
 })

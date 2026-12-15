@@ -43,12 +43,13 @@
 <script setup lang="ts">
   import type { Model } from './model'
   import { label, newSystem, newTable, TABLE_AAS } from './model'
+  import { uuid } from './uuid'
   const open = defineModel<boolean>({ default: false })
   const props = defineProps<{ tables: Model[], existingIds: string[] }>()
   /** ``table`` is a new table's draft, when the server had none to choose. */
   const emit = defineEmits<{ create: [model: Model, table?: Model] }>()
   const name = ref('')
-  const id = ref(`urn:uuid:${crypto.randomUUID()}`)
+  const id = ref(`urn:uuid:${uuid()}`)
   const tableId = ref('')
   // The lab's table (deploy's places.yaml): 3 columns by 4 rows of 240 mm flyways.
   const columns = ref(3)
@@ -58,7 +59,7 @@
   watch(open, active => {
     if (active) {
       name.value = ''
-      id.value = `urn:uuid:${crypto.randomUUID()}`
+      id.value = `urn:uuid:${uuid()}`
       tableId.value = props.tables[0]?.shell.id ?? ''
       error.value = ''
     }

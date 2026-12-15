@@ -1,5 +1,6 @@
 import type { Model } from './model'
 import { children, field, resolve, submodel } from './model'
+import { uuid } from './uuid'
 const reference = (type: string, value: string) => ({ type: 'ModelReference', keys: [{ type, value }] })
 const value = (node: any, name: string) => field(node, name)?.value
 export interface OrderInput { name: string, quantity: string, product?: Model, system?: Model }
@@ -24,7 +25,7 @@ export function orderError ({ name, quantity, product, system }: OrderInput): st
 export const ORDER_SCHEMA = 'production-order/1.0'
 const property = (idShort: string, value: string, valueType = 'xs:string') => ({ modelType: 'Property', idShort, value: String(value), valueType })
 const link = (idShort: string, type: string, id: string) => ({ modelType: 'ReferenceElement', idShort, value: reference(type, id) })
-export function createOrder (input: OrderInput, token = crypto.randomUUID(), timestamp = new Date().toISOString()): Model {
+export function createOrder (input: OrderInput, token = uuid(), timestamp = new Date().toISOString()): Model {
   const error = orderError(input)
   if (error) {
     throw new Error(error)

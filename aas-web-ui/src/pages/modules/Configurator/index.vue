@@ -172,6 +172,7 @@
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
   import { useRepository } from './useRepository'
+  import { uuid } from './uuid'
   defineOptions({ inheritAttrs: false, moduleTitle: 'Configurator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false, preserveRouteQuery: true })
   /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it); ``sequencePath`` is where the process sequence editor is. */
   const props = defineProps<{ section?: string, sequencePath?: string }>()
@@ -194,7 +195,7 @@
   const review = ref(false)
   const family = ref('vial')
   const newName = ref('')
-  const newId = ref(`urn:uuid:${crypto.randomUUID()}`)
+  const newId = ref(`urn:uuid:${uuid()}`)
   const writing = ref(false)
   const working = computed(() => busy.value || writing.value)
   const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase')))
@@ -322,7 +323,7 @@
       markChanged(model.shell.id)
       productId.value = model.shell.id
       newDialog.value = false
-      newId.value = `urn:uuid:${crypto.randomUUID()}`
+      newId.value = `urn:uuid:${uuid()}`
     } catch (error_) {
       error.value = String(error_)
     }

@@ -3,6 +3,7 @@ import { readCapabilities } from '../ProcessSequence/utils/capabilities'
 import cartridge from './templates/Cartridge3mLAAS.json'
 import syringe from './templates/PrefilledSyringe1mLAAS.json'
 import vial from './templates/Vial2mLAAS.json'
+import { uuid } from './uuid'
 
 export type Element = AasElement
 /** An AAS and its submodels; ``partial``: only some submodels, or some of their elements, were read (never written back). */
@@ -57,7 +58,7 @@ export function newProduct (family: string, name: string, id: string, reference?
     return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, remap(item)])) : value
   }
   const model: Model = { shell: remap(shell), submodels: remap(template.submodels) }
-  model.shell.idShort = `Product_${crypto.randomUUID().replaceAll('-', '')}`
+  model.shell.idShort = `Product_${uuid().replaceAll('-', '')}`
   model.shell.displayName = [{ language: 'en', text: name.trim() }]
   const root = entry(model)
   if (root) {
@@ -77,7 +78,7 @@ export function newPart (type: string, name: string, quantity: string, unit: str
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   return {
     modelType: 'Entity', entityType: 'CoManagedEntity',
-    idShort: `${type.replaceAll(/\W/g, '') || 'Component'}_${crypto.randomUUID().replaceAll('-', '')}`,
+    idShort: `${type.replaceAll(/\W/g, '') || 'Component'}_${uuid().replaceAll('-', '')}`,
     displayName: [{ language: 'en', text: name.trim() }],
     semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/Node/1/0'),
     statements: [
@@ -94,7 +95,7 @@ export function newSystem (name: string, id: string, table: Model): Model {
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   const hierarchyId = `${id}/submodels/HierarchicalStructures`
   const model: Model = {
-    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${crypto.randomUUID().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
+    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
     submodels: [{ modelType: 'Submodel', id: hierarchyId, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
       { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: `${id}/asset`, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
       { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
@@ -372,7 +373,7 @@ export function addMember (system: Model, module: Model): void {
   if (children(root).some(node => node.globalAssetId === asset(module))) {
     return
   }
-  const idShort = `Module_${crypto.randomUUID().replaceAll('-', '')}`
+  const idShort = `Module_${uuid().replaceAll('-', '')}`
   root.statements ??= []
   root.statements.push({ modelType: 'Entity', entityType: 'SelfManagedEntity', idShort, globalAssetId: asset(module), displayName: [{ language: 'en', text: label(module.shell) }], semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://admin-shell.io/idta/HierarchicalStructures/Node/1/0' }] }, statements: [] })
 }
