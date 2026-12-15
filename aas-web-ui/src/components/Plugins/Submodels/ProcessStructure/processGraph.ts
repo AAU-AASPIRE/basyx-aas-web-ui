@@ -145,28 +145,60 @@ export interface Placed {
   lane: number
 }
 
-/** Where each process goes: its column across, its lane down (a lane as tall as its most crowded column). */
-export function layout (graph: ProcessGraph, width = 220, height = 90): { placed: Placed[], laneTops: number[], laneHeights: number[] } {
+function mean (values: number[]): number | undefined {
+  return values.length > 0 ? values.reduce((sum, v) => sum + v, 0) / values.length : undefined
+}
+
+/**
+ * Where each process goes: its column across, its lane down (a lane as tall as its most crowded column). Within a lane's
+ * column the processes are ordered by where their neighbours sit (the barycentre of the edges into them, then out of
+ * them, a few sweeps each way), so that edges cross and overlap less.
+ */
+export function layout (graph: ProcessGraph, width = 260, height = 90): { placed: Placed[], laneTops: number[], laneHeights: number[] } {
   const at = columns(graph)
-  const rows = new Map<string, number>()
-  const used = new Map<string, number>()
+  const lane = new Map(graph.processes.map(p => [p.name, graph.lanes.indexOf(p.resourceType)]))
+  const groups = new Map<string, string[]>() // lane|column -> processes, in their order
   for (const p of graph.processes) {
-    const key = `${p.resourceType}|${at.get(p.name)}`
-    rows.set(p.name, used.get(key) ?? 0)
-    used.set(key, (used.get(key) ?? 0) + 1)
+    const key = `${lane.get(p.name)}|${at.get(p.name)}`
+    groups.set(key, [...(groups.get(key) ?? []), p.name])
   }
-  const laneRows = graph.lanes.map(lane =>
-    Math.max(1, ...graph.processes.filter(p => p.resourceType === lane).map(p => rows.get(p.name)! + 1)))
+  const laneRows = graph.lanes.map((_, i) =>
+    Math.max(1, ...[...groups].filter(([key]) => key.startsWith(`${i}|`)).map(([, names]) => names.length)))
   const laneTops: number[] = []
   let top = 0
   for (const n of laneRows) {
     laneTops.push(top)
     top += n * height
   }
-  const placed = graph.processes.map(p => {
-    const lane = graph.lanes.indexOf(p.resourceType)
-    return { name: p.name, x: at.get(p.name)! * width, y: laneTops[lane]! + rows.get(p.name)! * height, lane }
-  })
+  const into = new Map<string, string[]>()
+  const outOf = new Map<string, string[]>()
+  for (const e of graph.edges) {
+    into.set(e.second, [...(into.get(e.second) ?? []), e.first])
+    outOf.set(e.first, [...(outOf.get(e.first) ?? []), e.second])
+  }
+  const y = new Map<string, number>()
+  const place = (): void => {
+    for (const [key, names] of groups) {
+      const laneIndex = Number(key.split('|', 1)[0])
+      for (const [row, name] of names.entries()) {
+        y.set(name, laneTops[laneIndex]! + row * height)
+      }
+    }
+  }
+  place()
+  const order = [...groups.keys()].toSorted((a, b) => Number(a.split('|', 2)[1]) - Number(b.split('|', 2)[1]))
+  for (let sweep = 0; sweep < 4; sweep++) {
+    const forward = sweep % 2 === 0
+    for (const key of forward ? order : order.toReversed()) {
+      const names = groups.get(key)!
+      const centre = (name: string): number =>
+        mean((forward ? into : outOf).get(name)?.map(n => y.get(n)!) ?? [])
+        ?? mean((forward ? outOf : into).get(name)?.map(n => y.get(n)!) ?? []) ?? y.get(name)!
+      groups.set(key, names.toSorted((a, b) => centre(a) - centre(b)))
+      place()
+    }
+  }
+  const placed = graph.processes.map(p => ({ name: p.name, x: at.get(p.name)! * width, y: y.get(p.name)!, lane: lane.get(p.name)! }))
   return { placed, laneTops, laneHeights: laneRows.map(n => n * height) }
 }
 

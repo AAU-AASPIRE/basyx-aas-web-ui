@@ -7,6 +7,7 @@
         Every process of the unit, side by side. A lane holds the processes one kind of resource runs. A filled card
         realises a step of the product's Bill of Process; an outlined card is one the resources need (a move, a load,
         occupying or releasing). A dashed edge is guarded: it is followed only on the outcome or condition it names.
+        Click a process to follow its edges.
       </v-card-subtitle>
 
       <v-alert
@@ -30,44 +31,75 @@
 
           <v-chip label size="small" variant="flat">Bill of Process · {{ product }}</v-chip>
           <v-chip label size="small" variant="outlined">Resources · {{ graph.processes.length - product }}</v-chip>
+
+          <v-spacer />
+
+          <v-btn
+            v-if="selected"
+            prepend-icon="mdi-close"
+            size="small"
+            variant="text"
+            @click="selected = ''"
+          >{{ selected }}</v-btn>
+
+          <v-btn
+            :aria-label="full ? 'Leave full screen' : 'Full screen'"
+            :icon="full ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'"
+            size="small"
+            variant="text"
+            @click="toggleFull"
+          />
         </div>
 
-        <div aria-label="Process graph" class="process-canvas" role="region">
-          <VueFlow
-            :id="flowId"
-            :edges="flowEdges"
-            :max-zoom="1.5"
-            :min-zoom="0.1"
-            :nodes="flowNodes"
-            :nodes-connectable="false"
-            :nodes-draggable="false"
-            @nodes-initialized="fit"
-          >
-            <Background :gap="20" pattern-color="#aebbc5" />
-            <Controls :show-interactive="false" />
+        <Teleport :disabled="!full" to=".v-application">
+          <div aria-label="Process graph" class="process-canvas" :class="{ 'process-canvas--full': full }" role="region">
+            <v-btn
+              v-if="full"
+              aria-label="Leave full screen"
+              class="process-canvas__close"
+              icon="mdi-fullscreen-exit"
+              size="small"
+              @click="toggleFull"
+            />
 
-            <template #node-lane="{ data }">
-              <div class="process-lane" :style="{ borderColor: data.colour, height: `${data.height}px`, width: `${data.width}px` }">
-                <span class="process-lane__label" :style="{ color: data.colour }">{{ data.label }}</span>
-              </div>
-            </template>
+            <VueFlow
+              :id="flowId"
+              :edges="flowEdges"
+              :max-zoom="1.5"
+              :min-zoom="0.1"
+              :nodes="flowNodes"
+              :nodes-connectable="false"
+              :nodes-draggable="false"
+              @node-click="({ node }) => select(node.id)"
+              @nodes-initialized="fit"
+              @pane-click="selected = ''"
+            >
+              <Background :gap="20" pattern-color="#aebbc5" />
+              <Controls :show-interactive="false" />
 
-            <template #node-process="{ data }">
-              <div
-                class="process-node"
-                :class="{ 'process-node--product': data.origin === 'product' }"
-                :style="{ borderColor: data.colour, background: data.origin === 'product' ? data.colour : undefined }"
-                :title="data.tooltip"
-              >
-                <Handle :position="Position.Left" type="target" />
-                <span class="font-weight-medium text-truncate">{{ data.title }}</span>
-                <span class="text-caption text-truncate">{{ data.capability }} · {{ data.role }}</span>
-                <span v-if="data.refines" class="text-caption text-truncate">refines {{ data.refines }}</span>
-                <Handle :position="Position.Right" type="source" />
-              </div>
-            </template>
-          </VueFlow>
-        </div>
+              <template #node-lane="{ data }">
+                <div class="process-lane" :style="{ borderColor: data.colour, height: `${data.height}px`, width: `${data.width}px` }">
+                  <span class="process-lane__label" :style="{ color: data.colour, width: `${GUTTER - 20}px` }">{{ data.label }}</span>
+                </div>
+              </template>
+
+              <template #node-process="{ data }">
+                <div
+                  class="process-node"
+                  :class="{ 'process-node--product': data.origin === 'product', 'process-node--dimmed': selected && !near.has(data.name), 'process-node--selected': selected === data.name }"
+                  :style="{ borderColor: data.colour, background: data.origin === 'product' ? data.colour : undefined }"
+                  :title="data.tooltip"
+                >
+                  <Handle :position="Position.Left" type="target" />
+                  <span class="font-weight-medium text-truncate">{{ data.title }}</span>
+                  <span class="text-caption text-truncate">{{ data.capability }} · {{ data.role }}</span>
+                  <span v-if="data.refines" class="text-caption text-truncate">refines {{ data.refines }}</span>
+                  <Handle :position="Position.Right" type="source" />
+                </div>
+              </template>
+            </VueFlow>
+          </div>
+        </Teleport>
       </template>
     </v-card>
   </v-container>
@@ -98,11 +130,13 @@
     },
   })
 
-  const WIDTH = 220
-  const HEIGHT = 90
-  const CARD = { width: 190, height: 70 }
+  const WIDTH = 270 // a column: a card and the room its edges curve in
+  const HEIGHT = 92
+  const CARD = { width: 180, height: 72 }
+  const GUTTER = 170 // the lanes' names, left of the cards
   const flowId = `process-structure-${useId()}`
-  const { fitView } = useVueFlow({ id: flowId })
+  const READABLE = 0.6 // the least zoom at which a card's text can be read
+  const { dimensions, fitView, setViewport } = useVueFlow({ id: flowId })
 
   const reading = computed((): { graph: ProcessGraph, error: string } => {
     try {
@@ -114,14 +148,19 @@
   const graph = computed(() => reading.value.graph)
   const error = computed(() => reading.value.error)
   const product = computed(() => graph.value.processes.filter(p => p.origin === 'product').length)
+  const selected = ref('')
+  const full = ref(false)
+  // The selected process and those its edges reach, one step each way.
+  const near = computed(() => new Set([selected.value, ...graph.value.edges.flatMap(e =>
+    e.first === selected.value ? [e.second] : (e.second === selected.value ? [e.first] : []))]))
 
   const flowNodes = computed((): Node[] => {
     const { placed, laneTops, laneHeights } = layout(graph.value, WIDTH, HEIGHT)
-    const span = (Math.max(0, ...columns(graph.value).values()) + 1) * WIDTH + 40
+    const span = Math.max(0, ...columns(graph.value).values()) * WIDTH + CARD.width + GUTTER + 30
     const lanes: Node[] = graph.value.lanes.map((lane, i) => ({
       id: `lane:${lane}`,
       type: 'lane',
-      position: { x: -40, y: laneTops[i]! - 10 },
+      position: { x: -GUTTER, y: laneTops[i]! },
       selectable: false,
       zIndex: -1,
       data: { label: lane, colour: laneColour(i), height: laneHeights[i]! + 0, width: span },
@@ -132,7 +171,7 @@
       return {
         id: p.name,
         type: 'process',
-        position: { x: where.x, y: where.y + (HEIGHT - CARD.height) / 2 - 10 },
+        position: { x: where.x, y: where.y + (HEIGHT - CARD.height) / 2 },
         data: {
           ...p,
           colour: laneColour(where.lane),
@@ -143,27 +182,85 @@
     return [...lanes, ...processes]
   })
 
-  const flowEdges = computed((): Edge[] => graph.value.edges.map(e => {
-    const guard = e.outcome ?? (e.condition ? `if ${e.condition}` : undefined)
-    return {
-      id: e.name,
-      source: e.first,
-      target: e.second,
-      type: 'smoothstep',
-      markerEnd: MarkerType.ArrowClosed,
-      ...(guard ? { label: guard, style: { strokeDasharray: '6 4' }, labelBgStyle: { fillOpacity: 0.85 } } : {}),
-    }
-  }))
+  // An edge curves (it does not share a channel with others) in the colour of the lane it leaves; a guarded one is
+  // dashed, its guard shown once it is selected or hovered so labels do not pile up at a branch.
+  const flowEdges = computed((): Edge[] => {
+    const laneOf = new Map(graph.value.processes.map(p => [p.name, graph.value.lanes.indexOf(p.resourceType)]))
+    return graph.value.edges.map(e => {
+      const guard = e.outcome ?? (e.condition ? `if ${e.condition}` : undefined)
+      const touched = selected.value !== '' && (e.first === selected.value || e.second === selected.value)
+      const colour = laneColour(laneOf.get(e.first) ?? 0)
+      return {
+        id: e.name,
+        source: e.first,
+        target: e.second,
+        type: 'default',
+        markerEnd: { type: MarkerType.ArrowClosed, color: colour },
+        zIndex: touched ? 10 : 0,
+        style: {
+          stroke: colour,
+          strokeWidth: touched ? 2.5 : 1.25,
+          opacity: selected.value && !touched ? 0.12 : 0.8,
+          ...(guard ? { strokeDasharray: '6 4' } : {}),
+        },
+        ...(guard && (touched || !selected.value) ? { label: guard, labelStyle: { fill: colour, fontSize: '11px' }, labelBgStyle: { fillOpacity: 0.9 } } : {}),
+      }
+    })
+  })
 
+  function select (name: string): void {
+    if (name.startsWith('lane:')) return
+    selected.value = selected.value === name ? '' : name
+  }
+
+  function toggleFull (): void {
+    full.value = !full.value
+    fit()
+  }
+
+  // The whole graph where it fits readably; else its lanes fill the canvas's height, from its left end, and the rest is
+  // panned to (a line's graph is several times wider than tall).
   function fit (): void {
-    void nextTick(() => fitView({ padding: 0.1, maxZoom: 1 }))
+    void nextTick(() => setTimeout(() => {
+      const { laneHeights } = layout(graph.value, WIDTH, HEIGHT)
+      const width = Math.max(0, ...columns(graph.value).values()) * WIDTH + CARD.width + GUTTER + 30
+      const height = laneHeights.reduce((sum, h) => sum + h, 0)
+      const { width: w, height: h } = dimensions.value
+      if (!w || !h || !height) {
+        return
+      }
+      const zoom = Math.min(1, (w - 40) / width, (h - 40) / height)
+      if (zoom >= READABLE) {
+        void fitView({ padding: 0.05, maxZoom: 1 })
+        return
+      }
+      const readable = Math.max(READABLE, Math.min(1, (h - 40) / height))
+      void setViewport({ x: 20 + GUTTER * readable, y: (h - height * readable) / 2, zoom: readable })
+    }, 60))
   }
 </script>
 
 <style scoped>
   .process-canvas {
-    height: 560px;
+    height: 60vh;
+    min-height: 420px;
     width: 100%;
+    position: relative;
+  }
+
+  .process-canvas--full {
+    position: fixed;
+    inset: 0;
+    height: 100vh;
+    z-index: 2000;
+    background: rgb(var(--v-theme-background));
+  }
+
+  .process-canvas__close {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
   }
 
   .process-lane {
@@ -174,17 +271,20 @@
   }
 
   .process-lane__label {
-    font-size: 12px;
+    display: inline-block;
+    font-size: 13px;
     font-weight: 600;
-    padding: 2px 8px;
+    padding: 6px 10px;
+    overflow-wrap: anywhere;
   }
 
   .process-node {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    width: 190px;
-    height: 70px;
+    width: 180px;
+    height: 72px;
+    line-height: 1.25;
     padding: 4px 10px;
     border: 2px solid;
     border-radius: 6px;
@@ -194,5 +294,13 @@
 
   .process-node--product {
     color: #fff;
+  }
+
+  .process-node--dimmed {
+    opacity: 0.25;
+  }
+
+  .process-node--selected {
+    box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.5);
   }
 </style>
