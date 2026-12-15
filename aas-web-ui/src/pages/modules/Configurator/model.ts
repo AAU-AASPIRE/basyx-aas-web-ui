@@ -445,36 +445,28 @@ function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
   const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0
   return { x: round(p.x + u * Math.cos(radians) - v * Math.sin(radians)), y: round(p.y + u * Math.sin(radians) + v * Math.cos(radians)) }
 }
-/** A module's base from the middle of its front on the table's edge (a perimeter pose): the corner of its footprint
- * nearest the table's base (the least x and y), with the table's axes, so its yaw is 0 and its points are only
- * translations from it (since 15 Dec 2026; deploy's register.py and aseptic-line's example_line agree). The module is
- * one flyway (``pitch``) wide and deep. */
+/** A module's base from the middle of its front on the table's edge (a perimeter pose): its back right corner, seen from
+ * the module towards the table, turned with the module so that X points towards the table and Y to its left; its points
+ * are translations from it (since 15 Dec 2026; deploy's register.py and aseptic-line's example_line agree). The module
+ * is one flyway (``pitch``) wide and deep. */
 export function moduleBase (front: Pose, pitch: number): Pose {
-  const center = inModule(front, 0, -pitch / 2)
-  return { x: center.x - pitch / 2, y: center.y - pitch / 2, yaw: 0 }
+  const yaw = (front.yaw + 90 + 360) % 360
+  return { ...inModule(front, pitch / 2, -pitch), yaw: yaw > 180 ? yaw - 360 : yaw }
 }
-/** The middle of a module's footprint, from its base. */
+/** The middle of a module's footprint, from its base (X towards the table, Y to the module's left). */
 export function moduleCenter (base: Pose, pitch: number): { x: number, y: number } {
-  return { x: base.x + pitch / 2, y: base.y + pitch / 2 }
+  return inModule(base, pitch / 2, pitch / 2)
 }
 export type Side = 'west' | 'east' | 'south' | 'north'
 /** The side of the table (``width`` by ``height``) a module stands on, from its base: where its middle is. */
 export function moduleSide (base: Pose, pitch: number, width: number, height: number): Side {
   const { x, y } = moduleCenter(base, pitch)
-  if (x < 0) {
-    return 'west'
-  }
-  if (x > width) {
-    return 'east'
-  }
+  if (x < 0) return 'west'
+  if (x > width) return 'east'
   return y > height ? 'north' : 'south'
 }
-/** How far a module on each side is turned from one on the south side, facing north (degrees). */
-export const FACING: Record<Side, number> = { south: 0, east: 90, north: 180, west: -90 }
-/** The middle of a module's front, where it meets the table's edge, and which way it faces, from its base. */
-export function moduleFront (base: Pose, pitch: number, width: number, height: number): Pose {
-  const side = moduleSide(base, pitch, width, height)
-  const { x, y } = moduleCenter(base, pitch)
-  const at = { west: { x: 0, y }, east: { x: width, y }, south: { x, y: 0 }, north: { x, y: height } }[side]
-  return { ...at, yaw: FACING[side] }
+/** The middle of a module's front, where it meets the table's edge, and which way it faces (a perimeter pose), from its base. */
+export function moduleFront (base: Pose, pitch: number): Pose {
+  const yaw = (base.yaw - 90 + 360) % 360
+  return { ...inModule(base, pitch, pitch / 2), yaw: yaw > 180 ? yaw - 360 : yaw }
 }

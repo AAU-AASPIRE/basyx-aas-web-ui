@@ -237,7 +237,7 @@
     const g = geometry.value
     if (!g) return []
     const result: { id: string, name: string, pose: Pose }[] = []
-    // A zone's pose is the base of a module there (its footprint's corner nearest the table's base), from where its front meets the edge.
+    // A zone's pose is the base of a module there (its back right corner, X towards the table), from where its front meets the edge.
     const at = (front: Pose) => moduleBase(front, g.pitch)
     for (let x = g.pitch / 2, i = 1; x < g.width; x += g.pitch, i++) {
       result.push({ id: `north-${i}`, name: `North ${i}`, pose: at({ x, y: g.height, yaw: 180 }) }, { id: `south-${i}`, name: `South ${i}`, pose: at({ x, y: 0, yaw: 0 }) })
