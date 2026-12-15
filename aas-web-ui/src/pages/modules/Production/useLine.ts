@@ -6,6 +6,11 @@ import { useRepository } from '../Configurator/useRepository'
 /** The lab's table when the server has no planar table AAS: 3 by 4 flyways of 240 mm (deploy's places.yaml). */
 export const LAB_TABLE = { columns: 3, rows: 4, pitch: 240 }
 
+/** What the operating sections read of each AAS: the hierarchies (a line's members), the table's size, and
+ * of the Variables only the coordinates (Measurements/Coordinates; a module's state and log stay on the
+ * server). One request per kind of whole submodel (by semanticId), one per coordinates. */
+export const LIVE_PARTS = { HierarchicalStructures: '', Parameters: '', Variables: 'Measurements.Coordinates' }
+
 export type Geometry = NonNullable<ReturnType<typeof tableGeometry>>
 export interface PlacedModule { id: string, name: string, pose: Pose, model: Model }
 
@@ -59,7 +64,7 @@ export function useLine () {
     loading.value = true
     error.value = ''
     try {
-      const result = await repository.catalog()
+      const result = await repository.overview(LIVE_PARTS)
       if (ticket !== identity.value) {
         return
       }
