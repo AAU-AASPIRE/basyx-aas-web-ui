@@ -1,7 +1,7 @@
 import type { Element, Model } from '../../src/pages/modules/Configurator/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleCenter, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleBase, moduleCenter, moduleFront, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {
@@ -115,7 +115,12 @@ describe('Configurator reference models and physical placement', () => {
     expect(perimeterPose(400, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(-1000, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(610, 800, 960, 720, 240)).toEqual({ x: 600, y: 720, yaw: 180 })
-    expect(moduleCenter({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 1080, y: 360 })
+    // east of the table, facing west: its right is north, so its base is the outer north corner
+    expect(moduleBase({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 1200, y: 480, yaw: 90 })
+    expect(moduleFront({ x: 1200, y: 480, yaw: 90 }, 240)).toEqual({ x: 960, y: 360, yaw: 90 })
+    expect(moduleCenter({ x: 1200, y: 480, yaw: 90 }, 240)).toEqual({ x: 1080, y: 360 })
+    // west, facing east: its right is south
+    expect(moduleBase({ x: 0, y: 840, yaw: -90 }, 240)).toEqual({ x: -240, y: 720, yaw: -90 })
   })
   it('attaches a previously unplaced module by adding its optional RelativeTo reference', () => {
     const base = point('ModuleBase', 0, 0)

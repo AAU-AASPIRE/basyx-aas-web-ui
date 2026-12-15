@@ -417,6 +417,7 @@ export function tableFrame (table: Model) {
   const g = tableGeometry(table)
   return g && { columns: g.columns, rows: g.rows, flyway: g.pitch, slot: g.pitch / 2, flyways: new Set(g.cells.map(cell => `${Math.floor(cell.x / g.pitch)},${Math.floor(cell.y / g.pitch)}`)) }
 }
+/** Where on the table's edge a module's front would meet it near (x, y): the front's middle and heading (moduleBase gives its base). */
 export function perimeterPose (x: number, y: number, width: number, height: number, pitch: number): Pose | undefined {
   if (x > 0 && x < width && y > 0 && y < height) {
     return
@@ -438,7 +439,23 @@ export function perimeterPose (x: number, y: number, width: number, height: numb
     return { x: width, y: snap(y, height), yaw: 90 }
   }
 }
-export function moduleCenter (p: Pose, pitch: number): { x: number, y: number } {
+/** A point (u, v) of a module's frame (X to its right, Y towards the table) in the table's, for a frame at ``p``. */
+function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
   const radians = p.yaw * Math.PI / 180
-  return { x: p.x + Math.sin(radians) * pitch / 2, y: p.y - Math.cos(radians) * pitch / 2 }
+  const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0
+  return { x: round(p.x + u * Math.cos(radians) - v * Math.sin(radians)), y: round(p.y + u * Math.sin(radians) + v * Math.cos(radians)) }
+}
+/** A module's base from the middle of its front on the table's edge (a perimeter pose): its outer right corner,
+ * seen from the module towards the table (since 15 Dec 2026; deploy's register.py and aseptic-line's
+ * example_line agree). The module is one flyway (``pitch``) wide and deep. */
+export function moduleBase (front: Pose, pitch: number): Pose {
+  return { ...inModule(front, pitch / 2, -pitch), yaw: front.yaw }
+}
+/** The middle of a module's front, where it meets the table's edge, from its base. */
+export function moduleFront (base: Pose, pitch: number): Pose {
+  return { ...inModule(base, -pitch / 2, pitch), yaw: base.yaw }
+}
+/** The middle of a module's footprint, from its base. */
+export function moduleCenter (base: Pose, pitch: number): { x: number, y: number } {
+  return inModule(base, -pitch / 2, pitch / 2)
 }
