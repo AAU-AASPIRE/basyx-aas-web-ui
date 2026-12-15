@@ -248,13 +248,51 @@
     void refresh()
   }, { immediate: true })
   onBeforeUnmount(() => generation++)
+  /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
+   * section that shows them is opened. */
+  const SECTION_KINDS: Record<string, string[]> = {
+    products: ['Product'],
+    lines: ['System', 'Module'],
+    processes: ['Process', 'Product', 'System'],
+    orders: ['Product', 'System', 'Order'],
+  }
+  const kindsOf = (section: string) => SECTION_KINDS[section] ?? [...new Set(Object.values(SECTION_KINDS).flat())]
+  const loadedKinds = new Set<string>()
+  watch(tab, next => {
+    const missing = kindsOf(next).filter(name => !loadedKinds.has(name))
+    if (missing.length > 0 && !busy.value) void more(missing)
+  })
+  /** The models of ``kinds`` not loaded yet, added to those there (drafts stay as they are). */
+  async function more (kinds: string[]) {
+    const ticket = generation
+    busy.value = true
+    try {
+      const result = await repository.catalog({ kinds })
+      if (ticket !== generation) return
+      const known = new Set(models.value.map(model => model.shell.id))
+      const added = result.models.filter(model => !known.has(model.shell.id))
+      models.value = [...models.value, ...clone(added)]
+      baselines.value = [...baselines.value, ...added]
+      for (const name of kinds) loadedKinds.add(name)
+      if (!products.value.some(model => model.shell.id === productId.value)) productId.value = products.value[0]?.shell.id ?? ''
+      if (!systems.value.some(model => model.shell.id === systemId.value)) systemId.value = systems.value[0]?.shell.id ?? ''
+      if (result.failures.length > 0) error.value = `Could not load: ${result.failures.join(', ')}. Those models are not available for editing.`
+    } catch (error_) {
+      if (ticket === generation) error.value = String(error_)
+    } finally {
+      if (ticket === generation) busy.value = false
+    }
+  }
   async function refresh () {
     const ticket = ++generation
     busy.value = true
     error.value = ''
     try {
-      const result = await repository.catalog()
+      const kinds = kindsOf(tab.value)
+      const result = await repository.catalog({ kinds })
       if (ticket !== generation) return
+      loadedKinds.clear()
+      for (const name of kinds) loadedKinds.add(name)
       models.value = clone(result.models)
       baselines.value = result.models
       editedIds.value.clear()
