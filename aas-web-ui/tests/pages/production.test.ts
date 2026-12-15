@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
+import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
 import { sections } from '../../src/pages/modules/Production/sections'
 
 function module (idShort: string, endpoint?: string) {
@@ -28,6 +29,10 @@ describe('Production: the modules\' services', () => {
   it('takes one service per host, and none without an endpoint', () => {
     expect(moduleServices([module('A', 'opc.tcp://10.0.0.1:4840/Objects'), module('B', 'opc.tcp://10.0.0.1:4841')])).toHaveLength(1)
     expect(endpointHost(module('C', 'http://10.0.0.2:8080'))).toBeUndefined()
+  })
+
+  it('leaves out a module whose endpoint is still a planned one on localhost', () => {
+    expect(moduleServices([module('InspectionModuleAAS', 'opc.tcp://localhost:4840'), module('D', 'opc.tcp://127.0.0.1:4840')])).toEqual([])
   })
 
   it('takes the endpoint read apart from the model, which is loaded without its interface description', () => {
@@ -177,6 +182,37 @@ describe('Production: the coordinate frames', () => {
     expect(at('FillingArmAAS', 'Tip')).toEqual([250, -25, 0])
     expect(at('FillingModuleAAS', 'Needle')).toEqual([250, -125, 0])
     expect(frames.filter(frame => frame.aas.endsWith('LooseAAS'))).toEqual([])
+  })
+})
+
+describe('Production: the lab\'s network', () => {
+  const service = (host: string) => ({ id: `aas/${host}`, name: host, host, url: `http://${host}:8000` })
+  const health = (state: string): Health => ({ at: '', status: 'ok', problems: [], containers: [], program: null, ports: { opcua: true, management: true }, module: { name: 'Capping', state }, pi: { temperature_c: 53.4, load: [0.61, 0.5, 0.5] } })
+
+  it('shows a module by its state, its Pi\'s temperature and load, and how long ago it answered', () => {
+    const now = 100_000
+    const node = moduleNode({ service: service('172.20.100.152'), health: health('Stopped'), okAt: now - 2000, position: { port: 'Port23', pose: { x: 360, y: 0, yaw: 0 } } }, now)
+    expect([node.status, node.color, node.device.port]).toEqual(['ok', 'success', 'Port23'])
+    expect(node.facts).toEqual(['Stopped', '53 °C · load 0.61', 'read 2 s ago'])
+  })
+
+  it('calls a module stale when its service stopped answering, and unreachable when it never did', () => {
+    const now = 100_000
+    expect(moduleNode({ service: service('a'), health: health('Execute'), okAt: now - 30_000, error: 'timeout' }, now).status).toBe('stale')
+    expect(moduleNode({ service: service('b'), error: 'timeout' }, now).status).toBe('unreachable')
+  })
+
+  it('draws a device without an address and asks the others', () => {
+    const robot = LAB_NETWORK.find(item => item.id === 'kuka-infeed')!
+    expect(deviceNode(robot, undefined, 0).status).toBe('no address')
+    const router = LAB_NETWORK.find(item => item.id === 'router')!
+    expect(deviceNode(router, { at: 0, reached: true, ms: 4, note: 'answers' }, 1000).facts).toEqual(['172.20.0.1', 'answers, 4 ms', 'asked 1 s ago'])
+    expect(deviceNode(router, { at: 0, reached: false, note: 'no answer' }, 0).status).toBe('unreachable')
+  })
+
+  it('orders the modules on the switch by their port', () => {
+    const at = (port?: string) => moduleNode({ service: service(port ?? 'none'), position: port ? { port, pose: { x: 0, y: 0, yaw: 0 } } : undefined }, 0)
+    expect(byPort([at('Port23'), at(), at('Port17')]).map(node => node.device.port)).toEqual(['Port17', 'Port23', undefined])
   })
 })
 

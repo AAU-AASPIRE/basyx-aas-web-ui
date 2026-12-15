@@ -20,6 +20,8 @@ export interface Position { port?: string, side?: string, flyway?: number, pose:
 /** A module with a service: its AAS, its Pi's address and the service's base URL. */
 export interface ModuleService { id: string, name: string, host: string, url: string }
 
+const LOOPBACK = /^(?:localhost|127\.|0\.0\.0\.0$)/
+
 /** The modules whose AAS names an OPC UA endpoint on a host (their AssetInterfacesDescription, read
  * apart: ``endpoints`` by shell id): the module service runs on that host. Components (no endpoint of
  * their own) are left out. */
@@ -27,7 +29,8 @@ export function moduleServices (models: Model[], endpoints: Record<string, strin
   const found = new Map<string, ModuleService>()
   for (const model of models) {
     const host = hostOf(endpoints[model.shell.id]) ?? endpointHost(model)
-    if (host && !found.has(host)) {
+    // A loopback host is a planned endpoint, not a Pi on the network.
+    if (host && !LOOPBACK.test(host) && !found.has(host)) {
       found.set(host, { id: model.shell.id, name: label(model.shell).replace(/(Module)?AAS$/, ''), host, url: `http://${host}:${SERVICE_PORT}` })
     }
   }
