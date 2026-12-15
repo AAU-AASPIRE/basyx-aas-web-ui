@@ -212,139 +212,144 @@
     >
       <title>{{ robot.label }} ({{ robot.position }}){{ robot.state ? ` · ${robot.state}` : '' }}</title>
 
-      <!-- a KR3 R540 seen from above at its size (mm), its arm stretched along x: the base plate with its cable,
-           the turret (axis 1), the shoulder, the arm, the wrist and the flange -->
-      <g :transform="`translate(${robot.x}, ${robot.y}) rotate(${robot.angle})`">
-        <path class="robot-cable" d="M -100 14 C -126 14, -134 26, -136 46" />
+      <!-- a KR3 R540 seen from above at its size (mm): the base plate with its cable, turned as its base frame
+           (square to the table's slots), then the turret (axis 1), the shoulder, the arm, the wrist and the
+           flange, stretched along x and turned the way its arm points -->
+      <g :transform="`translate(${robot.x}, ${robot.y})`">
+        <g :transform="`rotate(${robot.plate})`">
+          <path class="robot-cable" d="M -100 14 C -126 14, -134 26, -136 46" />
 
-        <rect
-          class="robot-foot"
-          height="57"
-          rx="5"
-          width="35"
-          x="-104"
-          y="-33"
-        />
+          <rect
+            class="robot-foot"
+            height="57"
+            rx="5"
+            width="35"
+            x="-104"
+            y="-33"
+          />
 
-        <rect
-          class="robot-foot"
-          height="170"
-          rx="8"
-          width="178"
-          x="-90"
-          y="-85"
-        />
+          <rect
+            class="robot-foot"
+            height="170"
+            rx="8"
+            width="178"
+            x="-90"
+            y="-85"
+          />
 
-        <circle
-          v-for="([hx, hy], i) in [[-76, -72], [76, -72], [-76, 72], [76, 72]]"
-          :key="i"
-          class="robot-hole"
-          :cx="hx"
-          :cy="hy"
-          r="3.5"
-        />
+          <circle
+            v-for="([hx, hy], i) in [[-76, -72], [76, -72], [-76, 72], [76, 72]]"
+            :key="i"
+            class="robot-hole"
+            :cx="hx"
+            :cy="hy"
+            r="3.5"
+          />
+        </g>
 
-        <circle class="robot-link" r="70" />
-        <circle class="robot-line" r="61" />
+        <g :transform="`rotate(${robot.angle})`">
+          <circle class="robot-link" r="70" />
+          <circle class="robot-line" r="61" />
 
-        <rect
-          class="robot-link"
-          height="66"
-          width="146"
-          x="134"
-          y="-33"
-        />
+          <rect
+            class="robot-link"
+            height="66"
+            width="146"
+            x="134"
+            y="-33"
+          />
 
-        <rect
-          class="robot-link"
-          height="95"
-          rx="44"
-          width="110"
-          x="274"
-          y="-47"
-        />
+          <rect
+            class="robot-link"
+            height="95"
+            rx="44"
+            width="110"
+            x="274"
+            y="-47"
+          />
 
-        <rect
-          v-for="side in [-1, 1]"
-          :key="side"
-          class="robot-link"
-          height="9"
-          rx="2"
-          width="12"
-          x="274"
-          :y="side * 33 - 4.5"
-        />
+          <rect
+            v-for="side in [-1, 1]"
+            :key="side"
+            class="robot-link"
+            height="9"
+            rx="2"
+            width="12"
+            x="274"
+            :y="side * 33 - 4.5"
+          />
 
-        <rect
-          class="robot-line"
-          height="57"
-          rx="10"
-          width="56"
-          x="294"
-          y="-29"
-        />
+          <rect
+            class="robot-line"
+            height="57"
+            rx="10"
+            width="56"
+            x="294"
+            y="-29"
+          />
 
-        <rect
-          class="robot-line"
-          height="46"
-          rx="8"
-          width="18"
-          x="362"
-          y="-23"
-        />
+          <rect
+            class="robot-line"
+            height="46"
+            rx="8"
+            width="18"
+            x="362"
+            y="-23"
+          />
 
-        <rect
-          class="robot-flange"
-          height="54"
-          rx="3"
-          width="16"
-          x="383"
-          y="-27"
-        />
+          <rect
+            class="robot-flange"
+            height="54"
+            rx="3"
+            width="16"
+            x="383"
+            y="-27"
+          />
 
-        <rect
-          class="robot-flange"
-          height="40"
-          rx="3"
-          width="14"
-          x="399"
-          y="-20"
-        />
+          <rect
+            class="robot-flange"
+            height="40"
+            rx="3"
+            width="14"
+            x="399"
+            y="-20"
+          />
 
-        <rect
-          class="robot-flange"
-          height="26"
-          rx="3"
-          width="14"
-          x="413"
-          y="-13"
-        />
+          <rect
+            class="robot-flange"
+            height="26"
+            rx="3"
+            width="14"
+            x="413"
+            y="-13"
+          />
 
-        <rect
-          class="robot-link"
-          height="122"
-          rx="50"
-          width="226"
-          x="-60"
-          y="-61"
-        />
+          <rect
+            class="robot-link"
+            height="122"
+            rx="50"
+            width="226"
+            x="-60"
+            y="-61"
+          />
 
-        <rect
-          class="robot-line"
-          height="76"
-          rx="18"
-          width="110"
-          x="31"
-          y="-38"
-        />
+          <rect
+            class="robot-line"
+            height="76"
+            rx="18"
+            width="110"
+            x="31"
+            y="-38"
+          />
 
-        <line
-          class="robot-line"
-          x1="98"
-          x2="98"
-          y1="-61"
-          y2="61"
-        />
+          <line
+            class="robot-line"
+            x1="98"
+            x2="98"
+            y1="-61"
+            y2="61"
+          />
+        </g>
       </g>
 
       <text class="robot-name" :x="robot.x" :y="robot.ly">{{ robot.label }}</text>
@@ -452,13 +457,14 @@
 
   const plates = computed(() => (['southwest', 'southeast', 'northwest', 'northeast'] as Corner[]).map(where => ({ corner: where, ...corner(where) })))
 
-  /** Each robot at its base frame's origin, its arm drawn the way ``arm`` says; its name outside the table. */
+  /** Each robot at its base frame's origin, its plate turned as that frame, its arm the way ``arm`` says (both in
+   * the table's frame, on the screen with y down, hence the minus); its name outside the table. */
   const placedRobots = computed(() => (props.robots ?? []).map(robot => {
     const below = robot.base.y < props.geometry.height / 2
     const y = sy(robot.base.y)
     const label = robot.module ? `${robot.module} · ${robot.name}` : `${robot.name} · ${robot.role}`
     const position = `${Math.round(robot.base.x)}, ${Math.round(robot.base.y)}`
-    return { ...robot, label, position, x: robot.base.x, y, angle: -robot.arm, ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08 - (robot.module ? 26 : 0) }
+    return { ...robot, label, position, x: robot.base.x, y, plate: -robot.base.yaw, angle: -robot.arm, ly: below ? y + band.value / 2 + p.value * 0.15 : y - band.value / 2 - p.value * 0.08 - (robot.module ? 26 : 0) }
   }))
 
   // How wide a module's arm is, by its kind (a share of a flyway); its head is half as wide again.

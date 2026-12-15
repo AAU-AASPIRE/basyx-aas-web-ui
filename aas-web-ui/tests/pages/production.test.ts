@@ -237,8 +237,8 @@ describe('Production: the modules\' drawings', () => {
 describe('Production: the robots', () => {
   it('places each robot\'s base frame in the table\'s frame, with the table\'s axes', () => {
     const [kuka1, kuka4] = LAB_ROBOTS.map(robot => robotFrame(robot))
-    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 0, source: 'root' })
+    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 90, source: 'root' })
     expect(frameLabel(kuka1!)).toBe('KUKA1_base')
-    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 0 })
+    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 90 })
   })
 })
