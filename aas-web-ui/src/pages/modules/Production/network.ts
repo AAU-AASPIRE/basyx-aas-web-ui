@@ -13,9 +13,11 @@ export const LAB_NETWORK: Device[] = [
   { id: 'router', name: 'Router', kind: 'router', ip: '172.20.0.1', model: 'MikroTik RB960PGS', web: 'http://172.20.0.1/' },
   { id: 'switch', name: 'Switch', kind: 'switch', ip: '172.20.100.1', parent: 'router', model: 'MikroTik CSS326-24G-2S+ (matrix-switch)', web: 'http://172.20.100.1/' },
   { id: 'server', name: 'Research server', kind: 'server', ip: '172.20.100.172', parent: 'switch', model: 'matrix-research-svr: AAS server, DMP, brokers, agents', web: 'http://172.20.100.172:3000/', probe: 'http://172.20.100.172:8081/shells?limit=1' },
-  { id: 'table', name: 'Planar table (PMC)', kind: 'table', parent: 'switch', model: 'Planar Motor PMC, through the planar controller' },
-  { id: 'kuka-infeed', name: 'KUKA infeed', kind: 'robot', parent: 'switch', model: 'KUKA robot (loading)' },
-  { id: 'kuka-outfeed', name: 'KUKA outfeed', kind: 'robot', parent: 'switch', model: 'KUKA robot (unloading)' },
+  { id: 'table', name: 'Planar table (PMC)', kind: 'table', ip: '172.20.100.230', parent: 'switch', model: 'Planar Motor PMC, through the planar controller' },
+  // The KUKA controllers (KR C4), each with the C3 Bridge (KRL variables, programs, files) on TCP 7001, KUKA5's on 7000.
+  { id: 'kuka-infeed', name: 'KUKA1 infeed', kind: 'robot', ip: '172.20.100.15', parent: 'switch', model: 'KUKA KR3 R540 (loading), bottom left corner; C3 Bridge :7001' },
+  { id: 'kuka-outfeed', name: 'KUKA4 outfeed', kind: 'robot', ip: '172.20.100.14', parent: 'switch', model: 'KUKA KR3 R540 (unloading), bottom right corner; C3 Bridge :7001' },
+  { id: 'kuka5', name: 'KUKA5', kind: 'robot', ip: '172.20.100.16', parent: 'switch', model: 'KUKA KR4 R600 (scrapping, later); C3 Bridge :7000' },
 ]
 
 export const ICONS: Record<DeviceKind, string> = { router: 'mdi-router-network', switch: 'mdi-switch', server: 'mdi-server', table: 'mdi-view-grid-outline', robot: 'mdi-robot-industrial', module: 'mdi-raspberry-pi' }

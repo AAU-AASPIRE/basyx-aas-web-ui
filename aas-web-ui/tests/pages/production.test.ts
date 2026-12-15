@@ -203,8 +203,10 @@ describe('Production: the lab\'s network', () => {
   })
 
   it('draws a device without an address and asks the others', () => {
+    expect(deviceNode({ id: 'new', name: 'A new robot', kind: 'robot', parent: 'switch' }, undefined, 0).status).toBe('no address')
     const robot = LAB_NETWORK.find(item => item.id === 'kuka-infeed')!
-    expect(deviceNode(robot, undefined, 0).status).toBe('no address')
+    expect(robot.ip).toBe('172.20.100.15') // KUKA1, the infeed
+    expect(deviceNode(robot, undefined, 0).status).toBe('unknown')
     const router = LAB_NETWORK.find(item => item.id === 'router')!
     expect(deviceNode(router, { at: 0, reached: true, ms: 4, note: 'answers' }, 1000).facts).toEqual(['172.20.0.1', 'answers, 4 ms', 'asked 1 s ago'])
     expect(deviceNode(router, { at: 0, reached: false, note: 'no answer' }, 0).status).toBe('unreachable')
