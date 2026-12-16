@@ -115,6 +115,13 @@ export default defineConfig(({ mode }) => {
           target: process.env.TRACE_SERVER_URL || 'http://localhost:3003',
           changeOrigin: true,
         },
+        // Mirrors the nginx location of the order manager (aaspire-tools modorder), e.g.
+        // ORDER_MANAGER_URL=http://localhost:8096.
+        '/api/order-manager': {
+          target: process.env.ORDER_MANAGER_URL || 'http://localhost:8096',
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/api\/order-manager/, ''),
+        },
         '/api/catena-x/edc': {
           target: process.env.CX_EDC_BFF_UPSTREAM_URL || 'http://localhost:3001',
           changeOrigin: true,

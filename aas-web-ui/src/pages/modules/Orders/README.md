@@ -1,0 +1,19 @@
+# Orders
+
+Place a production order for a product type and follow it while it runs, through the order manager (aaspire-tools
+`modorder`, plan D56). The manager keeps each order in its Order AAS (aas-model's `Order`: OrderInformation, OrderStatus
+and, once scheduled, its ControlRecipe with a task per unit), plans the order's Process AAS from the product's Bill of
+Process (pddl-planner, PR2) and runs it on the backend (bt-controller).
+
+- **New order**: a product type AAS (those on the manager's AAS server), the quantity, which units are sampled (every
+  unit, every n-th, or a share), and optionally a due date, a priority and how many units run at once. An order names no
+  nests: the stations own theirs (D57).
+- **Orders**: each order's state (Created → Planning → Checked → Scheduled → Released → Running → Finished; Refused,
+  Aborted, Held), its progress, and the commands its state allows: release a checked order, hold, unhold, abort.
+- **An order**: why it was refused, what the checks warned of, its history, the Process AAS planned for it, and its
+  units (index, sampled, status).
+
+The page calls the manager's HTTP API at `/api/order-manager/`: nginx proxies it to `ORDER_MANAGER_URL` (the manager's
+origin, e.g. `http://modorder:8096`; unset, the location answers 404), and in development vite proxies it to
+`ORDER_MANAGER_URL` or `http://localhost:8096`. Run the manager with
+`python -m modorder serve --basyx <AAS server> --controller <bt-controller>` (aaspire-tools).
