@@ -24,7 +24,7 @@
         </v-tooltip>
       </v-btn-group>
 
-      <v-tooltip location="bottom" open-delay="600" text="PackML's unit mode, for the line and every module: changed only while the line is Stopped. Outside Production the modules are the operators' (BCO, refilling, reconfiguring, a product change) and the line does not start.">
+      <v-tooltip location="bottom" open-delay="600" text="PackML's unit mode, for the line and every module: changed only while the line is Stopped or Aborted. Outside Production the modules are the operators' (BCO, refilling, reconfiguring, a product change) and the line does not start.">
         <template #activator="{ props: tip }">
           <v-btn-toggle
             v-bind="tip"
@@ -130,7 +130,7 @@
     { name: 'hold', title: 'Hold', icon: 'mdi-pause', color: undefined, help: 'Units finish the step running and wait.' },
     { name: 'unhold', title: 'Unhold', icon: 'mdi-play-pause', color: undefined, help: 'Units go on.' },
     { name: 'stop', title: 'Stop', icon: 'mdi-stop', color: undefined, help: 'No new units; the ones on the line finish; then every module and the table are stopped.' },
-    { name: 'abort', title: 'Abort', icon: 'mdi-alert-octagon-outline', color: 'error', help: 'Every module aborted at once, its skill with it.' },
+    { name: 'abort', title: 'Abort', icon: 'mdi-alert-octagon-outline', color: 'error', help: 'Every module and the table aborted at once, whatever runs (a stop, a reset, a mode change under way).' },
     { name: 'reset', title: 'Reset', icon: 'mdi-restore', color: undefined, help: 'Every module and the table back to Execute; the line Idle (Production only).' },
   ]
   const modes: { name: UnitMode, icon: string, help: string }[] = [
@@ -161,7 +161,8 @@
   })
 
   function taken (name: string): boolean {
-    return connected.value && !sending.value && view.value?.commands?.[name] === true
+    // Abort is never kept waiting for a command under way (the gateway takes it at once, in every state).
+    return connected.value && (name === 'abort' || !sending.value) && view.value?.commands?.[name] === true
   }
 
   function ask (what: Pending) {

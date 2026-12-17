@@ -34,14 +34,17 @@ export function useGateway () {
   }
 
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
-    sending.value = String(body.command ?? body.orchestrator ?? '')
+    const name = String(body.command ?? body.orchestrator ?? '')
+    sending.value = name
     try {
       const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
       const entry = await answer.json() as CommandEntry
       await read()
       return entry
     } finally {
-      sending.value = ''
+      if (sending.value === name) {
+        sending.value = '' // an abort sent meanwhile keeps its mark
+      }
     }
   }
 

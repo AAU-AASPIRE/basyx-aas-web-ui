@@ -262,5 +262,7 @@ describe('Production: the line\'s machines under its state machine', () => {
     expect(followed({ ...view, machines })).toBe(false)
     expect(followed({ ...view, machines: machines.slice(0, 2) })).toBe(true)
     expect(followed({ ...view, state: 'Idle', mode: 'Production', machines: [{ agent: 'filler', kind: 'resource', state: 'Execute', mode: 'Production' }] })).toBe(true)
+    // A machine taken out of the line is its operator's: the line does not wait for it.
+    expect(followed({ ...view, machines: [...machines.slice(0, 2), { agent: 'capper', kind: 'resource', state: 'Execute', mode: 'Production', taken_out: true }] })).toBe(true)
   })
 })

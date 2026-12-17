@@ -13,6 +13,8 @@ export interface Machine {
   mode?: string | null
   /** It takes work: not taken out, in Execute, the line in Production. */
   available?: boolean
+  /** Taken out of the line by a person's order: the operator's, not followed by the line. */
+  taken_out?: boolean
 }
 
 export interface CommandEntry {
@@ -59,7 +61,12 @@ export function machinesSummary (machines: Machine[], mode?: string): string {
 
 /** Whether every machine has followed the line: in its state's resting counterpart and its mode. */
 export function followed (view: LineView): boolean {
-  const resting: Record<string, string[]> = { Stopped: ['Stopped'], Aborted: ['Aborted', 'Stopped'], Execute: ['Execute'], Idle: ['Execute'], Held: ['Execute'] }
+  const resting: Record<string, string[]> = { Stopped: ['Stopped'], Aborted: ['Aborted', 'Stopped'], Execute: ['Execute'], Idle: ['Execute'], Held: ['Execute'] } // (Stopping, Resetting: under way)
   const wanted = resting[view.state]
-  return (view.machines ?? []).every(machine => (!wanted || !machine.state || wanted.includes(machine.state)) && (!machine.mode || !view.mode || machine.mode === view.mode))
+  return (view.machines ?? []).every(machine => {
+    if (machine.taken_out) {
+      return true // its operator's: the line does not wait for it
+    }
+    return (!wanted || !machine.state || wanted.includes(machine.state)) && (!machine.mode || !view.mode || machine.mode === view.mode)
+  })
 }
