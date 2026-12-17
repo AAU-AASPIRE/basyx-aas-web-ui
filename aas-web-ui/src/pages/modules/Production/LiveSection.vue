@@ -225,7 +225,7 @@
 
   /** The modules on the table: those plugged into a port, those placed where their robot stands, and
    * those the AAS places that are on the line; each with its state from its module service. A robot
-   * module (modpy's: Loading, Unloading) is drawn as its robot, at its place, and listed with the modules. */
+   * module (modpy's: Loading, Unloading) is drawn and listed once, as its robot (17 Dec 2026: no longer also with the modules). */
 
   const board = computed(() => {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
@@ -271,7 +271,8 @@
     const drawn = frames.value.filter(frame => frame.meaning === 'TableBase'
       ? frame.source === 'root'
       : shown.has(frame.aas) && ((frame.meaning === 'ModuleBase' && !isRobot.has(frame.aas)) || POINT_MEANINGS.includes(frame.meaning)))
-    return { modules: modules.filter(item => !isRobot.has(item.id)), listed: modules, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
+    const others = modules.filter(item => !isRobot.has(item.id))
+    return { modules: others, listed: others, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
   })
 
   const points = computed(() => board.value.frames.filter(frame => POINT_MEANINGS.includes(frame.meaning)))
