@@ -165,14 +165,14 @@
 <script setup lang="ts">
   import type { BoardModule, BoardRobot } from './components/TableBoard.vue'
   import type { Placement } from './frames'
-  import type { Robot } from './robots'
-  import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
+  import type { AasRobot, Robot } from './robots'
+  import { asset, children, entry, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import TableBoard from './components/TableBoard.vue'
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
-  import { CORNER_NAMES, LAB_ROBOTS, robotFrame, robotModule } from './robots'
+  import { CORNER_NAMES, describedRobots, LAB_ROBOTS, robotFrame, robotModule } from './robots'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
@@ -249,10 +249,22 @@
       const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
       return [{ id, name, kind: moduleKind(name), pose, points: at, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
     })
-    const robots: (BoardRobot & Robot)[] = LAB_ROBOTS.map(robot => {
-      const item = robotModule(robot, modules)
-      return item ? { ...robot, id: item.id, base: item.pose, module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
+    // The robots the AASs describe (a Robot component of a module on the line, at its RobotBase frame); without any,
+    // the lab's own list, each standing for its module by name.
+    const described: AasRobot[] = modules.flatMap(item => {
+      const model = models.value.find(candidate => candidate.shell.id === item.id)
+      const parts = new Set(children(model && entry(model)).map(node => node.globalAssetId))
+      return models.value.filter(candidate => String(candidate.shell.assetInformation?.assetType ?? '').endsWith('/Resource/Component/Robot') && parts.has(asset(candidate))).flatMap(robot => {
+        const frame = frames.value.find(found => found.aas === robot.shell.id && found.meaning === 'RobotBase')
+        return frame ? [{ name: short(label(robot.shell)), base: { x: frame.x, y: frame.y, yaw: frame.heading }, module: item }] : []
+      })
     })
+    const robots: (BoardRobot & Robot)[] = described.length > 0
+      ? describedRobots(described, shape.value.geometry.width, shape.value.geometry.height)
+      : LAB_ROBOTS.map(robot => {
+        const item = robotModule(robot, modules)
+        return item ? { ...robot, id: item.id, base: item.pose, module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
+      })
     const isRobot = new Set(robots.filter(robot => robot.module).map(robot => robot.id))
     const shown = new Set(modules.map(item => item.id))
     // A robot module's base is its robot's: drawn once, as the robot's (KUKA1_base); its point as any module's.

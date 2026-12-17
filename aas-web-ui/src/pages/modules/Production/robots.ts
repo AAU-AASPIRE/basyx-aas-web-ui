@@ -19,6 +19,24 @@ export const LAB_ROBOTS: Robot[] = [
   { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, arm: 135, module: 'Unloading' },
 ]
 
+/** A robot as the AASs describe it (since 17 Dec 2026): a Robot component (``…/Resource/Component/Robot``) of a
+ * module, its HierarchicalStructures' part, at its RobotBase frame in the table's. */
+export interface AasRobot { name: string, base: Pose, module: { id: string, name: string, points?: [number, number][], state?: string, color?: string } }
+
+/** The robots to draw from those the AASs describe: each with what the lab knows of it by name (``known``: its model,
+ * controller and role), its corner from where it stands on the table (``width`` by ``height`` mm) and its arm towards
+ * its module's point. It stands for its module (``id``, ``module``), as a robot module is drawn as its robot. */
+export function describedRobots (described: AasRobot[], width: number, height: number, known: Robot[] = LAB_ROBOTS): (Robot & { state?: string, color?: string })[] {
+  return described.map(robot => {
+    const lab = known.find(item => item.name === robot.name)
+    const corner = `${robot.base.y < height / 2 ? 'south' : 'north'}${robot.base.x < width / 2 ? 'west' : 'east'}` as Corner
+    const point = robot.module.points?.[0]
+    const arm = point ? Math.round(Math.atan2(point[1] - robot.base.y, point[0] - robot.base.x) * 180 / Math.PI) : (lab?.arm ?? 0)
+    return { id: robot.module.id, name: robot.name, role: lab?.role ?? robot.module.name, corner, model: lab?.model ?? 'Robot', ip: lab?.ip ?? '',
+      base: robot.base, arm, module: robot.module.name, state: robot.module.state, color: robot.module.color }
+  })
+}
+
 /** The module a robot stands for, by its name: ``Loading`` is the module named so, or ``LoadingStation`` (aas-model's
  * stations' names). */
 export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'module'>, modules: T[]): T | undefined {
