@@ -1,7 +1,8 @@
+import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { followed, machinesSummary } from '../../src/pages/modules/Production/gateway'
+import { followed, machinesSummary, stockCall, stockLabel, stockRows } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -264,5 +265,32 @@ describe('Production: the line\'s machines under its state machine', () => {
     expect(followed({ ...view, state: 'Idle', mode: 'Production', machines: [{ agent: 'filler', kind: 'resource', state: 'Execute', mode: 'Production' }] })).toBe(true)
     // A machine taken out of the line is its operator's: the line does not wait for it.
     expect(followed({ ...view, machines: [...machines.slice(0, 2), { agent: 'capper', kind: 'resource', state: 'Execute', mode: 'Production', taken_out: true }] })).toBe(true)
+  })
+})
+
+describe('Production: the modules\' stock', () => {
+  const stock = (name: string, given: Partial<Stock>): Stock => ({
+    name, capacity: 7, level: 7, low: 2, collect: false, nest: null, left: 7, empty: false, calling: false, call: 'Replenish' as const, ...given,
+  })
+  const machines: Machine[] = [
+    { agent: 'stoppering', kind: 'resource', stock: { Stoppers: stock('Stoppers', { level: 2, left: 2, calling: true }) } },
+    { agent: 'capping', kind: 'resource', stock: { Caps: stock('Caps', { capacity: 0, level: 0, left: 0 }) } },
+    { agent: 'unloading', kind: 'resource', stock: { Finished: stock('Finished', {
+      capacity: 12, level: 12, left: 0, empty: true, calling: true, collect: true, call: 'TakeAway', nest: 'vial-18', nest_name: '12 vials, 18 mm', slot: 13 }) } },
+    { agent: 'filling', kind: 'resource' },
+  ]
+
+  it('lists every machine\'s stocks, the full or empty ones first, then the ones calling', () => {
+    expect(stockRows(machines).map(row => `${row.agent}/${row.stock.name}`)).toEqual(['unloading/Finished', 'stoppering/Stoppers', 'capping/Caps'])
+    expect(stockRows([])).toEqual([])
+  })
+
+  it('says what is left or free, and what the call asks for', () => {
+    const [unloading, stoppering, capping] = stockRows(machines)
+    expect(stockLabel(stoppering!.stock)).toBe('2 of 7 left')
+    expect(stockLabel(unloading!.stock)).toBe('0 of 12 slots free')
+    expect(stockLabel(capping!.stock)).toBe('off: never runs out')
+    expect(stockCall(stoppering!)).toBe('Low: refill stoppering\'s Stoppers')
+    expect(stockCall(unloading!)).toBe('Full: take the full 12 vials, 18 mm away from unloading')
   })
 })

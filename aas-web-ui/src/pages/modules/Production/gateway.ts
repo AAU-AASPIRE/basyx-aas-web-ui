@@ -15,6 +15,60 @@ export interface Machine {
   available?: boolean
   /** Taken out of the line by a person's order: the operator's, not followed by the line. */
   taken_out?: boolean
+  /** What its skills use up or fill, by name (aaspire-mas ``protocols/stock.py``). */
+  stock?: Record<string, Stock>
+}
+
+/** A module's stock: a supply that runs out (stoppers, the infeed nest) or a collection that fills up (the
+ * outfeed nest). Capacity 0: off, never runs out. */
+export interface Stock {
+  name: string
+  capacity: number
+  level: number
+  low: number
+  collect: boolean
+  nest?: string | null
+  /** Units left in a supply, slots free in a collection. */
+  left: number
+  empty: boolean
+  /** The call to refill or empty it is out. */
+  calling: boolean
+  call: 'Replenish' | 'TakeAway'
+  slot?: number
+  nest_name?: string
+}
+
+/** The nests the robots pick from and place in, by the name a stock gives (``NESTS``). */
+export const NESTS: Record<string, string> = {
+  'vial-18': '12 vials, 18 mm',
+  'vial-10': '21 vials, 10 mm',
+  'syringe': '21 prefilled syringes',
+  'cartridge': '21 cartridges',
+}
+
+/** One stock of one machine, as the stock card lists it. */
+export interface StockRow { agent: string, stock: Stock }
+
+/** Every machine's stocks: the ones calling first (empty before low), then by machine and name. */
+export function stockRows (machines: Machine[]): StockRow[] {
+  const rank = (stock: Stock) => stock.empty ? 0 : (stock.calling ? 1 : 2)
+  return machines.flatMap(machine => Object.values(machine.stock ?? {}).map(stock => ({ agent: machine.agent, stock })))
+    .toSorted((a, b) => rank(a.stock) - rank(b.stock) || a.agent.localeCompare(b.agent) || a.stock.name.localeCompare(b.stock.name))
+}
+
+/** How much is left or free: "3 of 7 left", "4 of 21 slots free", "off". */
+export function stockLabel (stock: Stock): string {
+  if (stock.capacity === 0) {
+    return 'off: never runs out'
+  }
+  return stock.collect ? `${stock.left} of ${stock.capacity} ${stock.nest ? 'slots ' : ''}free` : `${stock.left} of ${stock.capacity} left`
+}
+
+/** Its call, for an operator or a robot: what to do and where. */
+export function stockCall (row: StockRow): string {
+  const { agent, stock } = row
+  const what = stock.collect ? `take the full ${stock.nest_name ?? stock.name} away from ${agent}` : `refill ${agent}'s ${stock.name}`
+  return `${stock.empty ? (stock.collect ? 'Full' : 'Empty') : 'Low'}: ${what}`
 }
 
 export interface CommandEntry {

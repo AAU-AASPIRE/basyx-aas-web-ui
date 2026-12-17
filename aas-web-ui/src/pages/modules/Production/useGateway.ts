@@ -34,7 +34,7 @@ export function useGateway () {
   }
 
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
-    const name = String(body.command ?? body.orchestrator ?? '')
+    const name = String(body.command ?? body.orchestrator ?? (body.agent ? `${body.action} ${body.agent}` : ''))
     sending.value = name
     try {
       const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
@@ -57,6 +57,12 @@ export function useGateway () {
     return send('/line/orchestrator', { orchestrator: name, why })
   }
 
+  /** A module's stock refilled or emptied (``refill``, the count put in or left) or changed (``stock``: capacity, low,
+   * nest, level); its agent's order through the gateway, in any state of the line. */
+  function stock (agent: string, action: 'refill' | 'stock', why: string, args: Record<string, unknown> = {}) {
+    return send('/line/stock', { agent, action, why, arguments: args })
+  }
+
   onMounted(() => {
     users++
     if (users === 1) {
@@ -72,5 +78,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock }
 }

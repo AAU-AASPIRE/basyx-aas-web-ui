@@ -92,6 +92,8 @@
           <v-card-text v-if="board.listed.length === 0">No module is placed on this table yet.</v-card-text>
         </v-card>
 
+        <StockCard class="mt-4" />
+
         <v-card
           border
           class="mt-4"
@@ -168,6 +170,7 @@
   import type { Robot } from './robots'
   import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
+  import StockCard from './components/StockCard.vue'
   import TableBoard from './components/TableBoard.vue'
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
