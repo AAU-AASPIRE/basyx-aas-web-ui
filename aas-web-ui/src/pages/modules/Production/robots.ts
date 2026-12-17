@@ -19,6 +19,12 @@ export const LAB_ROBOTS: Robot[] = [
   { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, arm: 135, module: 'Unloading' },
 ]
 
+/** The module a robot stands for, by its name: ``Loading`` is the module named so, or ``LoadingStation`` (aas-model's
+ * stations' names). */
+export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'module'>, modules: T[]): T | undefined {
+  return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Station`) : undefined
+}
+
 export const CORNER_NAMES: Record<Corner, string> = { southwest: 'bottom left', southeast: 'bottom right', northwest: 'top left', northeast: 'top right' }
 
 /** A robot's base frame in the table's frame, drawn with the modules' frames (``KUKA1_base``). */

@@ -172,7 +172,7 @@
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
-  import { CORNER_NAMES, LAB_ROBOTS, robotFrame } from './robots'
+  import { CORNER_NAMES, LAB_ROBOTS, robotFrame, robotModule } from './robots'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
@@ -249,9 +249,8 @@
       const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
       return [{ id, name, kind: moduleKind(name), pose, points: at, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
     })
-    const byModule = new Map(modules.map(item => [item.name, item]))
     const robots: (BoardRobot & Robot)[] = LAB_ROBOTS.map(robot => {
-      const item = robot.module ? byModule.get(robot.module) : undefined
+      const item = robotModule(robot, modules)
       return item ? { ...robot, id: item.id, base: item.pose, module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
     })
     const isRobot = new Set(robots.filter(robot => robot.module).map(robot => robot.id))
