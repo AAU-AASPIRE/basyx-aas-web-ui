@@ -20,16 +20,20 @@ export const submodel = (model: Model, name: string): Element | undefined => mod
 export const entry = (model: Model): Element | undefined => children(submodel(model, 'HierarchicalStructures')).find(item => item.modelType === 'Entity')
 /** What an AAS is, from its shell alone (its asset type), so a section can load only the kinds it shows. */
 export type ShellKind = 'Module' | 'Component' | 'System' | 'Product' | 'Process' | 'Order' | 'Other'
+/** An asset type may name a kind below Module, System, Product or Process (aas-model's type hierarchy, e.g.
+ * ``/Resource/Module/CappingStation``, ``/Resource/System/FillingLine``, ``/Product/VialProduct``): it is still that kind. A resource's
+ * Type AAS (assetKind Type, e.g. CappingStationType) is no module on a line, so it is Other. */
 export function shellKind (shell?: Element): ShellKind {
   const type = String(shell?.assetInformation?.assetType ?? '')
-  if (type.includes('/Resource/Component')) {
-    return 'Component'
+  const below = (name: string) => type.endsWith(`/Resource/${name}`) || type.includes(`/Resource/${name}/`)
+  const resource = (['Component', 'System', 'Module'] as const).find(name => below(name))
+  if (resource) {
+    return shell?.assetInformation?.assetKind === 'Type' ? 'Other' : resource
   }
-  const found = (['System', 'Module'] as const).find(name => type.endsWith(`/Resource/${name}`))
-    ?? (['Product', 'Process', 'ProductionOrder'] as const).find(name => type === name || type.endsWith(`/${name}`))
+  const found = (['Product', 'Process', 'ProductionOrder'] as const).find(name => type === name || type.endsWith(`/${name}`) || type.includes(`/${name}/`))
   return found === 'ProductionOrder' ? 'Order' : found ?? 'Other'
 }
-export const kind = (model: Model): string => String(model.shell.assetInformation?.assetType ?? '').split('/Resource/').at(-1) ?? ''
+export const kind = (model: Model): string => shellKind(model.shell)
 export const asset = (model: Model): string => model.shell.assetInformation?.globalAssetId ?? ''
 export const isProduct = (model: Model): boolean => Boolean(submodel(model, 'ProcessParameters'))
 export const meanings = (node: Element): string[] => (node.supplementalSemanticIds ?? []).flatMap((ref: Element) => ref.keys?.map((key: Element) => key.value) ?? [])
