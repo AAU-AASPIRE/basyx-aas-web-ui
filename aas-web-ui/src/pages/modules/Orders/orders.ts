@@ -3,6 +3,8 @@
 export interface Sampling { kind: 'All' | 'Every' | 'Rate', every: number, offset: number, rate: number, method: 'Systematic' | 'Random', seed: number }
 export interface HistoryEntry { state: string, at: string, note?: string }
 export interface Unit { index: number, line: number, sampled: boolean, status?: string, task?: string, unit?: string }
+/** When the order is done and fulfilled (plan 4.16 gap 6). */
+export interface Goal { target: 'AllUnitsEnded' | 'GoodUnits', max_reject_rate?: number | null, objective?: 'Makespan' | 'Tardiness' | null }
 export interface Order {
   number: number
   id: string
@@ -16,17 +18,20 @@ export interface Order {
   priority: number
   instances: number
   sampling: Sampling
+  goal: Goal
   sampled: number
   state: string
   reasons: string[]
   warnings: string[]
-  progress: { admitted?: number, running?: number, finished?: number, failed?: number }
+  progress: { admitted?: number, running?: number, finished?: number, failed?: number, delivered?: number, rejected?: number }
   history: HistoryEntry[]
   tasks: Unit[]
+  outcome?: 'Fulfilled' | 'NotFulfilled' | null
+  late?: boolean | null
 }
 export interface Product { id: string, idShort: string, name: string }
 export interface Health { status: string, backend: string, aas_server?: string, orders: number }
-export interface OrderRequest { product: string, quantity: number, due?: string, priority?: number, instances?: number, sampling?: Partial<Sampling> }
+export interface OrderRequest { product: string, quantity: number, due?: string, priority?: number, instances?: number, sampling?: Partial<Sampling>, goal?: Partial<Goal> }
 
 const base = `${import.meta.env.BASE_URL}api/order-manager`
 
@@ -64,6 +69,27 @@ export const stateIcon: Record<string, string> = {
   Created: 'mdi-clipboard-outline', Planning: 'mdi-sitemap-outline', Checked: 'mdi-clipboard-check-outline',
   Scheduled: 'mdi-calendar-clock', Released: 'mdi-send', Running: 'mdi-play-circle', Held: 'mdi-pause-circle',
   Finished: 'mdi-check-circle', Refused: 'mdi-close-circle', Aborted: 'mdi-stop-circle',
+}
+
+/** A unit's status in the control recipe: released, running, and how it ended (from the state store, plan 4.16 gap 8). */
+export const unitColor: Record<string, string> = {
+  Scheduled: 'secondary', Released: 'info', Running: 'primary', Delivered: 'success', Finished: 'success',
+  Rejected: 'warning', Failed: 'error', Aborted: 'error',
+}
+
+/** The order's goal, in words. */
+export function goalText (g: Goal | undefined): string {
+  if (!g) {
+    return 'every unit ended'
+  }
+  const parts = [g.target === 'GoodUnits' ? 'as many delivered as ordered' : 'every unit ended']
+  if (g.max_reject_rate !== null && g.max_reject_rate !== undefined) {
+    parts.push(`at most ${Math.round(g.max_reject_rate * 100)} % rejected`)
+  }
+  if (g.objective) {
+    parts.push(`scheduled for ${g.objective === 'Tardiness' ? 'the due date' : 'the shortest run'}`)
+  }
+  return parts.join(', ')
 }
 
 /** What the order's sampling picks, in words. */

@@ -156,6 +156,46 @@
                   />
                 </v-expansion-panel-text>
               </v-expansion-panel>
+
+              <v-expansion-panel title="Goal">
+                <v-expansion-panel-text>
+                  <v-select
+                    v-model="form.target"
+                    density="compact"
+                    hint="bt-controller runs 'every unit ended' only"
+                    :items="[{ title: 'Every unit ended (rejects count)', value: 'AllUnitsEnded' }, { title: 'As many delivered as ordered', value: 'GoodUnits' }]"
+                    label="Done when"
+                    persistent-hint
+                    variant="outlined"
+                  />
+
+                  <v-text-field
+                    v-model="form.maxReject"
+                    class="mt-3"
+                    density="compact"
+                    hint="Above it the order is not fulfilled; empty: any"
+                    label="Rejects at most"
+                    max="100"
+                    min="0"
+                    persistent-hint
+                    suffix="%"
+                    type="number"
+                    variant="outlined"
+                  />
+
+                  <v-select
+                    v-model="form.objective"
+                    class="mt-3"
+                    clearable
+                    density="compact"
+                    hint="What the scheduler minimizes"
+                    :items="[{ title: 'The shortest run', value: 'Makespan' }, { title: 'Lateness against the due date', value: 'Tardiness' }]"
+                    label="Schedule for"
+                    persistent-hint
+                    variant="outlined"
+                  />
+                </v-expansion-panel-text>
+              </v-expansion-panel>
             </v-expansion-panels>
 
             <div class="text-body-small text-medium-emphasis mb-3">The order names no nests: the loading station's supply nest must hold the material the product's bill of material names. Placing the order plans its process; nothing runs until it is released.</div>
@@ -200,7 +240,14 @@
                 <td><strong>{{ order.idShort }}</strong><div class="text-body-small text-medium-emphasis">{{ productName(order.product) }}</div></td>
                 <td class="text-end">{{ order.quantity }}</td>
                 <td>{{ order.sampled }} <span class="text-body-small text-medium-emphasis">({{ samplingText(order.sampling) }})</span></td>
-                <td><v-chip :color="stateColor[order.state]" :prepend-icon="stateIcon[order.state]" size="small" variant="tonal">{{ order.state }}</v-chip></td>
+
+                <td>
+                  <v-chip :color="stateColor[order.state]" :prepend-icon="stateIcon[order.state]" size="small" variant="tonal">{{ order.state }}</v-chip>
+
+                  <div v-if="order.outcome" class="text-body-small mt-1" :class="order.outcome === 'Fulfilled' ? 'text-success' : 'text-error'">
+                    {{ order.outcome === 'Fulfilled' ? 'Fulfilled' : 'Not fulfilled' }}<template v-if="order.late">, late</template>
+                  </div>
+                </td>
 
                 <td>
                   <v-progress-linear
@@ -211,7 +258,7 @@
                     rounded
                   />
 
-                  <div class="text-body-small text-medium-emphasis">{{ order.progress.finished ?? 0 }} finished<template v-if="order.progress.failed">, {{ order.progress.failed }} failed</template><template v-if="order.progress.running">, {{ order.progress.running }} running</template></div>
+                  <div class="text-body-small text-medium-emphasis"><template v-if="order.progress.delivered !== undefined">{{ order.progress.delivered }} delivered, {{ order.progress.rejected ?? 0 }} rejected</template><template v-else>{{ order.progress.finished ?? 0 }} finished</template><template v-if="order.progress.failed">, {{ order.progress.failed }} failed</template><template v-if="order.progress.running">, {{ order.progress.running }} running</template></div>
                 </td>
 
                 <td class="text-body-small">{{ order.due ? when(order.due) : '–' }}</td>
@@ -286,7 +333,16 @@
 
           <div class="text-body-medium mb-3">
             {{ current.quantity }} × {{ productName(current.product) }}, {{ current.sampled }} sampled ({{ samplingText(current.sampling) }})<template v-if="current.priority">, priority {{ current.priority }}</template><template v-if="current.due">, due {{ when(current.due) }}</template>.
+            Done when {{ goalText(current.goal) }}.
           </div>
+
+          <v-alert
+            v-if="current.outcome"
+            class="mb-2"
+            density="compact"
+            :type="current.outcome === 'Fulfilled' ? 'success' : 'error'"
+            variant="tonal"
+          >{{ current.outcome === 'Fulfilled' ? 'Fulfilled its goal' : 'Did not fulfil its goal' }}<template v-if="current.late">, and ended after its due date</template><template v-else-if="current.late === false">, in time</template>.</v-alert>
 
           <v-alert
             v-for="reason in current.reasons"
@@ -341,13 +397,21 @@
                       title="Sampled"
                     /></td>
 
-                    <td>{{ unit.status ?? '–' }}</td>
+                    <td><v-chip
+                          v-if="unit.status"
+                          :color="unitColor[unit.status]"
+                          size="x-small"
+                          variant="tonal"
+                        >{{ unit.status }}</v-chip>
+
+                      <template v-else>–</template></td>
+
                     <td class="text-body-small">{{ unit.task ? shortName(unit.task) : '–' }}</td>
                   </tr>
                 </tbody>
               </v-table>
 
-              <div v-if="current.tasks.length > 0 && ACTIVE.has(current.state)" class="text-body-small text-medium-emphasis mt-2">The backend reports counts, not each unit, yet: a unit's status and task follow once it does.</div>
+              <div v-if="current.tasks.length > 0 && ACTIVE.has(current.state) && !current.tasks.some(t => t.unit)" class="text-body-small text-medium-emphasis mt-2">No unit reported yet: each unit's status follows from the state store once it is admitted (the manager needs <code>--store</code>).</div>
             </v-col>
           </v-row>
         </v-card>
@@ -373,7 +437,7 @@
   import { useRouter } from 'vue-router'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
   import * as api from './orders'
-  import { ACTIVE, done, ENDED, samplingText, shortName, stateColor, stateIcon, when, WORKING } from './orders'
+  import { ACTIVE, done, ENDED, goalText, samplingText, shortName, stateColor, stateIcon, unitColor, when, WORKING } from './orders'
 
   defineOptions({ inheritAttrs: false, moduleTitle: 'Orders', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
@@ -400,6 +464,7 @@
   const form = ref({
     product: null as string | null, quantity: 1, kind: 'All' as 'All' | 'Every' | 'Rate', every: 3, offset: 0, percent: 10,
     method: 'Systematic' as 'Systematic' | 'Random', seed: 0, due: '', priority: 0, instances: 0,
+    target: 'AllUnitsEnded' as 'AllUnitsEnded' | 'GoodUnits', maxReject: '' as number | string, objective: null as 'Makespan' | 'Tardiness' | null,
   })
 
   const abortOpen = computed({ get: () => aborting.value !== null, set: open => {
@@ -422,6 +487,9 @@
     }
     if (f.kind === 'Rate' && !(f.percent >= 0 && f.percent <= 100)) {
       return 'The share is between 0 and 100 %.'
+    }
+    if (f.maxReject !== '' && !(Number(f.maxReject) >= 0 && Number(f.maxReject) <= 100)) {
+      return 'The rejects allowed are between 0 and 100 %.'
     }
     return ''
   })
@@ -483,6 +551,7 @@
           : { kind: 'Rate' as const, rate: f.percent / 100, method: f.method, seed: f.seed })
       const placed = await api.submit({
         product: f.product!, quantity: f.quantity, sampling, priority: f.priority, instances: f.instances,
+        goal: { target: f.target, max_reject_rate: f.maxReject === '' ? null : Number(f.maxReject) / 100, objective: f.objective },
         ...(f.due ? { due: new Date(f.due).toISOString() } : {}),
       })
       selected.value = placed.number
