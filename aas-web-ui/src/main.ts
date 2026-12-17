@@ -87,9 +87,13 @@ async function getVisualizations (app: AppType): Promise<PluginType[]> {
 
   const plugins = [] as Array<PluginType>
 
-  for (const path in pluginFileRecords) {
+  // Fetched all at once: one after the other, each chunk waited for the one before (seconds over a network).
+  const paths = Object.keys(pluginFileRecords)
+  const loaded: any[] = await Promise.all(paths.map(path => pluginFileRecords[path]!()))
+
+  for (const [index, path] of paths.entries()) {
     const pluginName = path.split('/').pop()?.replace('.vue', '') || 'UnnamedPlugin'
-    const pluginComponent: any = await pluginFileRecords[path]()
+    const pluginComponent = loaded[index]
 
     if (pluginComponent.default.semanticId) {
       app.component(

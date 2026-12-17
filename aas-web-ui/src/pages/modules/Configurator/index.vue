@@ -2,7 +2,7 @@
   <v-defaults-provider :defaults="{ VTextField: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VAutocomplete: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VSelect: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VCard: { rounded: 'lg', flat: true, border: true }, VBtn: { rounded: 'lg' } }">
     <v-container class="configurator pa-4 pa-md-6" fluid>
       <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-        <div><h1 class="text-headline-medium">Configurator</h1><p class="text-body-medium">Configure products, arrange your line and place production orders.</p></div>
+        <div><h1 class="text-headline-medium">{{ heading.title }}</h1><p class="text-body-medium">{{ heading.text }}</p></div>
         <v-spacer />
         <v-chip v-if="dirty" size="small" variant="tonal">{{ changed.length }} unsaved {{ changed.length === 1 ? 'model' : 'models' }}</v-chip>
         <v-btn :disabled="working" prepend-icon="mdi-refresh" variant="text" @click="reload">{{ dirty ? 'Discard drafts and reload' : 'Refresh catalog' }}</v-btn>
@@ -32,7 +32,7 @@
       >{{ notice }}</v-alert>
 
       <v-alert v-if="!editable" class="mb-3" density="compact" type="info">Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
-      <v-tabs v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
+      <v-tabs v-if="!section" v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
 
       <template v-if="tab === 'products'">
         <div class="selection-toolbar d-flex ga-3 align-center flex-wrap pa-4 mb-5">
@@ -72,7 +72,7 @@
             label="Production system AAS"
           />
 
-          <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading || tables.length === 0" prepend-icon="mdi-plus" @click="createSystemDialog = true">New production line</v-btn>
+          <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading" prepend-icon="mdi-plus" @click="createSystemDialog = true">New production line</v-btn>
           <v-btn :disabled="working || dirty || !editable || !system" prepend-icon="mdi-database-clock-outline" variant="text" @click="recordHistory">Record coordinate history</v-btn>
         </div>
 
@@ -172,7 +172,10 @@
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
   import { useRepository } from './useRepository'
+  import { uuid } from './uuid'
   defineOptions({ inheritAttrs: false, moduleTitle: 'Configurator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false, preserveRouteQuery: true })
+  /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it); ``sequencePath`` is where the process sequence editor is. */
+  const props = defineProps<{ section?: string, sequencePath?: string }>()
   const repository = useRepository()
   const environment = useEnvStore()
   const infrastructure = useInfrastructureStore()
@@ -184,7 +187,7 @@
   const error = ref('')
   const notice = ref('')
   const needsReload = ref(false)
-  const tab = ref('products')
+  const tab = ref(props.section ?? 'products')
   const productId = ref('')
   const systemId = ref('')
   const newDialog = ref(false)
@@ -192,7 +195,7 @@
   const review = ref(false)
   const family = ref('vial')
   const newName = ref('')
-  const newId = ref(`urn:uuid:${crypto.randomUUID()}`)
+  const newId = ref(`urn:uuid:${uuid()}`)
   const writing = ref(false)
   const working = computed(() => busy.value || writing.value)
   const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase')))
@@ -208,7 +211,12 @@
   function markChanged (...ids: string[]) {
     for (const id of ids) editedIds.value.add(id)
   }
-  function addSystem (model: Model) {
+  /** A new line, and the new table it stands on when the server had none (saved first, as it comes first). */
+  function addSystem (model: Model, table?: Model) {
+    if (table) {
+      models.value.push(table)
+      markChanged(table.shell.id)
+    }
     models.value.push(model)
     systemId.value = model.shell.id
     markChanged(model.shell.id)
@@ -220,6 +228,26 @@
     review.value = true
   }
   const dirty = computed(() => changed.value.length > 0)
+  const headings: Record<string, { title: string, text: string }> = {
+    products: { title: 'Products', text: 'Configure the products: their components, parameters and capability requirements.' },
+    lines: { title: 'Production line', text: 'Place the modules round the planar table and lay out the shuttles\' routing.' },
+    processes: { title: 'Process AASs', text: 'The process AASs of each product on each line.' },
+    orders: { title: 'Orders', text: 'Place production orders.' },
+  }
+  const heading = computed(() => props.section ? headings[props.section] ?? headings.products! : { title: 'Configurator', text: 'Configure products, arrange your line and place production orders.' })
+  watch(() => props.section, next => {
+    if (next) tab.value = next
+  })
+  /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
+   * section that shows them is opened. (Declared before the watcher below, which refreshes at once.) */
+  const SECTION_KINDS: Record<string, string[]> = {
+    products: ['Product'],
+    lines: ['System', 'Module'],
+    processes: ['Process', 'Product', 'System'],
+    orders: ['Product', 'System', 'Order'],
+  }
+  const kindsOf = (section: string) => SECTION_KINDS[section] ?? [...new Set(Object.values(SECTION_KINDS).flat())]
+  const loadedKinds = new Set<string>()
   onBeforeRouteLeave(() => !working.value && (!dirty.value || window.confirm('Leave and discard unsaved configurator changes?')))
   watch(() => [infrastructure.getSelectedInfrastructure?.id, infrastructure.getAASRepoURL, infrastructure.getSubmodelRepoURL], () => {
     models.value = []
@@ -231,13 +259,41 @@
     void refresh()
   }, { immediate: true })
   onBeforeUnmount(() => generation++)
+  watch(tab, next => {
+    const missing = kindsOf(next).filter(name => !loadedKinds.has(name))
+    if (missing.length > 0 && !busy.value) void more(missing)
+  })
+  /** The models of ``kinds`` not loaded yet, added to those there (drafts stay as they are). */
+  async function more (kinds: string[]) {
+    const ticket = generation
+    busy.value = true
+    try {
+      const result = await repository.catalog({ kinds })
+      if (ticket !== generation) return
+      const known = new Set(models.value.map(model => model.shell.id))
+      const added = result.models.filter(model => !known.has(model.shell.id))
+      models.value = [...models.value, ...clone(added)]
+      baselines.value = [...baselines.value, ...added]
+      for (const name of kinds) loadedKinds.add(name)
+      if (!products.value.some(model => model.shell.id === productId.value)) productId.value = products.value[0]?.shell.id ?? ''
+      if (!systems.value.some(model => model.shell.id === systemId.value)) systemId.value = systems.value[0]?.shell.id ?? ''
+      if (result.failures.length > 0) error.value = `Could not load: ${result.failures.join(', ')}. Those models are not available for editing.`
+    } catch (error_) {
+      if (ticket === generation) error.value = String(error_)
+    } finally {
+      if (ticket === generation) busy.value = false
+    }
+  }
   async function refresh () {
     const ticket = ++generation
     busy.value = true
     error.value = ''
     try {
-      const result = await repository.catalog()
+      const kinds = kindsOf(tab.value)
+      const result = await repository.catalog({ kinds })
       if (ticket !== generation) return
+      loadedKinds.clear()
+      for (const name of kinds) loadedKinds.add(name)
       models.value = clone(result.models)
       baselines.value = result.models
       editedIds.value.clear()
@@ -267,7 +323,7 @@
       markChanged(model.shell.id)
       productId.value = model.shell.id
       newDialog.value = false
-      newId.value = `urn:uuid:${crypto.randomUUID()}`
+      newId.value = `urn:uuid:${uuid()}`
     } catch (error_) {
       error.value = String(error_)
     }
@@ -357,7 +413,7 @@
   async function openSequence () {
     if (!product.value) return
     try {
-      await router.push({ path: '/modules/processsequence', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
+      await router.push({ path: props.sequencePath ?? '/modules/processsequence', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
     } catch (error_) {
       error.value = String(error_)
     }

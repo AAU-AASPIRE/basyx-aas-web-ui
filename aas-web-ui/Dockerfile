@@ -22,7 +22,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 # Copy project files
 COPY . .
 # Build the application
-ENV NODE_OPTIONS=--max-old-space-size=4096
+# The type check needs more than 4 GB since mid December (it ran out at 4096); the research server has 14 GB.
+ENV NODE_OPTIONS=--max-old-space-size=6144
 RUN pnpm build
 RUN pnpm bff:build
 

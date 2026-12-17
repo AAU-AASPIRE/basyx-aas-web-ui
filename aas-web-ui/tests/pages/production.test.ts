@@ -1,0 +1,244 @@
+import type { Health } from '../../src/pages/modules/Production/health'
+import { describe, expect, it } from 'vitest'
+import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
+import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
+import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
+import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
+import { LAB_ROBOTS, robotFrame } from '../../src/pages/modules/Production/robots'
+import { sections } from '../../src/pages/modules/Production/sections'
+
+function module (idShort: string, endpoint?: string) {
+  const interfaces = endpoint
+    ? [{ idShort: 'AssetInterfacesDescription', submodelElements: [{ idShort: 'InterfaceOPCUA', modelType: 'SubmodelElementCollection', value: [{ idShort: 'EndpointMetadata', modelType: 'SubmodelElementCollection', value: [{ idShort: 'base', modelType: 'Property', value: endpoint }] }] }] }]
+    : []
+  return { shell: { id: `https://example.org/aas/${idShort}`, idShort }, submodels: interfaces }
+}
+
+describe('Production: the modules\' services', () => {
+  it('finds each module service from the OPC UA endpoint its AAS names', () => {
+    const models = [
+      module('StopperingModuleAAS', 'opc.tcp://172.20.100.155:4840'),
+      module('CappingModuleAAS', 'opc.tcp://172.20.100.152:4840'),
+      module('StopperingArmAAS'),
+    ]
+    expect(moduleServices(models)).toEqual([
+      { id: 'https://example.org/aas/CappingModuleAAS', name: 'Capping', host: '172.20.100.152', url: 'http://172.20.100.152:8000' },
+      { id: 'https://example.org/aas/StopperingModuleAAS', name: 'Stoppering', host: '172.20.100.155', url: 'http://172.20.100.155:8000' },
+    ])
+  })
+
+  it('takes each module of a host that serves several at /modules/<Module>, and none without an endpoint', () => {
+    expect(moduleServices([module('LoadingModuleAAS', 'opc.tcp://172.20.100.172:4840'), module('UnloadingModuleAAS', 'opc.tcp://172.20.100.172:4840/')])).toEqual([
+      { id: 'https://example.org/aas/LoadingModuleAAS', name: 'Loading', host: '172.20.100.172', url: 'http://172.20.100.172:8000/modules/Loading' },
+      { id: 'https://example.org/aas/UnloadingModuleAAS', name: 'Unloading', host: '172.20.100.172', url: 'http://172.20.100.172:8000/modules/Unloading' },
+    ])
+    expect(endpointHost(module('C', 'http://10.0.0.2:8080'))).toBeUndefined()
+  })
+
+  it('leaves out a module whose endpoint is still a planned one on localhost', () => {
+    expect(moduleServices([module('InspectionModuleAAS', 'opc.tcp://localhost:4840'), module('D', 'opc.tcp://127.0.0.1:4840')])).toEqual([])
+  })
+
+  it('takes the endpoint read apart from the model, which is loaded without its interface description', () => {
+    const endpoints = { 'https://example.org/aas/FillingModuleAAS': 'opc.tcp://172.20.100.181:4840/', 'https://example.org/aas/TableAAS': undefined }
+    expect(moduleServices([module('FillingModuleAAS'), module('TableAAS')], endpoints)).toEqual([
+      { id: 'https://example.org/aas/FillingModuleAAS', name: 'Filling', host: '172.20.100.181', url: 'http://172.20.100.181:8000' },
+    ])
+    expect(hostOf('opc.tcp://pi-filling.local:4840')).toBe('pi-filling.local')
+    expect(hostOf(undefined)).toBeUndefined()
+  })
+
+  it('judges a reading: unreachable without an answer, else the service\'s own status', () => {
+    const health = { status: 'degraded', problems: ['module Stopped'] } as Health
+    expect(verdict(health, undefined)).toBe('degraded')
+    expect(verdict(health, 'timeout')).toBe('unreachable')
+    expect(verdict(undefined, undefined)).toBe('unknown')
+  })
+
+  it('colours the PackML states', () => {
+    expect(stateColor('Execute')).toBe('success')
+    expect(stateColor('Held')).toBe('warning')
+    expect(stateColor('Idle')).toBe('info')
+    expect(stateColor('Aborted')).toBe('error')
+    expect(stateColor('Stopped')).toBe('grey')
+    expect(stateColor(undefined)).toBe('grey')
+  })
+
+  it('says an uptime in its largest units', () => {
+    expect(duration(341_073)).toBe('3 d 22 h')
+    expect(duration(3720)).toBe('1 h 2 min')
+    expect(duration(undefined)).toBe('–')
+  })
+
+  it('lists every section once, operate before configure', () => {
+    expect(new Set(sections.map(section => section.path)).size).toBe(sections.length)
+    expect(sections.findIndex(section => section.group === 'configure')).toBeGreaterThan(sections.findLastIndex(section => section.group === 'operate'))
+  })
+})
+
+describe('Production: the live data', () => {
+  it('finds the brokers on the AAS repository\'s host unless the browser sets them', () => {
+    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', topic: 'aaspire/lab/table' })
+    expect(liveEndpoints('', key => key === 'production.mqtt' ? 'ws://localhost:9001' : null).mqtt).toBe('ws://localhost:9001')
+  })
+
+  it('draws the shuttles the planar controller published with a pose', () => {
+    const message = parseTable(JSON.stringify({ at: 1, table: { name: 'PlanarTable', state: 'Execute' }, shuttles: [
+      { id: 1, name: 'PlanarShuttle1', state: 'Execute', x: 300, y: 60, rz: 90, xbot: 'idle' },
+      { id: 2, name: 'PlanarShuttle2', state: 'Stopped' },
+    ] }))
+    expect(boardShuttles(message)).toEqual([{ id: 'PlanarShuttle1', number: 1, x: 300, y: 60, rz: 90 }])
+    expect(parseTable('not json')).toBeUndefined()
+    expect(parseTable('{"shuttles": []}')).toBeUndefined()
+  })
+
+  it('reads a journal entry as one line of the log', () => {
+    const entry = { time: 10, agent: 'aaspire/lab/agent/filling', kind: 'sent', unit: 'u-1', message: { frame: { type: 'callForProposal', sender: { identification: { id: 'filling' } }, receiver: { identification: { id: 'shuttle-1' } } } } }
+    expect(logLine('aaspire/lab/trace/filling', JSON.stringify(entry))).toMatchObject({ time: 10, agent: 'filling', kind: 'sent', unit: 'u-1', text: 'callForProposal filling → shuttle-1' })
+    expect(logLine('aaspire/lab/events/reconfigured/capping', '{"time": 3}')).toMatchObject({ agent: 'capping', kind: 'event reconfigured', time: 3 })
+  })
+})
+
+describe('Production: the table\'s layout from the planar controller', () => {
+  it('reads the layout and draws a flyway at every position but the holes', () => {
+    const layout = parseLayout('{"columns": 4, "rows": 3, "flyway": 240.0, "holes": [[2, 1]]}')!
+    expect(layout).toEqual({ columns: 4, rows: 3, flyway: 240, holes: [[2, 1]] })
+    const geometry = layoutGeometry(layout)
+    expect([geometry.width, geometry.height, geometry.pitch]).toEqual([960, 720, 240])
+    expect(geometry.cells).toHaveLength(11)
+    expect(geometry.cells).not.toContainEqual({ x: 600, y: 360 })
+    expect(geometry.cells).toContainEqual({ x: 120, y: 600 })
+  })
+
+  it('ignores what is not a layout', () => {
+    expect(parseLayout('{"columns": 0, "rows": 3, "flyway": 240}')).toBeUndefined()
+    expect(parseLayout('not json')).toBeUndefined()
+  })
+})
+
+const SEMANTICS = 'https://smartproductionlab.aau.dk/semantics'
+const TABLE = 'https://smartproductionlab.aau.dk/aas/PlanarTableAAS'
+type Values = Partial<Record<'X' | 'Y' | 'Z' | 'Roll' | 'Pitch' | 'Yaw', number>>
+function coordinate (name: string, meaning: string, values: Values, relativeTo?: [string, string]) {
+  const value: any[] = Object.entries(values).map(([idShort, number]) => ({ idShort, modelType: 'Property', value: String(number) }))
+  if (relativeTo) {
+    value.push({ idShort: 'RelativeTo', modelType: 'ReferenceElement', value: { type: 'ModelReference', keys: [{ type: 'Submodel', value: `${relativeTo[0]}/submodels/Variables` }, { type: 'SubmodelElementCollection', value: 'Measurements' }, { type: 'SubmodelElementCollection', value: 'Coordinates' }, { type: 'SubmodelElementCollection', value: relativeTo[1] }] } })
+  }
+  return { idShort: name, modelType: 'SubmodelElementCollection', supplementalSemanticIds: [{ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: `${SEMANTICS}/${meaning}` }] }], value }
+}
+function located (id: string, coordinates: any[]) {
+  const idShort = id.split('/').at(-1)!
+  return {
+    shell: { id, idShort, assetInformation: { assetKind: 'Instance', assetType: 'Resource/Module', globalAssetId: `${id}-asset` } },
+    submodels: [{ id: `${id}/submodels/Variables`, idShort: 'Variables', submodelElements: [{ idShort: 'Measurements', modelType: 'SubmodelElementCollection', value: [{ idShort: 'Coordinates', modelType: 'SubmodelElementCollection', value: coordinates }] }] }],
+  }
+}
+const ROOT = { rootAas: [TABLE, 'PlanarTableAAS'] }
+const near = (frame: { x: number, y: number, heading: number } | undefined) => frame && [frame.x, frame.y, frame.heading].map(value => Math.round(value * 1000) / 1000)
+
+describe('Production: the coordinate frames', () => {
+  it('turns about Z, then Y, then X as ROS\'s RPY, and undoes a pose with its inverse', () => {
+    const p = matrix(100, 50, 10, 20, -30, 90)
+    expect(heading(matrix(0, 0, 0, 0, 0, 90))).toBe(90)
+    const back = multiply(inverse(p), p)
+    expect(back.flat().map(value => Math.round(value * 1e9) / 1e9 + 0)).toEqual(matrix().flat().map(value => value + 0))
+    // a point 150 mm along the module's -y (out from the table) is 150 mm east when the module faces west
+    const press = multiply(matrix(720, 360, 0, 0, 0, 90), matrix(0, -150))
+    expect([press[0]![3], press[1]![3]].map(value => Math.round(value!))).toEqual([870, 360])
+  })
+
+  it('places a module\'s points where its port puts its base, its AAS giving the base no parent', () => {
+    const stoppering = located('https://example.org/aas/StopperingModuleAAS', [
+      coordinate('ModuleBase', 'ModuleBase', { X: 0, Y: 0, Yaw: 0 }),
+      coordinate('Press', 'ProcessingPoint', { X: 0, Y: -150, Z: 80 }, ['https://example.org/aas/StopperingModuleAAS', 'ModuleBase']),
+      coordinate('Transfer', 'TransferPoint', { X: 0, Y: 60 }, ['https://example.org/aas/StopperingModuleAAS', 'ModuleBase']),
+    ])
+    const frames = placeFrames([stoppering], { ...ROOT, placements: { [stoppering.shell.id]: { pose: { x: 720, y: 360, yaw: 90 }, relativeTo: ['PlanarTableAAS', 'TableBase'] } } })
+    const byName = (name: string) => frames.find(frame => frame.name === name)
+    expect(near(byName('TableBase'))).toEqual([0, 0, 0])
+    expect(near(byName('ModuleBase'))).toEqual([720, 360, 90])
+    expect(byName('ModuleBase')!.source).toBe('port')
+    expect(near(byName('Press'))).toEqual([870, 360, 90])
+    expect(byName('Press')!.z).toBe(80)
+    expect(near(byName('Transfer'))).toEqual([660, 360, 90])
+    expect(moduleBases(frames).get(stoppering.shell.id)).toEqual({ x: 720, y: 360, yaw: 90, source: 'port' })
+  })
+
+  it('follows the AAS\'s references through another AAS to the table\'s base, and leaves out what does not reach it', () => {
+    const table = located(TABLE, [coordinate('TableBase', 'TableBase', {})])
+    const filling = located('https://example.org/aas/FillingModuleAAS', [
+      coordinate('ModuleBase', 'ModuleBase', { X: 240, Y: 0, Yaw: 0 }, [TABLE, 'TableBase']),
+      coordinate('Needle', 'ProcessingPoint', { X: 0, Y: -100 }, ['https://example.org/aas/FillingArmAAS', 'Tip']),
+    ])
+    const arm = located('https://example.org/aas/FillingArmAAS', [
+      coordinate('Mount', 'Mount', { X: 10, Y: -20 }, ['https://example.org/aas/FillingModuleAAS', 'ModuleBase']),
+      coordinate('Tip', 'EndEffector', { Y: -5 }, ['https://example.org/aas/FillingArmAAS', 'Mount']),
+    ])
+    const loose = located('https://example.org/aas/LooseAAS', [
+      coordinate('A', 'ModuleBase', {}, ['https://example.org/aas/LooseAAS', 'B']),
+      coordinate('B', 'Mount', {}, ['https://example.org/aas/LooseAAS', 'A']),
+      coordinate('C', 'Mount', {}, ['https://example.org/aas/NowhereAAS', 'X']),
+    ])
+    const frames = placeFrames([table, filling, arm, loose], { ...ROOT, table })
+    const at = (aas: string, name: string) => near(frames.find(frame => frame.id === `https://example.org/aas/${aas}#${name}`))
+    expect(near(frames.find(frame => frame.meaning === 'TableBase'))).toEqual([0, 0, 0])
+    expect(at('FillingModuleAAS', 'ModuleBase')).toEqual([240, 0, 0])
+    expect(at('FillingArmAAS', 'Tip')).toEqual([250, -25, 0])
+    expect(at('FillingModuleAAS', 'Needle')).toEqual([250, -125, 0])
+    expect(frames.filter(frame => frame.aas.endsWith('LooseAAS'))).toEqual([])
+  })
+})
+
+describe('Production: the lab\'s network', () => {
+  const service = (host: string) => ({ id: `aas/${host}`, name: host, host, url: `http://${host}:8000` })
+  const health = (state: string): Health => ({ at: '', status: 'ok', problems: [], containers: [], program: null, ports: { opcua: true, management: true }, module: { name: 'Capping', state }, pi: { temperature_c: 53.4, load: [0.61, 0.5, 0.5] } })
+
+  it('shows a module by its state, its Pi\'s temperature and load, and how long ago it answered', () => {
+    const now = 100_000
+    const node = moduleNode({ service: service('172.20.100.152'), health: health('Stopped'), okAt: now - 2000, position: { port: 'Port23', pose: { x: 360, y: 0, yaw: 0 } } }, now)
+    expect([node.status, node.color, node.device.port]).toEqual(['ok', 'success', 'Port23'])
+    expect(node.facts).toEqual(['Stopped', '53 °C · load 0.61', 'read 2 s ago'])
+  })
+
+  it('calls a module stale when its service stopped answering, and unreachable when it never did', () => {
+    const now = 100_000
+    expect(moduleNode({ service: service('a'), health: health('Execute'), okAt: now - 30_000, error: 'timeout' }, now).status).toBe('stale')
+    expect(moduleNode({ service: service('b'), error: 'timeout' }, now).status).toBe('unreachable')
+  })
+
+  it('draws a device without an address and asks the others', () => {
+    expect(deviceNode({ id: 'new', name: 'A new robot', kind: 'robot', parent: 'switch' }, undefined, 0).status).toBe('no address')
+    const robot = LAB_NETWORK.find(item => item.id === 'kuka-infeed')!
+    expect(robot.ip).toBe('172.20.100.15') // KUKA1, the infeed
+    expect(deviceNode(robot, undefined, 0).status).toBe('unknown')
+    const router = LAB_NETWORK.find(item => item.id === 'router')!
+    expect(deviceNode(router, { at: 0, reached: true, ms: 4, note: 'answers' }, 1000).facts).toEqual(['172.20.0.1', 'answers, 4 ms', 'asked 1 s ago'])
+    expect(deviceNode(router, { at: 0, reached: false, note: 'no answer' }, 0).status).toBe('unreachable')
+  })
+
+  it('orders the modules on the switch by their port', () => {
+    const at = (port?: string) => moduleNode({ service: service(port ?? 'none'), position: port ? { port, pose: { x: 0, y: 0, yaw: 0 } } : undefined }, 0)
+    expect(byPort([at('Port23'), at(), at('Port17')]).map(node => node.device.port)).toEqual(['Port17', 'Port23', undefined])
+  })
+})
+
+describe('Production: the modules\' drawings', () => {
+  it('knows a module\'s kind from its name', () => {
+    expect(['Filling', 'Stoppering2', 'Capping', 'Inspection', 'Other'].map(name => moduleKind(name))).toEqual(['filling', 'stoppering', 'capping', 'inspection', undefined])
+  })
+
+  it('names a transfer point as the module\'s station and a processing point after the module', () => {
+    expect(frameLabel({ owner: 'Stoppering2ModuleAAS', name: 'Transfer', meaning: 'TransferPoint' })).toBe('stoppering2_p')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_p')
+    expect(frameLabel({ owner: 'FillingModuleAAS', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('filling_base')
+  })
+})
+
+describe('Production: the robots', () => {
+  it('places each robot\'s base frame in the table\'s frame, with the table\'s axes', () => {
+    const [kuka1, kuka4] = LAB_ROBOTS.map(robot => robotFrame(robot))
+    expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 90, source: 'root' })
+    expect(frameLabel(kuka1!)).toBe('KUKA1_base')
+    expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 90 })
+  })
+})

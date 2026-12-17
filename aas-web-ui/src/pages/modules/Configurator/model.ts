@@ -3,9 +3,11 @@ import { readCapabilities } from '../ProcessSequence/utils/capabilities'
 import cartridge from './templates/Cartridge3mLAAS.json'
 import syringe from './templates/PrefilledSyringe1mLAAS.json'
 import vial from './templates/Vial2mLAAS.json'
+import { uuid } from './uuid'
 
 export type Element = AasElement
-export interface Model { shell: Element, submodels: Element[] }
+/** An AAS and its submodels; ``partial``: only some submodels, or some of their elements, were read (never written back). */
+export interface Model { shell: Element, submodels: Element[], partial?: boolean }
 // JSON cloning also unwraps nested Vue proxies in AAS JSON documents.
 // eslint-disable-next-line unicorn/prefer-structured-clone
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
@@ -16,6 +18,17 @@ export const field = (node: Element | undefined, name: string): Element | undefi
 export const walk = (node?: Element): Element[] => node ? [node, ...children(node).flatMap(item => walk(item))] : []
 export const submodel = (model: Model, name: string): Element | undefined => model.submodels.find(item => semantic(item).includes(`/${name}/`)) ?? model.submodels.find(item => item.idShort === name)
 export const entry = (model: Model): Element | undefined => children(submodel(model, 'HierarchicalStructures')).find(item => item.modelType === 'Entity')
+/** What an AAS is, from its shell alone (its asset type), so a section can load only the kinds it shows. */
+export type ShellKind = 'Module' | 'Component' | 'System' | 'Product' | 'Process' | 'Order' | 'Other'
+export function shellKind (shell?: Element): ShellKind {
+  const type = String(shell?.assetInformation?.assetType ?? '')
+  if (type.includes('/Resource/Component')) {
+    return 'Component'
+  }
+  const found = (['System', 'Module'] as const).find(name => type.endsWith(`/Resource/${name}`))
+    ?? (['Product', 'Process', 'ProductionOrder'] as const).find(name => type === name || type.endsWith(`/${name}`))
+  return found === 'ProductionOrder' ? 'Order' : found ?? 'Other'
+}
 export const kind = (model: Model): string => String(model.shell.assetInformation?.assetType ?? '').split('/Resource/').at(-1) ?? ''
 export const asset = (model: Model): string => model.shell.assetInformation?.globalAssetId ?? ''
 export const isProduct = (model: Model): boolean => Boolean(submodel(model, 'ProcessParameters'))
@@ -45,7 +58,7 @@ export function newProduct (family: string, name: string, id: string, reference?
     return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, remap(item)])) : value
   }
   const model: Model = { shell: remap(shell), submodels: remap(template.submodels) }
-  model.shell.idShort = `Product_${crypto.randomUUID().replaceAll('-', '')}`
+  model.shell.idShort = `Product_${uuid().replaceAll('-', '')}`
   model.shell.displayName = [{ language: 'en', text: name.trim() }]
   const root = entry(model)
   if (root) {
@@ -65,7 +78,7 @@ export function newPart (type: string, name: string, quantity: string, unit: str
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   return {
     modelType: 'Entity', entityType: 'CoManagedEntity',
-    idShort: `${type.replaceAll(/\W/g, '') || 'Component'}_${crypto.randomUUID().replaceAll('-', '')}`,
+    idShort: `${type.replaceAll(/\W/g, '') || 'Component'}_${uuid().replaceAll('-', '')}`,
     displayName: [{ language: 'en', text: name.trim() }],
     semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/Node/1/0'),
     statements: [
@@ -82,7 +95,7 @@ export function newSystem (name: string, id: string, table: Model): Model {
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   const hierarchyId = `${id}/submodels/HierarchicalStructures`
   const model: Model = {
-    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${crypto.randomUUID().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
+    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
     submodels: [{ modelType: 'Submodel', id: hierarchyId, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
       { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: `${id}/asset`, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
       { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
@@ -90,6 +103,67 @@ export function newSystem (name: string, id: string, table: Model): Model {
   }
   addMember(model, table)
   return model
+}
+
+const LAB = 'https://smartproductionlab.aau.dk'
+/** The planar table's AAS as modreg names it (aaspire-tools modreg/planar.py): registering the table
+ * from its controller replaces a draft made here with the controller's full description. */
+export const TABLE_AAS = { id: `${LAB}/aas/PlanarTableAAS`, idShort: 'PlanarTableAAS', asset: `${LAB}/assets/PlanarTable` }
+/** A planar table's AAS for a line on a server that has none yet: its frame (TableBase), each
+ * flyway's centre relative to it, and its Parameters (Columns, Rows, FlywaySize), as modreg writes
+ * them. No skills or interfaces: those come from the controller when modreg registers the table. */
+export function newTable (columns: number, rows: number, pitch: number): Model {
+  if (![columns, rows].every(n => Number.isInteger(n) && n > 0 && n <= 20) || !(pitch > 0)) {
+    throw new Error('A table needs 1 to 20 columns and rows of flyways and a flyway size above 0 mm.')
+  }
+  const { id, idShort, asset } = TABLE_AAS
+  const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
+  const variables = `${id}/submodels/Variables`
+  const base = { type: 'ModelReference', keys: [{ type: 'Submodel', value: variables }, ...['Measurements', 'Coordinates', 'TableBase'].map(value => ({ type: 'SubmodelElementCollection', value }))] }
+  const axes = [['X', 'xframe'], ['Y', 'yframe'], ['Z', 'zframe'], ['Roll', 'rxframe'], ['Pitch', 'ryframe'], ['Yaw', 'rzframe']] as const
+  const point = (name: string, meaning: string, x: number, y: number, description: string): Element => ({
+    modelType: 'SubmodelElementCollection',
+    idShort: name,
+    description: [{ language: 'en', text: description }],
+    semanticId: ref(`${LAB}/variables/Coordinate/1/0`),
+    supplementalSemanticIds: [ref(`${LAB}/semantics/${meaning}`)],
+    value: [
+      ...axes.map(([axis, frame]) => ({ modelType: 'Property', idShort: axis, valueType: 'xs:double', value: String(axis === 'X' ? x : (axis === 'Y' ? y : 0)), semanticId: ref(`https://admin-shell.io/idta/cds/${frame}/1`) })),
+      ...(name === 'TableBase' ? [] : [{ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: ref(`${LAB}/variables/Coordinate/RelativeTo/1/0`), value: base }]),
+    ],
+  })
+  const cells = Array.from({ length: columns * rows }, (_, i) => ({ column: i % columns, row: Math.floor(i / columns) }))
+  const parameter = (name: string, valueType: string, value: number, unit: string, description: string): Element => ({
+    modelType: 'SubmodelElementCollection',
+    idShort: name,
+    description: [{ language: 'en', text: description }],
+    value: [{ modelType: 'Property', idShort: 'Value', valueType, value: String(value) }, ...(unit ? [{ modelType: 'Property', idShort: 'Unit', valueType: 'xs:string', value: unit }] : [])],
+  })
+  const submodels: Element[] = [
+    { modelType: 'Submodel', id: variables, idShort: 'Variables', kind: 'Instance', semanticId: ref(`${LAB}/submodels/Variables/1/0`), submodelElements: [
+      { modelType: 'SubmodelElementCollection', idShort: 'Measurements', semanticId: ref(`${LAB}/variables/Measurements/1/0`), value: [
+        { modelType: 'SubmodelElementCollection', idShort: 'Coordinates', semanticId: ref(`${LAB}/variables/Coordinates/1/0`), value: [
+          point('TableBase', 'TableBase', 0, 0, 'The corner of the table the shuttles\' positions are measured from'),
+          ...cells.map(({ column, row }) => point(`Flyway_${column}_${row}`, 'Flyway', (column + 0.5) * pitch, (row + 0.5) * pitch, `The centre of the flyway in column ${column}, row ${row}`)),
+        ] },
+      ] },
+    ] },
+    { modelType: 'Submodel', id: `${id}/submodels/Parameters`, idShort: 'Parameters', kind: 'Instance', semanticId: ref(`${LAB}/ARSO/Parameters/1/0/Submodel`), submodelElements: [
+      parameter('Columns', 'xs:int', columns, '', 'Flyway positions along the table\'s X axis (a position may hold none)'),
+      parameter('Rows', 'xs:int', rows, '', 'Flyway positions along the table\'s Y axis (a position may hold none)'),
+      parameter('FlywaySize', 'xs:double', pitch, 'mm', 'A flyway\'s side'),
+    ] },
+    { modelType: 'Submodel', id: `${id}/submodels/HierarchicalStructures`, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
+      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: asset, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: cells.map(({ column, row }) => ({
+        modelType: 'Entity', idShort: `Flyway_${column}_${row}`, entityType: 'CoManagedEntity', description: [{ language: 'en', text: `Flyway in column ${column}, row ${row}` }], supplementalSemanticIds: [ref(`${LAB}/semantics/Flyway`)], semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/Node/1/0'), statements: [],
+      })) },
+      { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
+    ] },
+  ]
+  return {
+    shell: { modelType: 'AssetAdministrationShell', id, idShort, displayName: [{ language: 'en', text: 'Planar table' }], assetInformation: { assetKind: 'Instance', assetType: `${LAB}/Resource/Module`, globalAssetId: asset }, submodels: submodels.map(sm => ({ type: 'ModelReference', keys: [{ type: 'Submodel', value: sm.id }] })) },
+    submodels,
+  }
 }
 
 export interface Part { node: Element, path: string[], depth: number }
@@ -299,7 +373,7 @@ export function addMember (system: Model, module: Model): void {
   if (children(root).some(node => node.globalAssetId === asset(module))) {
     return
   }
-  const idShort = `Module_${crypto.randomUUID().replaceAll('-', '')}`
+  const idShort = `Module_${uuid().replaceAll('-', '')}`
   root.statements ??= []
   root.statements.push({ modelType: 'Entity', entityType: 'SelfManagedEntity', idShort, globalAssetId: asset(module), displayName: [{ language: 'en', text: label(module.shell) }], semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://admin-shell.io/idta/HierarchicalStructures/Node/1/0' }] }, statements: [] })
 }
@@ -343,6 +417,7 @@ export function tableFrame (table: Model) {
   const g = tableGeometry(table)
   return g && { columns: g.columns, rows: g.rows, flyway: g.pitch, slot: g.pitch / 2, flyways: new Set(g.cells.map(cell => `${Math.floor(cell.x / g.pitch)},${Math.floor(cell.y / g.pitch)}`)) }
 }
+/** Where on the table's edge a module's front would meet it near (x, y): the front's middle and heading (moduleBase gives its base). */
 export function perimeterPose (x: number, y: number, width: number, height: number, pitch: number): Pose | undefined {
   if (x > 0 && x < width && y > 0 && y < height) {
     return
@@ -364,7 +439,38 @@ export function perimeterPose (x: number, y: number, width: number, height: numb
     return { x: width, y: snap(y, height), yaw: 90 }
   }
 }
-export function moduleCenter (p: Pose, pitch: number): { x: number, y: number } {
+/** A point (u, v) of a module's frame (X to its right, Y towards the table) in the table's, for a frame at ``p``. */
+function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
   const radians = p.yaw * Math.PI / 180
-  return { x: p.x + Math.sin(radians) * pitch / 2, y: p.y - Math.cos(radians) * pitch / 2 }
+  const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0
+  return { x: round(p.x + u * Math.cos(radians) - v * Math.sin(radians)), y: round(p.y + u * Math.sin(radians) + v * Math.cos(radians)) }
+}
+/** A module's base from the middle of its front on the table's edge (a perimeter pose): its back right corner, seen from
+ * the module towards the table, turned with the module so that X points towards the table and Y to its left; its points
+ * are translations from it (since 15 Dec 2026; deploy's register.py and aseptic-line's example_line agree). The module
+ * is one flyway (``pitch``) wide and deep. */
+export function moduleBase (front: Pose, pitch: number): Pose {
+  const yaw = (front.yaw + 90 + 360) % 360
+  return { ...inModule(front, pitch / 2, -pitch), yaw: yaw > 180 ? yaw - 360 : yaw }
+}
+/** The middle of a module's footprint, from its base (X towards the table, Y to the module's left). */
+export function moduleCenter (base: Pose, pitch: number): { x: number, y: number } {
+  return inModule(base, pitch / 2, pitch / 2)
+}
+export type Side = 'west' | 'east' | 'south' | 'north'
+/** The side of the table (``width`` by ``height``) a module stands on, from its base: where its middle is. */
+export function moduleSide (base: Pose, pitch: number, width: number, height: number): Side {
+  const { x, y } = moduleCenter(base, pitch)
+  if (x < 0) {
+    return 'west'
+  }
+  if (x > width) {
+    return 'east'
+  }
+  return y > height ? 'north' : 'south'
+}
+/** The middle of a module's front, where it meets the table's edge, and which way it faces (a perimeter pose), from its base. */
+export function moduleFront (base: Pose, pitch: number): Pose {
+  const yaw = (base.yaw - 90 + 360) % 360
+  return { ...inModule(base, pitch, pitch / 2), yaw: yaw > 180 ? yaw - 360 : yaw }
 }

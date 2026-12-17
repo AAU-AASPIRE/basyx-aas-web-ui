@@ -1,23 +1,28 @@
 import type { Element, Model } from './model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
-import { useAASHandling } from '@/composables/AAS/AASHandling'
 import { useAASRepositoryClient } from '@/composables/Client/AASRepositoryClient'
+import { useSMRegistryClient } from '@/composables/Client/SMRegistryClient'
 import { useSMRepositoryClient } from '@/composables/Client/SMRepositoryClient'
 import { useRequestHandling } from '@/composables/RequestHandling'
 import { useEnvStore } from '@/store/EnvironmentStore'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
+import { base64Encode } from '@/utils/EncodeDecodeUtils'
+import { AAS_REPOSITORY_ENDPOINT_PATH, endpointUrl, SUBMODEL_REPOSITORY_ENDPOINT_PATH } from '@/utils/EndpointUrls'
 import { usesSubmodelSuperpath } from '@/utils/InfrastructureUtils'
-import { canonical, coordinate, field, label, submodel } from './model'
+import { canonical, coordinate, field, label, shellKind, submodel } from './model'
+
+/** Submodels a model is loaded without (the first: where a module's endpoints are). */
+export const INTERFACE_SUBMODELS = ['AssetInterfacesDescription', 'AssetInterfacesMappingConfiguration']
 
 /** Keep raw repository documents: viewer-enriched objects must never be written back. */
 export function useRepository () {
   const infrastructure = useInfrastructureStore()
   const environment = useEnvStore()
-  const { fetchAasList } = useAASHandling()
   // The catalog and writes target the selected repository. New shells cannot have
   // registry descriptors yet, and indexing may still be pending during readback.
   const { postAas, putAas, getAasEndpointById } = useAASRepositoryClient()
   const { getSmEndpointById, putSubmodel, postSubmodel, putSubmodelElement } = useSMRepositoryClient()
+  const { fetchSmDescriptorList } = useSMRegistryClient()
   const { getRequest, postRequest } = useRequestHandling()
   const identity = () => JSON.stringify([infrastructure.getSelectedInfrastructure?.id, infrastructure.getAASRepoURL, infrastructure.getSubmodelRepoURL])
   async function read (endpoint: string): Promise<Element> {
@@ -30,17 +35,125 @@ export function useRepository () {
     }
     return result.data as Element
   }
-  async function load (id: string): Promise<Model> {
-    const shell = await read(await getAasEndpointById(id))
-    const ids: string[] = (shell.submodels ?? []).map((ref: Element) => ref.keys?.find((key: Element) => key.type === 'Submodel')?.value).filter(Boolean)
-    return { shell, submodels: await Promise.all(ids.map(sm => read(getSmEndpointById(sm, id)))) }
+  // What the submodel registry says of each submodel (its idShort and semanticId), read with the catalog.
+  let descriptors = new Map<string, Element>()
+  /** The interface submodels: none of the configurator's, and megabytes each (a module's whole OPC UA
+   * interface), so never loaded with a model. Known by the registry's descriptor, else by the id's end. */
+  function isInterface (id: string): string | undefined {
+    const descriptor = descriptors.get(id)
+    const names: string[] = descriptor ? [descriptor.idShort, ...(descriptor.semanticId?.keys ?? []).map((key: Element) => key.value)] : [id.split('/').at(-1) ?? '']
+    return INTERFACE_SUBMODELS.find(name => names.some(found => typeof found === 'string' && found.includes(name)))
   }
-  async function catalog (): Promise<{ models: Model[], failures: string[] }> {
-    const shells = await fetchAasList()
-    const results = await Promise.allSettled(shells.map(shell => load(shell.id)))
+  /** Every item of a listing (``/shells``, ``/submodels?semanticId=``), page by page. */
+  async function listAll (url: string, params: Record<string, string> = {}): Promise<Element[]> {
+    if (!url) {
+      throw new Error('Configure the AAS and submodel repositories in Infrastructure settings.')
+    }
+    const found: Element[] = []
+    let cursor = ''
+    do {
+      const query = new URLSearchParams({ ...params, limit: '500', ...(cursor ? { cursor } : {}) })
+      const result = await getRequest(`${url}?${query}`, 'loading the catalog', true)
+      if (!result.success || !result.data) {
+        throw new Error(`Could not load ${url}.`)
+      }
+      found.push(...(result.data.result ?? []))
+      cursor = result.data.paging_metadata?.cursor ?? ''
+    } while (cursor)
+    return found
+  }
+  /** The shells, raw, in one listing (each read again would double the requests). */
+  const shellList = () => listAll(endpointUrl(infrastructure.getAASRepoURL, AAS_REPOSITORY_ENDPOINT_PATH))
+  const submodelIds = (shell: Element): string[] => (shell.submodels ?? []).map((ref: Element) => ref.keys?.find((key: Element) => key.type === 'Submodel')?.value).filter(Boolean)
+  async function readDescriptors () {
+    descriptors = new Map((await fetchSmDescriptorList().catch(() => [])).map((descriptor: Element) => [descriptor.id, descriptor]))
+  }
+  /** A model without its interface submodels (``interfaces`` gets their ids). */
+  async function load (id: string, interfaces?: string[]): Promise<Model> {
+    return loadShell(await read(await getAasEndpointById(id)), interfaces)
+  }
+  async function loadShell (shell: Element, interfaces?: string[]): Promise<Model> {
+    const ids = submodelIds(shell)
+    const kept = ids.filter(sm => {
+      const skipped = isInterface(sm)
+      if (skipped === INTERFACE_SUBMODELS[0]) {
+        interfaces?.push(sm)
+      }
+      return !skipped
+    })
+    return { shell, submodels: await Promise.all(kept.map(sm => read(getSmEndpointById(sm, shell.id)))) }
+  }
+  /** The models on the server (with ``kinds``, only the AASs of those kinds: see shellKind; an AAS of no
+   * known kind is always loaded), and the id of each one's AssetInterfacesDescription (left out of the models). */
+  async function catalog (options: { kinds?: string[] } = {}): Promise<{ models: Model[], failures: string[], interfaces: Record<string, string> }> {
+    const [all] = await Promise.all([shellList(), readDescriptors()])
+    const shells = options.kinds ? all.filter(shell => [...options.kinds!, 'Other'].includes(shellKind(shell))) : all
+    const lists = shells.map(() => [] as string[])
+    const results = await Promise.allSettled(shells.map((shell, i) => loadShell(shell, lists[i])))
     return {
       models: results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []),
       failures: results.flatMap((result, i) => result.status === 'rejected' ? [label(shells[i])] : []),
+      interfaces: Object.fromEntries(shells.flatMap((shell, i) => lists[i]![0] ? [[shell.id, lists[i]![0]]] : [])),
+    }
+  }
+  /** Every AAS with only the submodels ``parts`` names (by idShort): each whole (``''``), or only the
+   * element at an idShort path (``'Measurements.Coordinates'``), put back where it is in its submodel.
+   * Whole ones are read for all AASs at once by their semanticId where the registry gives it. The
+   * models are partial: for showing, never to be written back. ``interfaces``: as catalog's. */
+  async function overview (parts: Record<string, string>): Promise<{ models: Model[], failures: string[], interfaces: Record<string, string> }> {
+    const [shells] = await Promise.all([shellList(), readDescriptors()])
+    const nameOf = (id: string): string => descriptors.get(id)?.idShort ?? id.split('/').at(-1) ?? ''
+    const wanted = shells.flatMap(shell => submodelIds(shell).filter(id => nameOf(id) in parts).map(id => ({ shell, id, name: nameOf(id) })))
+    const got = new Map<string, Element>()
+    const failures: string[] = []
+    const submodels = endpointUrl(infrastructure.getSubmodelRepoURL, SUBMODEL_REPOSITORY_ENDPOINT_PATH)
+    const semantics = new Set(usesSubmodelSuperpath(infrastructure.getSelectedInfrastructure)
+      ? []
+      : wanted.filter(item => parts[item.name] === '').map(item => descriptors.get(item.id)?.semanticId?.keys?.[0]?.value).filter(Boolean))
+    await Promise.all([...semantics].map(async semantic => {
+      try {
+        for (const sm of await listAll(submodels, { semanticId: base64Encode(semantic) })) {
+          got.set(sm.id, sm)
+        }
+      } catch {
+        // read one by one below
+      }
+    }))
+    await Promise.all(wanted.filter(item => !got.has(item.id)).map(async item => {
+      const url = getSmEndpointById(item.id, item.shell.id)
+      const path = parts[item.name]!
+      try {
+        if (path === '') {
+          got.set(item.id, await read(url))
+          return
+        }
+        const result = await getRequest(`${url}/submodel-elements/${path}`, 'loading a part of a submodel', true, undefined, { suppressStatuses: [404] })
+        if (result.success && result.data) {
+          const wrap = path.split('.').slice(0, -1).reduceRight<Element>((inner, idShort) => ({ modelType: 'SubmodelElementCollection', idShort, value: [inner] }), result.data)
+          got.set(item.id, { modelType: 'Submodel', id: item.id, idShort: item.name, semanticId: descriptors.get(item.id)?.semanticId, submodelElements: [wrap] })
+        }
+      } catch {
+        failures.push(`${label(item.shell)} ${item.name}`)
+      }
+    }))
+    return {
+      models: shells.map(shell => ({ shell, submodels: submodelIds(shell).flatMap(id => got.get(id) ?? []), partial: true })),
+      failures,
+      interfaces: Object.fromEntries(shells.flatMap(shell => {
+        const found = submodelIds(shell).find(id => isInterface(id) === INTERFACE_SUBMODELS[0])
+        return found ? [[shell.id, found]] : []
+      })),
+    }
+  }
+  /** The base URL of an interface in an AssetInterfacesDescription (the OPC UA endpoint of a module):
+   * only that property is read, not the whole description. */
+  async function interfaceEndpoint (shellId: string, smId: string): Promise<string | undefined> {
+    const url = getSmEndpointById(smId, shellId)
+    for (const name of ['interface_opcua', 'InterfaceOPCUA']) {
+      const result = await getRequest(`${url}/submodel-elements/${name}.EndpointMetadata.base`, 'reading a module\'s endpoint', true, undefined, { suppressStatuses: [404] })
+      if (result.success && typeof result.data?.value === 'string') {
+        return result.data.value
+      }
     }
   }
   async function checkOrderReferences (model: Model, baselines: Model[]) {
@@ -178,5 +291,5 @@ export function useRepository () {
       throw new Error(`${error instanceof Error ? error.message : error}${writes ? ` ${writes} document(s) were saved; reload and review the partial result before retrying.` : ''}`, { cause: error })
     }
   }
-  return { catalog, load, save, recordCoordinates, getAasEndpointById, identity }
+  return { catalog, overview, load, save, recordCoordinates, getAasEndpointById, identity, interfaceEndpoint }
 }

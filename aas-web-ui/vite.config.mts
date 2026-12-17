@@ -9,6 +9,7 @@ import Fonts from 'unplugin-fonts/vite'
 import Components from 'unplugin-vue-components/vite'
 import { defineConfig, loadEnv } from 'vite'
 import Vuetify, { transformAssetUrls } from 'vite-plugin-vuetify'
+import wasm from 'vite-plugin-wasm'
 import { vueAutoImportPreset } from './config/auto-imports.js'
 import { ifcAssetsPlugin } from './config/vite-plugin-ifc-assets.ts'
 
@@ -33,6 +34,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       // basicSsl(), // Uncomment to enable HTTPS — requires BaSyx infrastructure to also support HTTPS
       ifcAssetsPlugin(),
+      // zenoh-ts (the Production module's agents view) imports its key expression code as WebAssembly modules.
+      wasm(),
       AutoImport({
         imports: [vueAutoImportPreset],
         dts: 'src/auto-imports.d.ts',
@@ -103,7 +106,11 @@ export default defineConfig(({ mode }) => {
         'monaco-editor/features/register.all',
         'monaco-editor/languages/definitions/xml/register',
         'monaco-editor/languages/features/json/register',
+        // zenoh-ts stays out (below), but its CommonJS dependencies need converting to ES modules.
+        ...['channel-ts', 'typed-duration', 'base64-arraybuffer', 'tslog', '@thi.ng/leb128', 'uuid'].map(name => `@eclipse-zenoh/zenoh-ts > ${name}`),
       ],
+      // Its .wasm imports are left to vite-plugin-wasm, which the pre-bundler does not run.
+      exclude: ['@eclipse-zenoh/zenoh-ts'],
     },
     server: {
       port: 3000,

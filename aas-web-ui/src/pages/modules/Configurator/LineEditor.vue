@@ -181,7 +181,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, asset, children, coordinate, entry, kind, label, moduleCenter, offers, place, pose, tableFrame, tableGeometry } from './model'
+  import { addMember, asset, children, coordinate, entry, kind, label, moduleBase, moduleCenter, offers, place, pose, tableFrame, tableGeometry } from './model'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
   const props = defineProps<{ system: Model, readonly: boolean }>()
@@ -237,11 +237,13 @@
     const g = geometry.value
     if (!g) return []
     const result: { id: string, name: string, pose: Pose }[] = []
+    // A zone's pose is the base of a module there (its back right corner, X towards the table), from where its front meets the edge.
+    const at = (front: Pose) => moduleBase(front, g.pitch)
     for (let x = g.pitch / 2, i = 1; x < g.width; x += g.pitch, i++) {
-      result.push({ id: `north-${i}`, name: `North ${i}`, pose: { x, y: g.height, yaw: 180 } }, { id: `south-${i}`, name: `South ${i}`, pose: { x, y: 0, yaw: 0 } })
+      result.push({ id: `north-${i}`, name: `North ${i}`, pose: at({ x, y: g.height, yaw: 180 }) }, { id: `south-${i}`, name: `South ${i}`, pose: at({ x, y: 0, yaw: 0 }) })
     }
     for (let y = g.pitch / 2, i = 1; y < g.height; y += g.pitch, i++) {
-      result.push({ id: `west-${i}`, name: `West ${i}`, pose: { x: 0, y, yaw: -90 } }, { id: `east-${i}`, name: `East ${i}`, pose: { x: g.width, y, yaw: 90 } })
+      result.push({ id: `west-${i}`, name: `West ${i}`, pose: at({ x: 0, y, yaw: -90 }) }, { id: `east-${i}`, name: `East ${i}`, pose: at({ x: g.width, y, yaw: 90 }) })
     }
     return result
   })

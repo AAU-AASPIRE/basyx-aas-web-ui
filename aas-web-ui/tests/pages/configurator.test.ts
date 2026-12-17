@@ -1,7 +1,7 @@
 import type { Element, Model } from '../../src/pages/modules/Configurator/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleCenter, newPart, newProduct, newSystem, parts, perimeterPose, place, pose, properties, setParameter, tableGeometry } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {
@@ -75,6 +75,22 @@ describe('Configurator reference models and physical placement', () => {
     expect(canonical(t)).toBe(before)
     expect(asset(system)).not.toBe(asset(t))
   })
+  it('makes a table for a line on a server without one: its flyways, size and frame, under modreg\'s identifiers', () => {
+    const t = newTable(3, 4, 240)
+    expect(t.shell.id).toBe(TABLE_AAS.id)
+    expect(asset(t)).toBe(TABLE_AAS.asset)
+    expect(jsonization.assetAdministrationShellFromJsonable(t.shell as never).error).toBeNull()
+    for (const sm of t.submodels) {
+      expect(jsonization.submodelFromJsonable(sm as never).error).toBeNull()
+    }
+    expect(tableGeometry(t)).toMatchObject({ columns: 3, rows: 4, pitch: 240, width: 720, height: 960, measured: true })
+    expect(tableGeometry(t)?.cells).toHaveLength(12)
+    const m = resource('module', [point('ModuleBase', 0, 0)])
+    place(m, t, { x: 0, y: 120, yaw: -90 })
+    expect(pose(m, t)).toEqual({ x: 0, y: 120, yaw: -90 })
+    expect(children(entry(newSystem('Line', 'urn:new:line', t))).map(node => node.globalAssetId)).toEqual([TABLE_AAS.asset])
+    expect(() => newTable(0, 4, 240)).toThrow()
+  })
   it('keeps fill volume consistent with process parameters, capabilities and liquid quantity', () => {
     const model = newProduct('vial', 'Vial', 'urn:test:vial')
     const volume = properties(model).find(node => node.idShort === 'FillVolume')!
@@ -99,7 +115,14 @@ describe('Configurator reference models and physical placement', () => {
     expect(perimeterPose(400, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(-1000, 300, 960, 720, 240)).toBeUndefined()
     expect(perimeterPose(610, 800, 960, 720, 240)).toEqual({ x: 600, y: 720, yaw: 180 })
-    expect(moduleCenter({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 1080, y: 360 })
+    // the base is the module's back right corner, X towards the table: east of the table, facing west, it is the outer north corner
+    expect(moduleBase({ x: 960, y: 360, yaw: 90 }, 240)).toEqual({ x: 1200, y: 480, yaw: 180 })
+    expect(moduleFront({ x: 1200, y: 480, yaw: 180 }, 240)).toEqual({ x: 960, y: 360, yaw: 90 })
+    expect(moduleCenter({ x: 1200, y: 480, yaw: 180 }, 240)).toEqual({ x: 1080, y: 360 })
+    expect(moduleBase({ x: 0, y: 840, yaw: -90 }, 240)).toEqual({ x: -240, y: 720, yaw: 0 })
+    expect(moduleBase({ x: 360, y: 960, yaw: 180 }, 240)).toEqual({ x: 240, y: 1200, yaw: -90 })
+    expect(moduleBase({ x: 360, y: 0, yaw: 0 }, 240)).toEqual({ x: 480, y: -240, yaw: 90 })
+    expect(['west', 'east', 'south', 'north'].map(side => moduleSide({ west: { x: -240, y: 0, yaw: 0 }, east: { x: 960, y: 240, yaw: 180 }, south: { x: 480, y: -240, yaw: 90 }, north: { x: 240, y: 1200, yaw: -90 } }[side]!, 240, 720, 960))).toEqual(['west', 'east', 'south', 'north'])
   })
   it('attaches a previously unplaced module by adding its optional RelativeTo reference', () => {
     const base = point('ModuleBase', 0, 0)
