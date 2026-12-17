@@ -24,7 +24,7 @@
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="refresh">Read the AAS server again</v-btn>
     </div>
 
-    <LineControls class="mb-4" :connected="false" />
+    <LineControls class="mb-4" />
 
     <div class="d-flex align-center ga-2 mb-3 text-body-small flex-wrap">
       <v-icon :color="stream.color" icon="mdi-circle" size="x-small" />

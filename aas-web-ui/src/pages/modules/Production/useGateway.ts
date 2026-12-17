@@ -1,0 +1,73 @@
+import type { CommandEntry, LineView, UnitMode } from './gateway'
+import { useInfrastructureStore } from '@/store/InfrastructureStore'
+import { BY } from './gateway'
+import { liveEndpoints } from './live'
+
+const PERIOD = 2000
+
+// One reading of the gateway for every view that shows the line; polled while any of them is open.
+const view = ref<LineView>()
+const connected = ref(false)
+const error = ref('')
+const sending = ref('')
+let users = 0
+let timer: ReturnType<typeof setInterval> | undefined
+
+/** The line's state, mode and machines from its gateway (``GET /line``), and its commands. */
+export function useGateway () {
+  const infrastructure = useInfrastructureStore()
+  const url = computed(() => liveEndpoints(infrastructure.getAASRepoURL).gateway)
+
+  async function read () {
+    try {
+      const answer = await fetch(`${url.value}/line`)
+      if (!answer.ok) {
+        throw new Error(`${answer.status} ${answer.statusText}`)
+      }
+      view.value = await answer.json() as LineView
+      connected.value = true
+      error.value = ''
+    } catch (error_) {
+      connected.value = false
+      error.value = `The line's gateway (${url.value}) does not answer: ${String(error_)}`
+    }
+  }
+
+  async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
+    sending.value = String(body.command ?? body.orchestrator ?? '')
+    try {
+      const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
+      const entry = await answer.json() as CommandEntry
+      await read()
+      return entry
+    } finally {
+      sending.value = ''
+    }
+  }
+
+  /** A command (``mode`` with the unit mode), with why: the gateway journals both. */
+  function command (name: string, why: string, mode?: UnitMode) {
+    return send('/line/command', { command: name, why, ...(mode ? { mode } : {}) })
+  }
+
+  function orchestrator (name: 'mas' | 'bt', why: string) {
+    return send('/line/orchestrator', { orchestrator: name, why })
+  }
+
+  onMounted(() => {
+    users++
+    if (users === 1) {
+      void read()
+      timer = setInterval(() => void read(), PERIOD)
+    }
+  })
+  onUnmounted(() => {
+    users--
+    if (users === 0 && timer) {
+      clearInterval(timer)
+      timer = undefined
+    }
+  })
+
+  return { view, connected, error, sending, url, read, command, orchestrator }
+}

@@ -1,6 +1,7 @@
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
+import { followed, machinesSummary } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -78,7 +79,7 @@ describe('Production: the modules\' services', () => {
 
 describe('Production: the live data', () => {
   it('finds the brokers on the AAS repository\'s host unless the browser sets them', () => {
-    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', topic: 'aaspire/lab/table' })
+    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', gateway: 'http://172.20.100.172:8096', topic: 'aaspire/lab/table' })
     expect(liveEndpoints('', key => key === 'production.mqtt' ? 'ws://localhost:9001' : null).mqtt).toBe('ws://localhost:9001')
   })
 
@@ -240,5 +241,26 @@ describe('Production: the robots', () => {
     expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 90, source: 'root' })
     expect(frameLabel(kuka1!)).toBe('KUKA1_base')
     expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 90 })
+  })
+})
+
+describe('Production: the line\'s machines under its state machine', () => {
+  const machines = [
+    { agent: 'capper', kind: 'resource', state: 'Stopped', mode: 'Manual' },
+    { agent: 'filler', kind: 'resource', state: 'Stopped', mode: 'Manual' },
+    { agent: 'transport', kind: 'transport', state: 'Execute', mode: 'Production' },
+  ]
+
+  it('sums the machines up by state and names those not in the line\'s mode', () => {
+    expect(machinesSummary(machines, 'Manual')).toBe('2 Stopped, 1 Execute; not in Manual: transport (Production)')
+    expect(machinesSummary(machines.slice(0, 2), 'Manual')).toBe('2 Stopped')
+    expect(machinesSummary([], 'Production')).toBe('no machine has reported')
+  })
+
+  it('says whether every machine has followed the line into its state and mode', () => {
+    const view = { state: 'Stopped', mode: 'Manual' as const, since: 0, orchestrator: 'mas' as const, commands: {} }
+    expect(followed({ ...view, machines })).toBe(false)
+    expect(followed({ ...view, machines: machines.slice(0, 2) })).toBe(true)
+    expect(followed({ ...view, state: 'Idle', mode: 'Production', machines: [{ agent: 'filler', kind: 'resource', state: 'Execute', mode: 'Production' }] })).toBe(true)
   })
 })

@@ -5,9 +5,9 @@ import type { Geometry } from './useLine'
 export const LINE = 'lab'
 
 /** Where the live data comes from: the table over MQTT on WebSockets (Mosquitto, 9001; the planar
- * controller publishes it, MQTT_URL) and the agents over Zenoh's remote API (zenoh-ws, 10000), both on
- * the host of the AAS repository unless set in the browser (localStorage ``production.mqtt``,
- * ``production.zenoh``). */
+ * controller publishes it, MQTT_URL), the agents over Zenoh's remote API (zenoh-ws, 10000) and the line's
+ * state and commands from the gateway (aaspire-mas, 8096), all on the host of the AAS repository unless set
+ * in the browser (localStorage ``production.mqtt``, ``production.zenoh``, ``production.gateway``). */
 export function liveEndpoints (repository: string, stored: (key: string) => string | null = key => localStorage.getItem(key)) {
   let host = 'localhost'
   try {
@@ -18,6 +18,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
   return {
     mqtt: stored('production.mqtt') || `ws://${host}:9001`,
     zenoh: stored('production.zenoh') || `ws://${host}:10000`,
+    gateway: stored('production.gateway') || `http://${host}:8096`,
     topic: `aaspire/${LINE}/table`,
   }
 }
