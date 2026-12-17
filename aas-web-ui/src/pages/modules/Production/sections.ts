@@ -3,6 +3,8 @@ export interface Section { path: string, title: string, icon: string, group: 'op
 
 export const sections: Section[] = [
   { path: 'live', title: 'Live', icon: 'mdi-play-circle-outline', group: 'operate' },
+  // The order manager's orders (modorder): planned against the line, checked, released to the BT orchestrator.
+  { path: 'orders', title: 'Orders', icon: 'mdi-clipboard-play-outline', group: 'operate' },
   { path: 'mas', title: 'Agents (MAS)', icon: 'mdi-account-network-outline', group: 'operate' },
   { path: 'bt', title: 'BT orchestrator', icon: 'mdi-file-tree-outline', group: 'operate' },
   { path: 'health', title: 'Health', icon: 'mdi-heart-pulse', group: 'operate' },

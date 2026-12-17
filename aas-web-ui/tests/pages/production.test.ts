@@ -5,6 +5,7 @@ import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } f
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
 import { LAB_ROBOTS, robotFrame } from '../../src/pages/modules/Production/robots'
+import routes from '../../src/pages/modules/Production/routes'
 import { sections } from '../../src/pages/modules/Production/sections'
 
 function module (idShort: string, endpoint?: string) {
@@ -73,6 +74,14 @@ describe('Production: the modules\' services', () => {
   it('lists every section once, operate before configure', () => {
     expect(new Set(sections.map(section => section.path)).size).toBe(sections.length)
     expect(sections.findIndex(section => section.group === 'configure')).toBeGreaterThan(sections.findLastIndex(section => section.group === 'operate'))
+  })
+
+  it('routes every section, the order manager\'s orders among them', () => {
+    const paths = routes.children.map(route => route.path)
+    for (const section of sections) {
+      expect(paths.some(path => path === section.path || (path.endsWith('/:section') && section.path.startsWith(path.slice(0, -':section'.length))))).toBe(true)
+    }
+    expect(sections.find(section => section.path === 'orders')?.group).toBe('operate')
   })
 })
 
