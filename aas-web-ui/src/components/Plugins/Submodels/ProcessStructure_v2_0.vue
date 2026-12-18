@@ -311,6 +311,7 @@
 
   .process-lane-head {
     position: relative;
+    width: 8px; /* the bar's: vue-flow shows no node it measures as 0 wide */
     pointer-events: none;
   }
 
