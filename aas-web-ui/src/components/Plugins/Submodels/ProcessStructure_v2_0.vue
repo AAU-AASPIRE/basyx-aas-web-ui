@@ -78,8 +78,12 @@
               <Controls :show-interactive="false" />
 
               <template #node-lane="{ data }">
-                <div class="process-lane" :style="{ borderColor: data.colour, height: `${data.height}px`, width: `${data.width}px` }">
-                  <span class="process-lane__label" :style="{ color: data.colour, width: `${GUTTER - 20}px` }">{{ data.label }}</span>
+                <div
+                  class="process-lane"
+                  :class="{ 'process-lane--odd': data.index % 2 === 1 }"
+                  :style="{ '--lane-colour': data.colour, height: `${data.height}px`, width: `${data.width}px` }"
+                >
+                  <span class="process-lane__label" :style="{ background: data.colour, maxWidth: `${GUTTER - 24}px` }">{{ data.label }}</span>
                 </div>
               </template>
 
@@ -98,6 +102,19 @@
                 </div>
               </template>
             </VueFlow>
+
+            <!-- The lanes' names, pinned to the canvas's left edge once their gutter is panned out of view, so a card's
+                 resource stays readable anywhere along a wide graph. -->
+            <div v-if="pinned" aria-hidden="true" class="process-pins">
+              <div
+                v-for="pin in pins"
+                :key="pin.label"
+                class="process-pin"
+                :style="{ top: `${pin.top}px`, height: `${pin.height}px`, borderColor: pin.colour }"
+              >
+                <span class="process-pin__label" :style="{ background: pin.colour }">{{ pin.label }}</span>
+              </div>
+            </div>
           </div>
         </Teleport>
       </template>
@@ -136,7 +153,8 @@
   const GUTTER = 170 // the lanes' names, left of the cards
   const flowId = `process-structure-${useId()}`
   const READABLE = 0.6 // the least zoom at which a card's text can be read
-  const { dimensions, fitView, setViewport } = useVueFlow({ id: flowId })
+  const LANE_GAP = 6 // the space between two lanes' bands
+  const { dimensions, fitView, setViewport, viewport } = useVueFlow({ id: flowId })
 
   const reading = computed((): { graph: ProcessGraph, error: string } => {
     try {
@@ -154,16 +172,20 @@
   const near = computed(() => new Set([selected.value, ...graph.value.edges.flatMap(e =>
     e.first === selected.value ? [e.second] : (e.second === selected.value ? [e.first] : []))]))
 
+  const laid = computed(() => layout(graph.value, WIDTH, HEIGHT))
+  const span = computed(() => Math.max(0, ...columns(graph.value).values()) * WIDTH + CARD.width + GUTTER + 30)
+
+  // Each lane a band tinted in its colour across the whole graph, the bands apart by a gap.
   const flowNodes = computed((): Node[] => {
-    const { placed, laneTops, laneHeights } = layout(graph.value, WIDTH, HEIGHT)
-    const span = Math.max(0, ...columns(graph.value).values()) * WIDTH + CARD.width + GUTTER + 30
+    const { placed, laneTops, laneHeights } = laid.value
     const lanes: Node[] = graph.value.lanes.map((lane, i) => ({
       id: `lane:${lane}`,
       type: 'lane',
-      position: { x: -GUTTER, y: laneTops[i]! },
+      position: { x: -GUTTER, y: laneTops[i]! + LANE_GAP / 2 },
       selectable: false,
+      focusable: false,
       zIndex: -1,
-      data: { label: lane, colour: laneColour(i), height: laneHeights[i]! + 0, width: span },
+      data: { label: lane, index: i, colour: laneColour(i), height: laneHeights[i]! - LANE_GAP, width: span.value },
     }))
     const at = new Map(placed.map(p => [p.name, p]))
     const processes: Node[] = graph.value.processes.map(p => {
@@ -213,6 +235,19 @@
     })
   })
 
+  // The pinned names: shown once the gutter's names are half out of view, each beside its lane on the screen.
+  const pinned = computed(() => viewport.value.x < (GUTTER / 2) * viewport.value.zoom)
+  const pins = computed(() => {
+    const { y, zoom } = viewport.value
+    const { laneTops, laneHeights } = laid.value
+    return graph.value.lanes.map((lane, i) => ({
+      label: lane,
+      colour: laneColour(i),
+      top: y + (laneTops[i]! + LANE_GAP / 2) * zoom,
+      height: (laneHeights[i]! - LANE_GAP) * zoom,
+    }))
+  })
+
   function select (name: string): void {
     if (name.startsWith('lane:')) return
     selected.value = selected.value === name ? '' : name
@@ -227,8 +262,8 @@
   // panned to (a line's graph is several times wider than tall).
   function fit (): void {
     void nextTick(() => setTimeout(() => {
-      const { laneHeights } = layout(graph.value, WIDTH, HEIGHT)
-      const width = Math.max(0, ...columns(graph.value).values()) * WIDTH + CARD.width + GUTTER + 30
+      const { laneHeights } = laid.value
+      const width = span.value
       const height = laneHeights.reduce((sum, h) => sum + h, 0)
       const { width: w, height: h } = dimensions.value
       if (!w || !h || !height) {
@@ -269,18 +304,57 @@
   }
 
   .process-lane {
-    border-left: 4px solid;
-    border-radius: 4px;
-    background: rgba(127, 127, 127, 0.06);
+    border: 1px solid color-mix(in srgb, var(--lane-colour) 45%, transparent);
+    border-left: 8px solid var(--lane-colour);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--lane-colour) 9%, transparent);
     pointer-events: none;
+  }
+
+  .process-lane--odd {
+    background: color-mix(in srgb, var(--lane-colour) 15%, transparent);
   }
 
   .process-lane__label {
     display: inline-block;
+    margin: 8px 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    color: #fff;
     font-size: 13px;
     font-weight: 600;
-    padding: 6px 10px;
+    line-height: 1.3;
     overflow-wrap: anywhere;
+  }
+
+  .process-pins {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .process-pin {
+    position: absolute;
+    left: 0;
+    border-left: 6px solid;
+  }
+
+  .process-pin__label {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    max-width: 160px;
+    padding: 2px 8px;
+    border-radius: 0 4px 4px 0;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0.92;
   }
 
   .process-node {
