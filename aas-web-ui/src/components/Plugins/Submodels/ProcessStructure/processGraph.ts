@@ -29,7 +29,7 @@ export interface EdgeView {
 export interface ProcessGraph {
   processes: ProcessView[]
   edges: EdgeView[]
-  lanes: string[] // resource types, in the order their first process appears
+  lanes: string[] // resource types, as in a Gantt chart: by the column they start in, then the one they end in
 }
 
 type Element = Record<string, any>
@@ -108,7 +108,28 @@ export function readProcessGraph (submodel: Element): ProcessGraph {
   const edges = children(child(submodel, `${STRUCTURE}/PrecedesSet/1/0`) ?? {})
     .filter(e => semanticId(e) === `${STRUCTURE}/Precedes/1/0`)
     .map(e => readEdge(e))
-  return { processes, edges, lanes: [...new Set(processes.map(p => p.resourceType))] }
+  const graph = { processes, edges, lanes: [...new Set(processes.map(p => p.resourceType))] }
+  return { ...graph, lanes: ganttOrder(graph) }
+}
+
+/**
+ * The lanes as in a Gantt chart: the one whose processes start earliest on top, then down the graph, so the work runs
+ * from the top left to the bottom right. Lanes starting in one column: the one ending first on top; then the one whose
+ * first process comes first in the submodel.
+ */
+export function ganttOrder (graph: ProcessGraph): string[] {
+  const at = columns(graph)
+  const span = new Map<string, { start: number, end: number }>()
+  for (const p of graph.processes) {
+    const column = at.get(p.name) ?? 0
+    const seen = span.get(p.resourceType)
+    span.set(p.resourceType, seen
+      ? { start: Math.min(seen.start, column), end: Math.max(seen.end, column) }
+      : { start: column, end: column })
+  }
+  const first = (lane: string): number => graph.processes.findIndex(p => p.resourceType === lane)
+  return graph.lanes.toSorted((a, b) =>
+    (span.get(a)!.start - span.get(b)!.start) || (span.get(a)!.end - span.get(b)!.end) || (first(a) - first(b)))
 }
 
 /** Each process's column: the length of the longest chain of edges before it (0 for one with none). */
