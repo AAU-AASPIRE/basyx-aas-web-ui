@@ -80,14 +80,28 @@
               <td class="text-end">{{ order.details.quantity }}</td>
               <td><v-chip size="small" variant="tonal">{{ draftIds.has(order.model.shell.id) ? 'Unsaved draft' : order.details.status || 'Not specified' }}</v-chip></td>
 
-              <td><v-btn
-                :aria-label="`Inspect order ${order.details.name}`"
-                :disabled="draftIds.has(order.model.shell.id)"
-                icon="mdi-open-in-new"
-                size="small"
-                variant="text"
-                @click="$emit('inspect', order.model)"
-              /></td>
+              <td class="text-no-wrap">
+                <v-btn
+                  v-if="!draftIds.has(order.model.shell.id) && releasable(order.model)"
+                  :aria-label="`Release order ${order.details.name}`"
+                  color="primary"
+                  :disabled="disabled"
+                  prepend-icon="mdi-play-circle-outline"
+                  size="small"
+                  title="Hand the order to the line's agents: they produce it once the line is started (Live, Start)"
+                  variant="tonal"
+                  @click="$emit('release', order.model)"
+                >Release</v-btn>
+
+                <v-btn
+                  :aria-label="`Inspect order ${order.details.name}`"
+                  :disabled="draftIds.has(order.model.shell.id)"
+                  icon="mdi-open-in-new"
+                  size="small"
+                  variant="text"
+                  @click="$emit('inspect', order.model)"
+                />
+              </td>
             </tr>
           </tbody>
         </v-table>
@@ -101,9 +115,9 @@
 <script setup lang="ts">
   import type { Model } from './model'
   import { isProduct, kind, label, submodel } from './model'
-  import { createOrder, orderDetails, orderError } from './orders'
+  import { createOrder, orderDetails, orderError, releasable } from './orders'
   const props = defineProps<{ models: Model[], draftIds: Set<string>, disabled: boolean }>()
-  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model] }>()
+  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model], release: [model: Model] }>()
   const pending = ref('')
   const name = ref('')
   const quantity = ref('1')

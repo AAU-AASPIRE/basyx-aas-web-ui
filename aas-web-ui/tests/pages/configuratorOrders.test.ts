@@ -1,7 +1,7 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
 import { clone, newProduct, submodel } from '../../src/pages/modules/Configurator/model'
-import { createOrder, orderDetails, orderError } from '../../src/pages/modules/Configurator/orders'
+import { createOrder, orderDetails, orderError, releasable, releaseOrder } from '../../src/pages/modules/Configurator/orders'
 
 const product = newProduct('vial', 'Vial', 'urn:product')
 const system = { shell: { id: 'urn:line' }, submodels: [{ modelType: 'Submodel', id: 'urn:line:composition', idShort: 'HierarchicalStructures' }] }
@@ -16,6 +16,15 @@ describe('Production orders', () => {
     expect(info.submodelElements.find((node: any) => node.idShort === 'ProductionSequence').value.keys[0].value).toBe(submodel(product, 'ProductionSequence')!.id)
     expect(orderDetails(createOrder({ ...input, quantity: '1e3' })).quantity).toBe('1000')
     expect(createOrder(input).shell.id).not.toBe(order.shell.id)
+  })
+  it('releases a created order only, as a copy with its status Released', () => {
+    const order = createOrder(input)
+    expect(releasable(order)).toBe(true)
+    const released = releaseOrder(order)
+    expect(orderDetails(released).status).toBe('Released')
+    expect(orderDetails(order).status).toBe('Created')
+    expect(releasable(released)).toBe(false)
+    expect(() => releaseOrder(released)).toThrow('Only an order that is created')
   })
   it.each(['0', '-1', '1.2', '', 'NaN', 'Infinity', '9007199254740992'])('rejects invalid quantity %s', quantity => {
     expect(() => createOrder({ ...input, quantity })).toThrow('positive whole')

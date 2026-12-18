@@ -96,6 +96,7 @@
         :models="models"
         @create="addOrder"
         @inspect="inspect"
+        @release="release"
       />
 
       <ProcessAssignments
@@ -167,7 +168,7 @@
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { asset, children, clone, coordinate, entry, families, isProduct, kind, label, newProduct, submodel } from './model'
-  import { orderDetails } from './orders'
+  import { orderDetails, releaseOrder } from './orders'
   import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
@@ -381,6 +382,26 @@
         error.value = String(error_)
         needsReload.value = true
       }
+    } finally {
+      if (ticket === generation) busy.value = false
+    }
+  }
+  /** An order released: its Status written (Released) and read back; the line's agents take it from there. */
+  async function release (model: Model) {
+    if (working.value || dirty.value || !editable.value) return
+    const ticket = generation
+    busy.value = true
+    notice.value = ''
+    error.value = ''
+    try {
+      const baseline = baselines.value.find(old => old.shell.id === model.shell.id) ?? model
+      const [saved] = await repository.save([releaseOrder(clone(baseline))], [clone(baseline)])
+      if (ticket !== generation || !saved) return
+      replace(clone(saved))
+      baselines.value = [...baselines.value.filter(old => old.shell.id !== saved.shell.id), clone(saved)]
+      notice.value = `Released ${orderDetails(saved).name}: the line's agents produce it once the line is started (Live, Start).`
+    } catch (error_) {
+      if (ticket === generation) error.value = String(error_)
     } finally {
       if (ticket === generation) busy.value = false
     }
