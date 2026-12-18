@@ -114,7 +114,7 @@
               >
                 <span
                   class="process-pin__label"
-                  :style="{ background: pin.colour, maxWidth: `${GUTTER - 24}px`, transform: `scale(${viewport.zoom})` }"
+                  :style="{ background: pin.colour, maxWidth: `${GUTTER - 24}px`, top: `${8 * viewport.zoom}px`, left: `${10 * viewport.zoom}px`, transform: `scale(${viewport.zoom})` }"
                 >{{ pin.label }}</span>
               </div>
             </div>
@@ -350,7 +350,7 @@
     top: 0;
     left: 0;
     padding: 3px 8px;
-    border-radius: 0 4px 4px 0;
+    border-radius: 4px;
     transform-origin: top left;
     color: #fff;
     font-size: 13px;
