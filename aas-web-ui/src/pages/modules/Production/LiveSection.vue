@@ -115,28 +115,12 @@
           </v-list>
         </v-card>
 
-        <v-card
-          border
+        <ShuttlesCard
           class="mt-4"
-          flat
-          rounded="lg"
-          title="Shuttles"
-        >
-          <v-list density="compact">
-            <v-list-item
-              v-for="item in message?.shuttles ?? []"
-              :key="item.id"
-              :active="selected === item.name"
-              :subtitle="item.x === undefined ? 'no position yet' : `${item.x}, ${item.y} mm · ${item.rz}° · ${item.xbot}`"
-              :title="`${item.id} · ${item.name}`"
-              @click="selected = item.name"
-            >
-              <template #append><v-chip :color="stateColor(item.state)" size="small" variant="tonal">{{ item.state }}</v-chip></template>
-            </v-list-item>
-          </v-list>
-
-          <v-card-text v-if="!message">No shuttle data: the planar controller publishes it with MQTT_URL set.</v-card-text>
-        </v-card>
+          :selected="selected"
+          :shuttles="message?.shuttles ?? []"
+          @select="selected = $event"
+        />
 
         <v-card
           border
@@ -170,6 +154,7 @@
   import type { Robot } from './robots'
   import { asset, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
+  import ShuttlesCard from './components/ShuttlesCard.vue'
   import StockCard from './components/StockCard.vue'
   import TableBoard from './components/TableBoard.vue'
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'

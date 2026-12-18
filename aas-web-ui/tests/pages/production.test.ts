@@ -2,7 +2,7 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { followed, machinesSummary, stockCall, stockLabel, stockRows } from '../../src/pages/modules/Production/gateway'
+import { followed, machinesSummary, shuttleRows, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -292,5 +292,28 @@ describe('Production: the modules\' stock', () => {
     expect(stockLabel(capping!.stock)).toBe('off: never runs out')
     expect(stockCall(stoppering!)).toBe('Low: refill stoppering\'s Stoppers')
     expect(stockCall(unloading!)).toBe('Full: take the full 12 vials, 18 mm away from unloading')
+  })
+})
+
+describe('Production: the shuttles back in service', () => {
+  it('marks the shuttles the table\'s agent has out of service or resting, and lists one lifted off the table', () => {
+    const machines: Machine[] = [
+      { agent: 'filling', kind: 'resource', state: 'Execute' },
+      { agent: 'transport', kind: 'transport', state: 'Execute', shuttles: 3, out: [2, 3], resting: [1] },
+    ]
+    const table = tableMachine(machines)
+    expect(table?.agent).toBe('transport')
+    const rows = shuttleRows([
+      { id: 2, name: 'PlanarShuttle2', state: 'Aborted', x: 60, y: 180, rz: 90, xbot: 'OBSTACLE' },
+      { id: 1, name: 'PlanarShuttle1', state: 'Execute' },
+    ], table)
+    expect(rows.map(row => [row.id, row.state, row.out, row.resting])).toEqual([
+      [1, 'Hands off', false, true],
+      [2, 'Out of service', true, false],
+      [3, 'Out of service', true, false],
+    ])
+    expect(rows[1].where).toBe('60, 180 mm · 90° · OBSTACLE')
+    expect(rows[2].where).toBe('not on the table')
+    expect(shuttleRows([{ id: 1, name: 'PlanarShuttle1', state: 'Idle' }]).map(row => row.state)).toEqual(['Idle'])
   })
 })

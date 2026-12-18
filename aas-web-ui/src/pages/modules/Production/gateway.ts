@@ -17,6 +17,48 @@ export interface Machine {
   taken_out?: boolean
   /** What its skills use up or fill, by name (aaspire-mas ``protocols/stock.py``). */
   stock?: Record<string, Stock>
+  /** The table's (its transport agent's): how many shuttles it has, those out of service (a fault, lifted off:
+   * a person clears them and says so) and those just back in service (still, the person's hands off the table). */
+  shuttles?: number
+  out?: number[]
+  resting?: number[]
+}
+
+/** A shuttle as the operator sees it: from the planar controller's stream and the table's agent. */
+export interface ShuttleRow {
+  id: number
+  name: string
+  /** The controller's state (or "Out of service", "Hands off" from the table's agent). */
+  state: string
+  where: string
+  out: boolean
+  resting: boolean
+}
+
+/** The table's machine: the one that says how many shuttles it has. */
+export function tableMachine (machines: Machine[]): Machine | undefined {
+  return machines.find(machine => machine.kind === 'transport' || machine.shuttles !== undefined)
+}
+
+/** Every shuttle, by id: those the controller streams, and those the table's agent has out of service though
+ * the stream does not show them (lifted off the table). */
+export function shuttleRows (streamed: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string }[],
+  table?: Machine): ShuttleRow[] {
+  const out = new Set(table?.out)
+  const resting = new Set(table?.resting)
+  const rows: ShuttleRow[] = streamed.map(item => ({
+    id: item.id,
+    name: item.name,
+    state: out.has(item.id) ? 'Out of service' : (resting.has(item.id) ? 'Hands off' : item.state),
+    where: item.x === undefined ? 'no position yet' : `${item.x}, ${item.y} mm · ${item.rz}° · ${item.xbot}`,
+    out: out.has(item.id),
+    resting: resting.has(item.id),
+  }))
+  const shown = new Set(rows.map(row => row.id))
+  for (const id of [...out].filter(id => !shown.has(id))) {
+    rows.push({ id, name: `Shuttle ${id}`, state: 'Out of service', where: 'not on the table', out: true, resting: false })
+  }
+  return rows.toSorted((a, b) => a.id - b.id)
 }
 
 /** A module's stock: a supply that runs out (stoppers, the infeed nest) or a collection that fills up (the
