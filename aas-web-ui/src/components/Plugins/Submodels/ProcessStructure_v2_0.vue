@@ -82,8 +82,13 @@
                   class="process-lane"
                   :class="{ 'process-lane--odd': data.index % 2 === 1 }"
                   :style="{ '--lane-colour': data.colour, height: `${data.height}px`, width: `${data.width}px` }"
-                >
-                  <span class="process-lane__label" :style="{ background: data.colour, maxWidth: `${GUTTER - 24}px` }">{{ data.label }}</span>
+                />
+              </template>
+
+              <template #node-lane-head="{ data }">
+                <div class="process-lane-head" :style="{ height: `${data.height}px`, transform: `translateX(${pinShift}px)` }">
+                  <span class="process-lane-head__bar" :style="{ background: data.colour }" />
+                  <span class="process-lane-head__label" :style="{ background: data.colour, maxWidth: `${GUTTER - 24}px` }">{{ data.label }}</span>
                 </div>
               </template>
 
@@ -103,21 +108,6 @@
               </template>
             </VueFlow>
 
-            <!-- The lanes' names, pinned to the canvas's left edge once their gutter is panned out of view, so a card's
-                 resource stays readable anywhere along a wide graph. -->
-            <div v-if="pinned" aria-hidden="true" class="process-pins">
-              <div
-                v-for="pin in pins"
-                :key="pin.label"
-                class="process-pin"
-                :style="{ top: `${pin.top}px`, height: `${pin.height}px`, borderColor: pin.colour, borderLeftWidth: `${8 * viewport.zoom}px` }"
-              >
-                <span
-                  class="process-pin__label"
-                  :style="{ background: pin.colour, maxWidth: `${GUTTER - 24}px`, top: `${8 * viewport.zoom}px`, left: `${10 * viewport.zoom}px`, transform: `scale(${viewport.zoom})` }"
-                >{{ pin.label }}</span>
-              </div>
-            </div>
           </div>
         </Teleport>
       </template>
@@ -190,6 +180,17 @@
       zIndex: -1,
       data: { label: lane, index: i, colour: laneColour(i), height: laneHeights[i]! - LANE_GAP, width: span.value },
     }))
+    // A lane's bar and name, above the cards (they slide over them when pinned), letting clicks through.
+    const heads: Node[] = graph.value.lanes.map((lane, i) => ({
+      id: `lane-head:${lane}`,
+      type: 'lane-head',
+      position: { x: -GUTTER, y: laneTops[i]! + LANE_GAP / 2 },
+      selectable: false,
+      focusable: false,
+      zIndex: 5,
+      style: { pointerEvents: 'none' },
+      data: { label: lane, colour: laneColour(i), height: laneHeights[i]! - LANE_GAP },
+    }))
     const at = new Map(placed.map(p => [p.name, p]))
     const processes: Node[] = graph.value.processes.map(p => {
       const where = at.get(p.name)!
@@ -204,7 +205,7 @@
         },
       }
     })
-    return [...lanes, ...processes]
+    return [...lanes, ...processes, ...heads]
   })
 
   // An edge curves (it does not share a channel with others) in the colour of the lane it leaves; a guarded one is
@@ -238,22 +239,12 @@
     })
   })
 
-  // The pinned names: shown once the gutter's names are half out of view, each beside its lane on the screen and
-  // scaled with the zoom, so they look like the gutter's names.
-  const pinned = computed(() => viewport.value.x < (GUTTER / 2) * viewport.value.zoom)
-  const pins = computed(() => {
-    const { y, zoom } = viewport.value
-    const { laneTops, laneHeights } = laid.value
-    return graph.value.lanes.map((lane, i) => ({
-      label: lane,
-      colour: laneColour(i),
-      top: y + (laneTops[i]! + LANE_GAP / 2) * zoom,
-      height: (laneHeights[i]! - LANE_GAP) * zoom,
-    }))
-  })
+  // How far a lane's bar and name slide right so they stay at the canvas's left edge once the gutter is panned out of
+  // view (in the graph's units, so they scale with it), and a card's resource stays readable along a wide graph.
+  const pinShift = computed(() => Math.max(0, Math.min(span.value - GUTTER, GUTTER - viewport.value.x / viewport.value.zoom)))
 
   function select (name: string): void {
-    if (name.startsWith('lane:')) return
+    if (name.startsWith('lane:') || name.startsWith('lane-head:')) return
     selected.value = selected.value === name ? '' : name
   }
 
@@ -309,7 +300,6 @@
 
   .process-lane {
     border: 1px solid color-mix(in srgb, var(--lane-colour) 45%, transparent);
-    border-left: 8px solid var(--lane-colour);
     border-radius: 6px;
     background: color-mix(in srgb, var(--lane-colour) 9%, transparent);
     pointer-events: none;
@@ -319,47 +309,33 @@
     background: color-mix(in srgb, var(--lane-colour) 15%, transparent);
   }
 
-  .process-lane__label {
-    display: inline-block;
-    margin: 8px 10px;
-    padding: 3px 8px;
-    border-radius: 4px;
-    color: #fff;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.3;
-    overflow-wrap: anywhere;
-  }
-
-  .process-pins {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
+  .process-lane-head {
+    position: relative;
     pointer-events: none;
-    z-index: 5;
   }
 
-  .process-pin {
-    position: absolute;
-    left: 0;
-    border-left: 8px solid;
-  }
-
-  .process-pin__label {
+  .process-lane-head__bar {
     position: absolute;
     top: 0;
+    bottom: 0;
     left: 0;
+    width: 8px;
+    border-radius: 6px 0 0 6px;
+  }
+
+  .process-lane-head__label {
+    position: absolute;
+    top: 8px;
+    left: 18px;
     padding: 3px 8px;
     border-radius: 4px;
-    transform-origin: top left;
     color: #fff;
     font-size: 13px;
-    line-height: 1.3;
     font-weight: 600;
+    line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    opacity: 0.92;
   }
 
   .process-node {
