@@ -110,9 +110,12 @@
                 v-for="pin in pins"
                 :key="pin.label"
                 class="process-pin"
-                :style="{ top: `${pin.top}px`, height: `${pin.height}px`, borderColor: pin.colour }"
+                :style="{ top: `${pin.top}px`, height: `${pin.height}px`, borderColor: pin.colour, borderLeftWidth: `${8 * viewport.zoom}px` }"
               >
-                <span class="process-pin__label" :style="{ background: pin.colour }">{{ pin.label }}</span>
+                <span
+                  class="process-pin__label"
+                  :style="{ background: pin.colour, maxWidth: `${GUTTER - 24}px`, transform: `scale(${viewport.zoom})` }"
+                >{{ pin.label }}</span>
               </div>
             </div>
           </div>
@@ -235,7 +238,8 @@
     })
   })
 
-  // The pinned names: shown once the gutter's names are half out of view, each beside its lane on the screen.
+  // The pinned names: shown once the gutter's names are half out of view, each beside its lane on the screen and
+  // scaled with the zoom, so they look like the gutter's names.
   const pinned = computed(() => viewport.value.x < (GUTTER / 2) * viewport.value.zoom)
   const pins = computed(() => {
     const { y, zoom } = viewport.value
@@ -338,18 +342,19 @@
   .process-pin {
     position: absolute;
     left: 0;
-    border-left: 6px solid;
+    border-left: 8px solid;
   }
 
   .process-pin__label {
     position: absolute;
-    top: 4px;
+    top: 0;
     left: 0;
-    max-width: 160px;
-    padding: 2px 8px;
+    padding: 3px 8px;
     border-radius: 0 4px 4px 0;
+    transform-origin: top left;
     color: #fff;
-    font-size: 12px;
+    font-size: 13px;
+    line-height: 1.3;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
