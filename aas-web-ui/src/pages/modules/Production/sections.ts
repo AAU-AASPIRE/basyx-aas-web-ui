@@ -1,5 +1,6 @@
-/** The Production module's sections, as the sidebar lists them: to operate the line, and to configure it. */
-export interface Section { path: string, title: string, icon: string, group: 'operate' | 'configure' }
+/** The Production module's sections, as the sidebar lists them: to operate the line, to configure it, and to analyse
+ * what it did. */
+export interface Section { path: string, title: string, icon: string, group: 'operate' | 'configure' | 'analyze' }
 
 export const sections: Section[] = [
   { path: 'live', title: 'Live', icon: 'mdi-play-circle-outline', group: 'operate' },
@@ -13,11 +14,14 @@ export const sections: Section[] = [
   { path: 'configure/lines', title: 'Production line', icon: 'mdi-floor-plan', group: 'configure' },
   { path: 'configure/processes', title: 'Process AASs', icon: 'mdi-link-variant', group: 'configure' },
   { path: 'configure/orders', title: 'Orders', icon: 'mdi-clipboard-text-outline', group: 'configure' },
+  // What the executors did to each unit and why, against the scheduler's plan (the execution trace, plan 4.15).
+  { path: 'trace', title: 'Execution trace', icon: 'mdi-chart-timeline-variant', group: 'analyze' },
 ]
 
 export const groups: { id: Section['group'], title: string }[] = [
   { id: 'operate', title: 'Operate' },
   { id: 'configure', title: 'Configure' },
+  { id: 'analyze', title: 'Analyze' },
 ]
 
 /** The module's own path, below which every section lies. */

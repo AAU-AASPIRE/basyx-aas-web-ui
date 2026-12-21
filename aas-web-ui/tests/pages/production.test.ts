@@ -83,6 +83,12 @@ describe('Production: the modules\' services', () => {
     }
     expect(sections.find(section => section.path === 'orders')?.group).toBe('operate')
   })
+
+  it('has the execution trace as an Analyze section, after the others', () => {
+    expect(sections.find(section => section.path === 'trace')?.group).toBe('analyze')
+    expect(sections.findIndex(section => section.group === 'analyze')).toBeGreaterThan(sections.findLastIndex(section => section.group !== 'analyze'))
+    expect(routes.children.some(route => route.path === 'trace')).toBe(true)
+  })
 })
 
 describe('Production: the live data', () => {

@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-3 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">Execution trace</h1>
-        <p class="text-body-medium">What the executors did to each unit and why: its steps, their phases and checks, and over a batch the causes of its lost time.</p>
+        <p class="text-body-medium">What the executors did to each unit and why: its steps, their phases and checks, each against the scheduler's plan, and over a batch the causes of its lost time.</p>
       </div>
 
       <v-spacer />

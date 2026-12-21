@@ -7,6 +7,7 @@ export default {
     { path: 'health', name: 'Health', component: () => import('@/pages/modules/Production/HealthSection.vue'), meta: { title: 'Health' } },
     // One route for the configurator's sections, so that its drafts are kept when moving between them.
     { path: 'configure/:section', name: 'Configure', component: () => import('@/pages/modules/Production/ConfigureSection.vue'), meta: { title: 'Configure' } },
+    { path: 'trace', name: 'ProductionTrace', component: () => import('@/pages/modules/ExecutionTrace/index.vue'), meta: { title: 'Execution trace' } },
     { path: 'process', name: 'Process', component: () => import('@/pages/modules/Production/ProcessSection.vue'), meta: { title: 'Process sequence' } },
   ],
 }
