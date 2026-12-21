@@ -9,7 +9,7 @@ What the executors (the BT_Controller, later AAS-MAS) did to each unit and why, 
   observed effect, controller), its checks as markers; a step's checks with the query and, for a wait or a false check,
   the evidence: what the store held of the check's subjects, with the writer and source of each value. A wait for a
   resource held by another task names that task and links to its trace.
-- **Batch**: KPIs after ISO 22400-2 (with schedule adherence, makespan against plan and the solve), the fishbone of the lost time (each cause on its bone by a fixed rule), its Pareto
+- **Batch**: KPIs after ISO 22400-2 (with schedule adherence, makespan against plan and the solve), where the time went (a loss waterfall from the units' time down by each cause, coloured by its 6M bone by a fixed rule, to the devices' work), its Pareto
   with the incidents, resource occupancy (use and waits), and per step and per resource figures.
 
 The data comes from `server/trace` (port 3003, behind nginx at `/api/trace/`), which queries InfluxDB with fixed Flux

@@ -12,58 +12,33 @@
     <v-row>
       <v-col cols="12" lg="7">
         <v-card class="pa-4">
-          <div class="text-title-small">Fishbone of the lost time</div>
-          <div class="text-body-small text-medium-emphasis mb-2">Every second outside a device's work, each cause on its bone by the fixed rule of plan 4.15; the ribs weighted by their seconds.</div>
+          <div class="text-title-small">Where the time went</div>
+          <div class="text-body-small text-medium-emphasis mb-3">The units' time, step by step down by each cause of lost time (largest first, coloured by its 6M category, plan 4.15), to the time the devices worked on them. Choose a cause for its incidents.</div>
 
-          <svg :aria-label="`Fishbone: ${fishboneLabel}`" class="fishbone" role="img" :viewBox="`0 0 ${W} ${H}`">
-            <line
-              class="spine"
-              :x1="20"
-              :x2="W - 150"
-              :y1="H / 2"
-              :y2="H / 2"
-            />
+          <div class="waterfall">
+            <div
+              v-for="step in waterfall"
+              :key="step.key"
+              class="fall-row"
+              :class="{ cause: step.kind === 'cause' }"
+              :role="step.rib ? 'button' : undefined"
+              @click="step.rib && toggle(step.rib)"
+            >
+              <div class="text-body-small text-truncate" :title="step.title">{{ step.label }}</div>
 
-            <polygon class="spine-head" :points="`${W - 150},${H / 2 - 7} ${W - 136},${H / 2} ${W - 150},${H / 2 + 7}`" />
-            <text class="head" :x="W - 130" :y="H / 2 - 4">Lost time</text>
-            <text class="head-value" :x="W - 130" :y="H / 2 + 14">{{ seconds(lost) }}</text>
+              <div class="fall-track">
+                <div class="fall-bar" :class="step.kind" :style="{ left: `${(step.from / fallMax) * 100}%`, width: `max(2px, ${((step.to - step.from) / fallMax) * 100}%)`, background: step.colour }" />
+              </div>
 
-            <g v-for="bone in boneLayout" :key="bone.bone">
-              <line
-                class="bone"
-                :x1="bone.x - 70"
-                :x2="bone.x"
-                :y1="bone.top ? 28 : H - 28"
-                :y2="H / 2"
-              />
+              <div class="text-body-small text-right">{{ seconds(step.to - step.from, step.to - step.from < 0.1 ? 2 : 1) }}<span class="text-medium-emphasis"> · {{ percent((step.to - step.from) / fallMax) }}</span></div>
+            </div>
+          </div>
 
-              <text class="bone-label" :text-anchor="'middle'" :x="bone.x - 70" :y="bone.top ? 18 : H - 10">{{ bone.bone }} · {{ seconds(bone.seconds) }}</text>
+          <div class="d-flex flex-wrap ga-4 mt-3 text-body-small text-medium-emphasis">
+            <span v-for="bone in fallBones" :key="bone" class="d-flex align-center ga-1"><span class="swatch" :style="{ background: boneColour[bone] }" /> {{ bone }}</span>
+          </div>
 
-              <g v-for="(rib, j) in bone.ribs" :key="rib.rib">
-                <line
-                  class="rib"
-                  :stroke-width="1 + 4 * (rib.seconds / maxRib)"
-                  :x1="ribX(bone, j) - RIB"
-                  :x2="ribX(bone, j)"
-                  :y1="ribY(bone, j)"
-                  :y2="ribY(bone, j)"
-                />
-
-                <text class="rib-label" text-anchor="end" :x="ribX(bone, j) - 10" :y="ribY(bone, j) - 5">
-                  <title>{{ rib.rib }}: {{ seconds(rib.seconds) }}, {{ rib.incidents.length }} {{ rib.incidents.length === 1 ? 'incident' : 'incidents' }}</title>
-                  {{ truncate(rib.rib) }} · {{ ribValue(rib) }}
-                </text>
-              </g>
-
-              <text
-                v-if="bone.more > 0"
-                class="rib-label muted"
-                text-anchor="end"
-                :x="ribX(bone, bone.ribs.length) - 10"
-                :y="ribY(bone, bone.ribs.length) - 5"
-              >+{{ bone.more }} more in the Pareto</text>
-            </g>
-          </svg>
+          <div v-if="overlap > 0" class="text-body-small text-medium-emphasis mt-1">The causes add up to {{ seconds(overlap) }} more than the units' time: some overlap (a unit waiting for two things at once).</div>
         </v-card>
       </v-col>
 
@@ -113,7 +88,7 @@
       </div>
 
       <div class="text-body-small text-medium-emphasis mb-2">
-        <template v-if="chart === 'unit'">A row per unit, in the order they started: its steps coloured by capability, where it waited for a resource (hatched), and behind them the scheduler's plan (dashed). Click a row to open the unit.</template>
+        <template v-if="chart === 'unit'">A row per unit, in the order they started: its steps coloured by capability, the time it waited for a resource hatched over them, and behind them the scheduler's plan (dashed). Click a row to open the unit.</template>
         <template v-else>A lane per resource: the steps that used it, and the tasks that waited for it (hatched), each labelled with its task.</template>
       </div>
 
@@ -141,14 +116,6 @@
             />
 
             <div
-              v-for="(wait, i) in row.waits"
-              :key="`w${i}`"
-              class="lane-bar wait"
-              :style="{ left: `${lx(wait.start)}%`, width: `max(2px, ${((wait.end - wait.start) / spanMs) * 100}%)` }"
-              :title="`waiting${wait.resource ? ` for ${shortName(wait.resource)}` : ''} · ${wait.node} · ${seconds((wait.end - wait.start) / 1000, 2)}`"
-            />
-
-            <div
               v-for="(step, i) in row.steps"
               :key="`s${i}`"
               class="lane-bar step"
@@ -156,6 +123,14 @@
               :style="{ left: `${lx(step.start)}%`, width: `max(2px, ${((step.end - step.start) / spanMs) * 100}%)`, background: colourOf(step.capability) }"
               :title="`${step.node} · ${step.status}${step.resource ? ` · ${shortName(step.resource)}` : ''} · ${seconds((step.end - step.start) / 1000, 2)}`"
             ><span class="lane-text">{{ step.name }}</span></div>
+
+            <div
+              v-for="(wait, i) in row.waits"
+              :key="`w${i}`"
+              class="lane-bar wait"
+              :style="{ left: `${lx(wait.start)}%`, width: `max(2px, ${((wait.end - wait.start) / spanMs) * 100}%)` }"
+              :title="`waiting${wait.resource ? ` for ${shortName(wait.resource)}` : ''} · ${wait.node} · ${seconds((wait.end - wait.start) / 1000, 2)}`"
+            />
           </div>
         </div>
       </div>
@@ -256,23 +231,43 @@
     return parts.join(', ')
   }
 
-  // The fishbone: three bones above the spine, three below, at most four ribs each.
-  const W = 960, H = 340, RIB = 190
+  // Where the time went: a loss waterfall from the units' time, down by each cause, to the devices' work.
   const lost = computed(() => props.view.pareto.reduce((a, rib) => a + rib.seconds, 0))
   const maxRib = computed(() => Math.max(0.001, ...props.view.pareto.map(rib => rib.seconds)))
-  const boneLayout = computed(() => Object.entries(props.view.fishbone).map(([bone, ribs], i) => ({
-    bone, ribs: ribs.slice(0, 4), more: Math.max(0, ribs.length - 4), seconds: ribs.reduce((a, rib) => a + rib.seconds, 0),
-    top: i < 3, x: 290 + (i % 3) * 240,
-  })))
-  const ribY = (bone: { top: boolean }, j: number) => bone.top ? 50 + j * 26 : H - 50 - j * 26
-  function ribX (bone: { x: number, top: boolean }, j: number) {
-    // On the bone's slant: from its outer end (x - 70) toward the spine (x).
-    const y = ribY(bone, j), outer = bone.top ? 28 : H - 28
-    return bone.x - 70 + 70 * Math.abs(y - outer) / Math.abs(H / 2 - outer)
-  }
-  const truncate = (text: string) => text.length > 24 ? `${text.slice(0, 23)}…` : text
   const ribValue = (rib: { seconds: number, incidents: unknown[] }) => rib.seconds > 0 ? seconds(rib.seconds, rib.seconds < 0.1 ? 2 : 1) : `${rib.incidents.length}×`
-  const fishboneLabel = computed(() => boneLayout.value.map(bone => `${bone.bone} ${seconds(bone.seconds)}`).join(', '))
+  const boneColour: Record<string, string> = { Machine: '#d62728', Material: '#8c564b', Method: '#1f77b4', Measurement: '#9467bd', Man: '#e377c2', Milieu: '#17becf' }
+  const SHOWN = 10
+  const total = computed(() => k.value.unitSeconds ?? 0)
+  const fallMax = computed(() => Math.max(0.001, total.value, lost.value))
+  const overlap = computed(() => Math.max(0, lost.value - total.value))
+  type Step = { key: string, label: string, title: string, kind: 'total' | 'cause' | 'work', from: number, to: number, colour?: string, rib?: BatchView['pareto'][number] }
+  const waterfall = computed(() => {
+    const causes = props.view.pareto.filter(rib => rib.seconds > 0)
+    const steps: Step[] = [{ key: 'total', label: 'Units\' time', title: 'Every unit\'s lead time together', kind: 'total', from: 0, to: total.value }]
+    let level = total.value
+    const down = (key: string, label: string, title: string, amount: number, colour: string, rib?: Step['rib']) => {
+      // a step down from the level; once the causes overlap past zero, a bar of its own size from zero
+      const from = Math.max(0, level - amount)
+      steps.push({ key, label, title, kind: 'cause', from, to: from + amount, colour, rib })
+      level = from
+    }
+    for (const rib of causes.slice(0, SHOWN)) {
+      down(`${rib.bone}${rib.rib}`, rib.rib, `${rib.rib} (${rib.bone}, ${rib.incidents.length} incidents)`, rib.seconds, boneColour[rib.bone] ?? '#7f7f7f', rib)
+    }
+    const rest = causes.slice(SHOWN)
+    if (rest.length > 0) {
+      down('rest', `${rest.length} more causes`, rest.map(rib => rib.rib).join(', '), rest.reduce((a, rib) => a + rib.seconds, 0), '#7f7f7f')
+    }
+    steps.push({ key: 'work', label: 'Devices working', title: 'The units\' time left: the devices working on them', kind: 'work', from: 0, to: level })
+    return steps
+  })
+  const fallBones = computed(() => [...new Set(props.view.pareto.filter(rib => rib.seconds > 0).slice(0, SHOWN).map(rib => rib.bone))])
+  function toggle (rib: BatchView['pareto'][number]) {
+    const row = pareto.value.find(item => item.bone === rib.bone && item.rib === rib.rib)
+    if (row) {
+      row.open = !row.open
+    }
+  }
   const pareto = ref<(BatchView['pareto'][number] & { open?: boolean })[]>([])
   watch(() => props.view, view => {
     pareto.value = view.pareto.slice(0, 12).map(rib => ({ ...rib, open: false }))
@@ -294,7 +289,7 @@
       return {
         task: task.task, status: task.status, label,
         steps: task.nodes.map(node => ({
-          node: node.node, name: leafName(node.node), capability: node.tags.capability || leafName(node.node),
+          node: node.node, name: leafName(node.node), capability: node.tags.capability || leafName(node.node).split('_', 1)[0]!,
           resource: node.tags.resource, status: String(node.fields.status ?? 'running'),
           start: node.start, end: node.end ?? task.end ?? last.value,
         })),
@@ -364,16 +359,14 @@
   --ink-2: #9c9c9c;
 }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; font-variant-numeric: tabular-nums; }
-.fishbone { width: 100%; height: auto; }
-.spine { stroke: var(--ink); stroke-width: 3; }
-.spine-head { fill: var(--ink); }
-.bone { stroke: var(--ink-2); stroke-width: 2; }
-.rib { stroke: var(--use); stroke-linecap: round; }
-.head { font-size: 15px; font-weight: 600; fill: var(--ink); }
-.head-value { font-size: 13px; fill: var(--ink-2); }
-.bone-label { font-size: 13px; font-weight: 600; fill: var(--ink); }
-.rib-label { font-size: 11px; fill: var(--ink); }
-.rib-label.muted { fill: var(--ink-2); }
+.waterfall { font-variant-numeric: tabular-nums; }
+.fall-row { display: grid; grid-template-columns: 220px 1fr 110px; gap: 8px; align-items: center; min-height: 24px; }
+.fall-row.cause { cursor: pointer; }
+.fall-row.cause:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
+.fall-track { position: relative; height: 16px; }
+.fall-bar { position: absolute; top: 0; height: 16px; border-radius: 3px; }
+.fall-bar.total { background: rgba(var(--v-theme-on-surface), 0.55) !important; }
+.fall-bar.work { background: rgb(var(--v-theme-success)) !important; }
 .pareto-row { padding: 4px 0; cursor: pointer; }
 .track { height: 8px; }
 .bar { height: 8px; min-width: 2px; background: var(--use); border-radius: 0 4px 4px 0; }

@@ -1,6 +1,6 @@
 // What is generated from an executor's trace (plan 4.15, D48; aas-model's execution-model.md 17.10): the spans of a
 // task (exec_task, exec_node, exec_step, exec_check), where its time went, what it waited for and why, and over a
-// batch the fishbone of its lost time and the KPIs; against the scheduler's plan (exec_solve, exec_planned) where it
+// batch its lost time by cause (each on its 6M bone, for the loss waterfall and the Pareto) and the KPIs; against the scheduler's plan (exec_solve, exec_planned) where it
 // wrote one: each node's start delay, its overrun and the reason its start was planned then. No inference.
 
 export type Value = string | number | boolean
@@ -553,6 +553,8 @@ export function analyseBatch (spans: Span[]): BatchView {
       wipMax: maxWip,
       wipMean: span > 0 ? area / span : undefined,
       batchSeconds: seconds(span),
+      // the units' time, all tasks together: what the loss waterfall starts from
+      unitSeconds: seconds(total),
       plannedMakespanSeconds: solves.find(solve => solve.trigger === 'start' && solve.makespanSeconds !== undefined)?.makespanSeconds,
       scheduleAdherence: compared.length > 0 ? compared.filter(node => Math.abs(node.planned!.startDelayMs!) <= ADHERENCE_MS).length / compared.length : undefined,
       // signed: a step may start before its planned start (its predecessors took less than assumed)
