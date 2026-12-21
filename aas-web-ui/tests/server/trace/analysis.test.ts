@@ -119,6 +119,39 @@ describe('The trace\'s analysis', () => {
   })
 })
 
+describe('Plan against actual', () => {
+  /** The scheduler's solve and its plan: U1 as it ran, U2's Filling planned right after U1's, and U1's Releasing never run. */
+  function plan () {
+    const solve = span('exec_solve', { trigger: 'start' }, -50, 0, { status: 'optimal', makespan_ms: 3500, n: 2, units: 2, origin_ns: T0 * 1e6 })
+    const planned = (task: string, node: string, start: number, end: number, reason: string) =>
+      span('exec_planned', { task, node, resource: MODULE }, start, end, { status: 'planned', assumed_ms: end - start, reason, solve_ns: T0 * 1e6 }, solve.id)
+    return [solve,
+      planned(U1, 'occupy', 100, 500, 'release'), planned(U1, 'fill', 600, 2600, 'after occupy'), planned(U1, 'release', 2600, 2700, 'after fill'),
+      planned(U2, 'occupy', 300, 700, 'release'), planned(U2, 'fill', 2700, 4700, `after ${U1} on module`)]
+  }
+
+  it('gives each node its planned span, its start delay, overrun and reason, and the planned leaves never run', () => {
+    const spans = toSpans(parsePoints(csv([...batch(), ...plan()])))
+    const u2 = analyseTask(spans.filter(s => s.tags.task === U2), new Set([U1, U2]))!
+    const fill = u2.nodes.find(node => node.node === 'fill')!
+    expect(fill.planned?.reason).toBe(`after ${U1} on module`)
+    expect(fill.planned?.startDelayMs).toBe(200 + 11_800 + 600 - 2700)
+    expect(fill.planned?.overrunMs).toBe(0)
+    const u1 = analyseTask(spans.filter(s => s.tags.task === U1), new Set([U1, U2]))!
+    expect(u1.unrun.map(p => p.node)).toEqual(['release'])
+    expect(u1.plannedEnd).toBe(T0 + 2700)
+  })
+
+  it('gives a batch its solves and how well it kept to the schedule', () => {
+    const view = analyseBatch(toSpans([...batch(), ...plan()]))
+    expect(view.solves).toHaveLength(1)
+    expect(view.solves[0]).toMatchObject({ trigger: 'start', status: 'optimal', makespanSeconds: 3.5, n: 2 })
+    expect(view.kpis.plannedMakespanSeconds).toBe(3.5)
+    expect(view.kpis.scheduleAdherence).toBe(0.75) // U2's Filling started 9.9 s late
+    expect(view.kpis.startDelayMaxSeconds).toBeCloseTo(9.9)
+  })
+})
+
 describe('The device\'s side of a call', () => {
   it('puts the DMP\'s log row on the invoke whose window holds it, joined on the task\'s Session (D50)', () => {
     const view = analyseTask(toSpans(parsePoints(csv(unit(U2, 200, 11_800, U1)))))!

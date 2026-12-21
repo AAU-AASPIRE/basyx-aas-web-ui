@@ -1,17 +1,21 @@
 // What is generated from an executor's trace (plan 4.15, D48; aas-model's execution-model.md 17.10): the spans of a
 // task (exec_task, exec_node, exec_step, exec_check), where its time went, what it waited for and why, and over a
-// batch the fishbone of its lost time and the KPIs. Execution data only: no plan to compare against until the
-// scheduler writes exec_planned, and no inference.
+// batch the fishbone of its lost time and the KPIs; against the scheduler's plan (exec_solve, exec_planned) where it
+// wrote one: each node's start delay, its overrun and the reason its start was planned then. No inference.
 
 export type Value = string | number | boolean
 export interface Point { measurement: string, time: number, tags: Record<string, string>, fields: Record<string, Value> }
-export type Kind = 'task' | 'node' | 'step' | 'check'
+export type Kind = 'task' | 'node' | 'step' | 'check' | 'planned' | 'solve'
 export interface Span { kind: Kind, id: string, parent?: string, start: number, end?: number, duration?: number, tags: Record<string, string>, fields: Record<string, Value>, device?: DeviceCall[] }
 /** A row of the DMP's call log (`operation_<skill>`, aas-model's Variables/Log/<skill>): what the device did. */
 export interface DeviceCall { skill: string, time: number, outcome?: string, durationMs?: number, fields: Record<string, Value> }
 export interface Evidence { subject?: string, property?: string, value?: Value, writer?: string, source?: string, time?: string }
 export interface Check extends Span { check: string, result?: boolean, polls?: number, evidence: Evidence[] }
-export interface NodeView extends Span { node: string, phases: Span[], checks: Check[] }
+/** A leaf as the scheduler planned it (exec_planned), and against the run where the node ran. */
+export interface Planned { node: string, start: number, end: number, assumedMs?: number, resource?: string, reason: string, solveEnd?: number, startDelayMs?: number, overrunMs?: number }
+export interface NodeView extends Span { node: string, phases: Span[], checks: Check[], planned?: Planned }
+/** A solve of the scheduler (exec_solve). */
+export interface Solve { id: string, start: number, end?: number, trigger: string, status: string, solveSeconds: number, makespanSeconds?: number, n?: number, units?: number, origin?: number, conflicts: string[] }
 export type Bone = 'Machine' | 'Material' | 'Method' | 'Measurement' | 'Man' | 'Milieu'
 export const bones: Bone[] = ['Machine', 'Material', 'Method', 'Measurement', 'Man', 'Milieu']
 export interface Cause { bone: Bone, rib: string, detail: string, seconds: number, start: number, task: string, node?: string, holder?: string, resource?: string, writer?: string }
@@ -23,9 +27,14 @@ export interface TaskView extends Span {
   breakdown: Record<string, number>
   causes: Cause[]
   critical: string[]
+  /** Planned leaves the task never ran (a branch not taken, a failure before them). */
+  unrun: Planned[]
+  plannedEnd?: number
 }
 
-const measurements: Record<string, Kind> = { exec_task: 'task', exec_node: 'node', exec_step: 'step', exec_check: 'check' }
+const measurements: Record<string, Kind> = { exec_task: 'task', exec_node: 'node', exec_step: 'step', exec_check: 'check', exec_planned: 'planned', exec_solve: 'solve' }
+/** A node that starts within this of its planned start kept to the schedule. */
+export const ADHERENCE_MS = 1000
 const meta = new Set(['', 'result', 'table', '_start', '_stop', '_time', '_value', '_field', '_measurement'])
 const WAITS = new Set(['cond-wait', 'await'])
 const VALUE_ADDING = new Set(['invoke'])
@@ -247,6 +256,30 @@ export function attachDeviceCalls (view: TaskView, points: Point[]): TaskView {
   return view
 }
 
+/** The conflicts a solve named (a JSON array of text); none where the field is missing or not JSON. */
+function conflictsOf (value: Value | undefined): string[] {
+  if (typeof value !== 'string') {
+    return []
+  }
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed.map(String) : []
+  } catch {
+    return []
+  }
+}
+
+function plannedOf (span: Span): Planned {
+  const solveNs = num(span.fields.solve_ns)
+  return { node: span.tags.node ?? '', start: span.start, end: span.end ?? span.start, assumedMs: num(span.fields.assumed_ms), resource: span.tags.resource, reason: String(span.fields.reason ?? ''), solveEnd: solveNs === undefined ? undefined : solveNs / 1e6 }
+}
+
+/** The plan a node ran against: of its planned spans, the one of the last solve that ended before it started. */
+export function planFor (planned: Planned[], node: string, start: number): Planned | undefined {
+  const mine = planned.filter(p => p.node === node).toSorted((a, b) => (a.solveEnd ?? 0) - (b.solveEnd ?? 0))
+  return mine.findLast(p => (p.solveEnd ?? 0) <= start) ?? mine.at(-1)
+}
+
 export function analyseTask (spans: Span[], knownTasks = new Set<string>()): TaskView | undefined {
   const head = spans.find(span => span.kind === 'task')
   if (!head) {
@@ -254,7 +287,23 @@ export function analyseTask (spans: Span[], knownTasks = new Set<string>()): Tas
   }
   const task = head.tags.task ?? ''
   const end = head.end ?? Math.max(head.start, ...spans.map(span => span.end ?? span.start))
-  const nodes: NodeView[] = spans.filter(span => span.kind === 'node').map(span => ({ ...span, node: span.tags.node ?? span.id, phases: [], checks: [] }))
+  const planned = spans.filter(span => span.kind === 'planned').map(span => plannedOf(span))
+  const nodes: NodeView[] = spans.filter(span => span.kind === 'node').map(span => {
+    const node = span.tags.node ?? span.id
+    const plan = planFor(planned, node, span.start)
+    const view: NodeView = { ...span, node, phases: [], checks: [] }
+    if (plan) {
+      const assumed = plan.assumedMs ?? plan.end - plan.start
+      view.planned = { ...plan, startDelayMs: span.start - plan.start, overrunMs: span.duration === undefined ? undefined : span.duration - assumed }
+    }
+    return view
+  })
+  // The latest solve's plan for the task: what it was to run, and when it was to end.
+  const lastSolve = Math.max(...planned.map(p => p.solveEnd ?? 0))
+  const current = planned.filter(p => (p.solveEnd ?? 0) === lastSolve)
+  const ran = new Set(nodes.map(node => node.node))
+  const unrun = current.filter(p => !ran.has(p.node)).toSorted((a, b) => a.start - b.start)
+  const plannedEnd = current.length > 0 ? Math.max(...current.map(p => p.end)) : undefined
   const byId = new Map(nodes.map(node => [node.id, node]))
   const loose: TaskView['loose'] = { phases: [], checks: [] }
   for (const span of spans) {
@@ -329,7 +378,7 @@ export function analyseTask (spans: Span[], knownTasks = new Set<string>()): Tas
   if (status === 'halted') {
     cause({ bone: 'Man', rib: 'task halted', detail: 'stopped or aborted by an operator' }, 0, end, true)
   }
-  return { ...head, end, duration: head.duration ?? end - head.start, task, status, nodes, loose, breakdown, causes, critical: criticalPath(nodes, end) }
+  return { ...head, end, duration: head.duration ?? end - head.start, task, status, nodes, loose, breakdown, causes, critical: criticalPath(nodes, end), unrun, plannedEnd }
 }
 
 /** Backwards from the task's end: each time the node that ended last before the cursor (a sequence's are all of them). */
@@ -353,6 +402,7 @@ export function criticalPath (nodes: Span[], end: number): string[] {
 export interface Rib { bone: Bone, rib: string, seconds: number, incidents: Cause[] }
 export interface BatchView {
   tasks: TaskView[]
+  solves: Solve[]
   kpis: Record<string, number | undefined>
   fishbone: Record<Bone, Rib[]>
   pareto: Rib[]
@@ -418,6 +468,14 @@ export function analyseBatch (spans: Span[]): BatchView {
     fishbone[bone].sort((a, b) => b.seconds - a.seconds || b.incidents.length - a.incidents.length)
   }
   const pareto = bones.flatMap(bone => fishbone[bone]).toSorted((a, b) => b.seconds - a.seconds)
+  const solves: Solve[] = spans.filter(span => span.kind === 'solve').map(span => {
+    const conflicts = conflictsOf(span.fields.conflicts)
+    const makespan = num(span.fields.makespan_ms), origin = num(span.fields.origin_ns)
+    return { id: span.id, start: span.start, end: span.end, trigger: span.tags.trigger ?? '', status: String(span.fields.status ?? ''), solveSeconds: seconds(span.duration), makespanSeconds: makespan === undefined ? undefined : seconds(makespan), n: num(span.fields.n), units: num(span.fields.units), origin: origin === undefined ? undefined : origin / 1e6, conflicts }
+  }).toSorted((a, b) => a.start - b.start)
+  // Plan against actual: how far the nodes started from their planned starts.
+  const compared = tasks.flatMap(task => task.nodes).filter(node => node.planned?.startDelayMs !== undefined)
+  const delays = compared.map(node => node.planned!.startDelayMs!)
   const perNode = new Map<string, { count: number, failed: number, total: number }>()
   const busy = new Map<string, number>(), setup = new Map<string, number>()
   const lanes: BatchView['lanes'] = []
@@ -448,6 +506,7 @@ export function analyseBatch (spans: Span[]): BatchView {
   }
   return {
     tasks,
+    solves,
     kpis: {
       units: production.length,
       succeeded: succeeded.length,
@@ -463,6 +522,10 @@ export function analyseBatch (spans: Span[]): BatchView {
       wipMax: maxWip,
       wipMean: span > 0 ? area / span : undefined,
       batchSeconds: seconds(span),
+      plannedMakespanSeconds: solves.find(solve => solve.trigger === 'start' && solve.makespanSeconds !== undefined)?.makespanSeconds,
+      scheduleAdherence: compared.length > 0 ? compared.filter(node => Math.abs(node.planned!.startDelayMs!) <= ADHERENCE_MS).length / compared.length : undefined,
+      startDelayMeanSeconds: delays.length > 0 ? seconds(delays.reduce((a, b) => a + b, 0) / delays.length) : undefined,
+      startDelayMaxSeconds: delays.length > 0 ? seconds(Math.max(...delays)) : undefined,
     },
     fishbone,
     pareto,
