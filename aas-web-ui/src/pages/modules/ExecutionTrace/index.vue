@@ -90,22 +90,26 @@
 
 <script setup lang="ts">
   import type { BatchView, TaskRow, TaskView } from './trace'
+  import { useRoute } from 'vue-router'
   import BatchTrace from './BatchTrace.vue'
   import { seconds, shortName, statusColor, statusIcon, traceGet } from './trace'
   import UnitTrace from './UnitTrace.vue'
   defineOptions({ inheritAttrs: false, moduleTitle: 'Execution Trace', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
   const ranges = [{ title: 'Last hour', value: '-1h' }, { title: 'Last day', value: '-1d' }, { title: 'Last week', value: '-7d' }, { title: 'Last 30 days', value: '-30d' }]
-  const range = ref('-1d')
-  const batch = ref<string | null>(null)
-  const tab = ref<'units' | 'batch'>('units')
+  // An order opens its own trace: ?batch=<the Order AAS id>&range=<-1h, -1d, -7d, -30d> (the Orders module's Trace).
+  const route = useRoute()
+  const asked = (name: string) => typeof route.query[name] === 'string' ? route.query[name] as string : undefined
+  const range = ref(ranges.some(r => r.value === asked('range')) ? asked('range')! : '-1d')
+  const batch = ref<string | null>(asked('batch') ?? null)
+  const tab = ref<'units' | 'batch'>(batch.value ? 'batch' : 'units')
   const tasks = ref<TaskRow[]>([])
   const taskId = ref('')
   const taskView = ref<TaskView>()
   const batchView = ref<BatchView>()
   const loading = ref(false), taskLoading = ref(false), batchLoading = ref(false)
   const error = ref(''), disabled = ref(false)
-  const batches = computed(() => [...new Set(tasks.value.map(row => row.batch).filter(Boolean))])
+  const batches = computed(() => [...new Set([...tasks.value.map(row => row.batch), batch.value].filter(Boolean))])
   const shown = computed(() => tasks.value.filter(row => !batch.value || row.batch === batch.value))
 
   async function load () {
@@ -117,8 +121,8 @@
         return
       }
       tasks.value = (await traceGet<{ tasks: TaskRow[] }>('tasks', { start: range.value })).tasks
-      if (!taskId.value && tasks.value[0]) {
-        await open(tasks.value[0].task)
+      if (!taskId.value && shown.value[0]) {
+        await open(shown.value[0].task)
       } else if (taskId.value) {
         await open(taskId.value)
       }

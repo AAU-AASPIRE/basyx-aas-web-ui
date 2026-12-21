@@ -329,6 +329,14 @@
               variant="text"
               @click="open(current.process)"
             >Process AAS</v-btn>
+
+            <v-btn
+              v-if="ran(current)"
+              prepend-icon="mdi-chart-timeline-variant"
+              size="small"
+              variant="text"
+              @click="openTrace(current)"
+            >Trace</v-btn>
           </div>
 
           <div class="text-body-medium mb-3">
@@ -434,14 +442,15 @@
 
 <script setup lang="ts">
   import type { Health, Order, Product, Unit } from './orders'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
   import * as api from './orders'
-  import { ACTIVE, done, ENDED, goalText, samplingText, shortName, stateColor, stateIcon, unitColor, when, WORKING } from './orders'
+  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, traceRange, unitColor, when, WORKING } from './orders'
 
   defineOptions({ inheritAttrs: false, moduleTitle: 'Orders', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
   const router = useRouter()
+  const route = useRoute()
   const { getAasEndpointById } = useAASHandling()
 
   const samplingKinds = [
@@ -574,6 +583,12 @@
     } finally {
       busy.value = undefined
     }
+  }
+
+  // Its trace, in the Production module's Analyze section when the orders are shown there, else the Execution Trace module.
+  async function openTrace (order: Order) {
+    const path = route.path.startsWith('/modules/production') ? '/modules/production/trace' : '/modules/executiontrace'
+    await router.push({ path, query: { batch: order.id, range: traceRange(order) } })
   }
 
   async function open (aasId: string) {

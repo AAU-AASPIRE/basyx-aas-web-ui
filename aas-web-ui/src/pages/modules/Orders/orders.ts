@@ -30,6 +30,25 @@ export interface Order {
   late?: boolean | null
 }
 export interface Product { id: string, idShort: string, name: string }
+
+/** Whether the order ran, so that the executor traced it (its Order AAS declares where: Variables/Log). */
+export function ran (order: Order): boolean {
+  return order.history.some(h => h.state === 'Running')
+}
+
+/** The Execution trace's smallest time range holding the order's run, from its first Running. */
+export function traceRange (order: Order, now = Date.now()): '-1h' | '-1d' | '-7d' | '-30d' {
+  const started = order.history.find(h => h.state === 'Running')
+  const age = started ? now - Date.parse(started.at) : 0
+  const hour = 3_600_000
+  if (age < hour) {
+    return '-1h'
+  }
+  if (age < 24 * hour) {
+    return '-1d'
+  }
+  return age < 7 * 24 * hour ? '-7d' : '-30d'
+}
 export interface Health { status: string, backend: string, aas_server?: string, orders: number }
 export interface OrderRequest { product: string, quantity: number, due?: string, priority?: number, instances?: number, sampling?: Partial<Sampling>, goal?: Partial<Goal> }
 
