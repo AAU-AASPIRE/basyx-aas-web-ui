@@ -127,7 +127,7 @@
 
       <div v-if="current.planned" class="mb-2 text-body-medium">
         <v-icon class="mr-1" icon="mdi-calendar-clock" size="16" />
-        Planned at {{ seconds((current.planned.start - origin) / 1000) }}<template v-if="current.planned.resource"> on {{ shortName(current.planned.resource) }}</template>, {{ seconds((current.planned.assumedMs ?? current.planned.end - current.planned.start) / 1000) }} assumed, because: {{ current.planned.reason || 'no reason given' }}<template v-if="current.planned.startDelayMs !== undefined">; started {{ signed(current.planned.startDelayMs) }} against it<template v-if="current.planned.overrunMs !== undefined">, took {{ signed(current.planned.overrunMs) }} against the assumed duration</template></template>.
+        Planned at {{ seconds((current.planned.start - origin) / 1000) }}<template v-if="current.planned.resource"> on {{ shortName(current.planned.resource) }}</template>, {{ seconds((current.planned.assumedMs ?? current.planned.end - current.planned.start) / 1000) }} assumed, because: {{ reasonText(current.planned.reason) }}<template v-if="current.planned.startDelayMs !== undefined">; started {{ signed(current.planned.startDelayMs) }} against it<template v-if="current.planned.overrunMs !== undefined">, took {{ signed(current.planned.overrunMs) }} against the assumed duration</template></template>.
       </div>
 
       <div v-if="current.error" class="mb-2"><v-icon color="error" icon="mdi-alert-octagon" size="16" /> {{ current.error }}</div>
@@ -253,7 +253,9 @@
   const x = (time: number) => ((time - origin.value) / total.value) * 100
   const pw = (plan: Planned) => Math.max(0, ((plan.end - plan.start) / total.value) * 100)
   const signed = (ms: number | undefined) => ms === undefined ? '' : `${ms > 0 ? '+' : (ms < 0 ? '−' : '±')}${seconds(Math.abs(ms) / 1000, 1)}`
-  const plannedTitle = (plan: Planned) => `planned ${seconds((plan.end - plan.start) / 1000, 2)}${plan.resource ? ` on ${shortName(plan.resource)}` : ''}: ${plan.reason}`
+  // The scheduler's reason names leaves by path and tasks and instances by IRI: their last segments read better.
+  const reasonText = (reason: string) => reason ? reason.split(' ').map(word => /[/#]/.test(word) ? shortName(word) : word).join(' ') : 'no reason given'
+  const plannedTitle = (plan: Planned) => `planned ${seconds((plan.end - plan.start) / 1000, 2)}${plan.resource ? ` on ${shortName(plan.resource)}` : ''}: ${reasonText(plan.reason)}`
   const endAgainstPlan = computed(() => `${signed((props.view.end ?? 0) - (props.view.plannedEnd ?? 0))} against the plan`)
   const w = (span: Span) => Math.max(0, (((span.end ?? end.value) - span.start) / total.value) * 100)
   const ticks = computed(() => {

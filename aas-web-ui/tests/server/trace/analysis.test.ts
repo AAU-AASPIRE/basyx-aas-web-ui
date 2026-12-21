@@ -169,6 +169,7 @@ describe('Plan against actual', () => {
     expect(view.kpis.plannedMakespanSeconds).toBe(3.5)
     expect(view.kpis.scheduleAdherence).toBe(0.75) // U2's Filling started 9.9 s late
     expect(view.kpis.startDelayMaxSeconds).toBeCloseTo(9.9)
+    expect(view.kpis.startDelayMeanSeconds).toBeCloseTo(9.9 / 4)
   })
 })
 

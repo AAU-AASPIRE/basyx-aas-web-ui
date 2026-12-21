@@ -555,8 +555,9 @@ export function analyseBatch (spans: Span[]): BatchView {
       batchSeconds: seconds(span),
       plannedMakespanSeconds: solves.find(solve => solve.trigger === 'start' && solve.makespanSeconds !== undefined)?.makespanSeconds,
       scheduleAdherence: compared.length > 0 ? compared.filter(node => Math.abs(node.planned!.startDelayMs!) <= ADHERENCE_MS).length / compared.length : undefined,
-      startDelayMeanSeconds: delays.length > 0 ? seconds(delays.reduce((a, b) => a + b, 0) / delays.length) : undefined,
-      startDelayMaxSeconds: delays.length > 0 ? seconds(Math.max(...delays)) : undefined,
+      // signed: a step may start before its planned start (its predecessors took less than assumed)
+      startDelayMeanSeconds: delays.length > 0 ? delays.reduce((a, b) => a + b, 0) / delays.length / 1000 : undefined,
+      startDelayMaxSeconds: delays.length > 0 ? Math.max(...delays) / 1000 : undefined,
     },
     fishbone,
     pareto,
