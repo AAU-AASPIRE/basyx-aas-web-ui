@@ -96,10 +96,77 @@
     </v-row>
 
     <v-card class="pa-4 mt-4">
-      <div class="text-title-small">Resource occupancy</div>
-      <div class="text-body-small text-medium-emphasis mb-2">A lane per resource: the steps that used it, and the tasks that waited for it (hatched), each labelled with its task.</div>
+      <div class="d-flex align-center ga-3 flex-wrap">
+        <div class="text-title-small">{{ chart === 'unit' ? 'Units over time' : 'Resource occupancy' }}</div>
+        <v-spacer />
 
-      <div class="lanes">
+        <v-btn-toggle
+          v-model="chart"
+          density="compact"
+          divided
+          mandatory
+          variant="outlined"
+        >
+          <v-btn prepend-icon="mdi-package-variant-closed" size="small" value="unit">By unit</v-btn>
+          <v-btn prepend-icon="mdi-robot-industrial" size="small" value="resource">By resource</v-btn>
+        </v-btn-toggle>
+      </div>
+
+      <div class="text-body-small text-medium-emphasis mb-2">
+        <template v-if="chart === 'unit'">A row per unit, in the order they started: its steps coloured by capability, where it waited for a resource (hatched), and behind them the scheduler's plan (dashed). Click a row to open the unit.</template>
+        <template v-else>A lane per resource: the steps that used it, and the tasks that waited for it (hatched), each labelled with its task.</template>
+      </div>
+
+      <div v-if="chart === 'unit'" class="lanes">
+        <div class="lane axis"><div /><div class="plot"><span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${lx(first + tick * 1000)}%` }">{{ tick }} s</span></div></div>
+
+        <div
+          v-for="row in unitRows"
+          :key="row.task"
+          class="lane unit-row"
+          role="button"
+          @click="$emit('open-task', row.task)"
+        >
+          <div class="d-flex align-center ga-1 text-body-small text-truncate" :title="row.task">
+            <v-icon :color="statusColorOf(row.status)" :icon="statusIconOf(row.status)" size="14" />{{ row.label }}
+          </div>
+
+          <div class="plot">
+            <div
+              v-for="(plan, i) in row.plans"
+              :key="`p${i}`"
+              class="unit-plan"
+              :style="{ left: `${lx(plan.start)}%`, width: `max(2px, ${((plan.end - plan.start) / spanMs) * 100}%)` }"
+              :title="`planned · ${plan.node} · ${seconds((plan.end - plan.start) / 1000, 2)}${plan.reason ? ` · ${plan.reason}` : ''}`"
+            />
+
+            <div
+              v-for="(wait, i) in row.waits"
+              :key="`w${i}`"
+              class="lane-bar wait"
+              :style="{ left: `${lx(wait.start)}%`, width: `max(2px, ${((wait.end - wait.start) / spanMs) * 100}%)` }"
+              :title="`waiting${wait.resource ? ` for ${shortName(wait.resource)}` : ''} · ${wait.node} · ${seconds((wait.end - wait.start) / 1000, 2)}`"
+            />
+
+            <div
+              v-for="(step, i) in row.steps"
+              :key="`s${i}`"
+              class="lane-bar step"
+              :class="{ failed: step.status === 'failed' }"
+              :style="{ left: `${lx(step.start)}%`, width: `max(2px, ${((step.end - step.start) / spanMs) * 100}%)`, background: colourOf(step.capability) }"
+              :title="`${step.node} · ${step.status}${step.resource ? ` · ${shortName(step.resource)}` : ''} · ${seconds((step.end - step.start) / 1000, 2)}`"
+            ><span class="lane-text">{{ step.name }}</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="chart === 'unit'" class="d-flex flex-wrap ga-4 mt-2 text-body-small text-medium-emphasis">
+        <span v-for="capability in capabilities" :key="capability" class="d-flex align-center ga-1"><span class="swatch" :style="{ background: colourOf(capability) }" /> {{ capability }}</span>
+        <span class="d-flex align-center ga-1"><span class="swatch wait" /> waiting for a resource</span>
+        <span v-if="unitRows.some(row => row.plans.length)" class="d-flex align-center ga-1"><span class="swatch plan" /> as the scheduler planned it</span>
+      </div>
+
+      <div v-else class="lanes">
         <div class="lane axis"><div /><div class="plot"><span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${lx(first + tick * 1000)}%` }">{{ tick }} s</span></div></div>
 
         <template v-for="lane in lanes" :key="lane.resource">
@@ -122,7 +189,7 @@
         </template>
       </div>
 
-      <div class="d-flex ga-4 mt-2 text-body-small text-medium-emphasis">
+      <div v-if="chart === 'resource'" class="d-flex ga-4 mt-2 text-body-small text-medium-emphasis">
         <span class="d-flex align-center ga-1"><span class="swatch use" /> in use by a task's step</span>
         <span class="d-flex align-center ga-1"><span class="swatch wait" /> a task waiting for it</span>
       </div>
@@ -156,7 +223,7 @@
 
 <script setup lang="ts">
   import type { BatchView } from './trace'
-  import { seconds, shortName } from './trace'
+  import { seconds, shortName, statusColor, statusIcon } from './trace'
 
   const props = defineProps<{ view: BatchView }>()
   defineEmits<{ 'open-task': [task: string] }>()
@@ -211,9 +278,39 @@
     pareto.value = view.pareto.slice(0, 12).map(rib => ({ ...rib, open: false }))
   }, { immediate: true })
 
+  // The time axis: the tasks as they ran, and as the scheduler planned them.
+  const plannedOf = (task: BatchView['tasks'][number]) => [...task.nodes.flatMap(node => node.planned ?? []), ...(task.unrun ?? [])]
+  const first = computed(() => Math.min(...props.view.tasks.flatMap(task => [task.start, ...plannedOf(task).map(plan => plan.start)])))
+  const last = computed(() => Math.max(...props.view.tasks.flatMap(task => [task.end ?? task.start, ...plannedOf(task).map(plan => plan.end)])))
+
+  // By unit (a row per task) or by resource (a lane per resource).
+  const chart = ref<'unit' | 'resource'>('unit')
+  const leafName = (node: string) => node.replace(/^\d+ /, '')
+  const unitRows = computed(() => {
+    let units = 0
+    return props.view.tasks.map(task => {
+      const kind = task.tags.task_kind ?? 'production'
+      const label = kind === 'production' ? `Unit ${units++}` : `${kind} ${shortName(task.task).slice(0, 8)}`
+      return {
+        task: task.task, status: task.status, label,
+        steps: task.nodes.map(node => ({
+          node: node.node, name: leafName(node.node), capability: node.tags.capability || leafName(node.node),
+          resource: node.tags.resource, status: String(node.fields.status ?? 'running'),
+          start: node.start, end: node.end ?? task.end ?? last.value,
+        })),
+        waits: task.causes.filter(cause => cause.resource && cause.seconds > 0)
+          .map(cause => ({ node: cause.node ?? '', resource: cause.resource, start: cause.start, end: cause.start + cause.seconds * 1000 })),
+        plans: plannedOf(task),
+      }
+    })
+  })
+  const capabilities = computed(() => [...new Set(unitRows.value.flatMap(row => row.steps.map(step => step.capability)))].toSorted())
+  const PALETTE = ['#1f77b4', '#ff7f0e', '#2ca02c', '#9467bd', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#7f7f7f', '#d62728', '#393b79', '#637939']
+  const colourOf = (capability: string) => PALETTE[Math.max(0, capabilities.value.indexOf(capability)) % PALETTE.length]
+  const statusColorOf = (status: string) => statusColor[status] ?? 'grey'
+  const statusIconOf = (status: string) => statusIcon[status] ?? 'mdi-circle-outline'
+
   // Resource lanes.
-  const first = computed(() => Math.min(...props.view.tasks.map(task => task.start)))
-  const last = computed(() => Math.max(...props.view.tasks.map(task => task.end ?? task.start)))
   const spanMs = computed(() => Math.max(1, last.value - first.value))
   const lx = (time: number) => ((time - first.value) / spanMs.value) * 100
   const ticks = computed(() => {
@@ -295,4 +392,9 @@
 .swatch { display: inline-block; width: 12px; height: 10px; border-radius: 2px; }
 .swatch.use { background: var(--use); }
 .swatch.wait { background: repeating-linear-gradient(45deg, var(--wait) 0 3px, transparent 3px 6px); border: 1px solid var(--wait); }
+.swatch.plan { border: 1px dashed rgba(var(--v-theme-on-surface), 0.45); }
+.unit-row { cursor: pointer; }
+.unit-row:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
+.unit-plan { position: absolute; top: 2px; height: 22px; border-radius: 4px; border: 1px dashed rgba(var(--v-theme-on-surface), 0.45); background: repeating-linear-gradient(135deg, rgba(var(--v-theme-on-surface), 0.06) 0 4px, transparent 4px 8px); }
+.lane-bar.step.failed { box-shadow: 0 0 0 2px rgb(var(--v-theme-error)); }
 </style>
