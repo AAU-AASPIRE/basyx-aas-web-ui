@@ -12,7 +12,7 @@
 
       <div class="text-right">
         <div class="text-title-medium">{{ seconds((view.duration ?? 0) / 1000) }}</div>
-        <div class="text-body-small text-medium-emphasis">lead time, {{ view.status }}</div>
+        <div class="text-body-small text-medium-emphasis">lead time, {{ view.status }}<template v-if="view.plannedEnd !== undefined && view.end !== undefined"> · {{ endAgainstPlan }}</template></div>
       </div>
 
       <v-btn-toggle v-model="mode" density="compact" mandatory variant="outlined">
@@ -44,7 +44,7 @@
           <div class="label-col" />
 
           <div class="plot">
-            <span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${x(view.start + tick * 1000)}%` }">{{ tick }} s</span>
+            <span v-for="tick in ticks" :key="tick" class="tick" :style="{ left: `${x(origin + tick * 1000)}%` }">{{ tick }} s</span>
           </div>
         </div>
 
@@ -65,6 +65,13 @@
           </div>
 
           <div class="plot">
+            <div
+              v-if="row.planned"
+              class="planned-bar"
+              :style="{ left: `${x(row.planned.start)}%`, width: `max(2px, ${pw(row.planned)}%)` }"
+              :title="plannedTitle(row.planned)"
+            />
+
             <div
               v-if="row.span"
               class="node-bar"
@@ -95,18 +102,21 @@
       <div class="d-flex flex-wrap ga-4 mt-2 text-body-small text-medium-emphasis">
         <span class="d-flex align-center ga-1"><span class="check legend" /> check (an outlined one waited, a hollow one was false)</span>
         <span class="d-flex align-center ga-1"><span class="critical legend" /> on the critical path</span>
+        <span v-if="hasPlan" class="d-flex align-center ga-1"><span class="planned-bar legend" /> as the scheduler planned it</span>
         <span>Choose a row for its checks and evidence.</span>
       </div>
     </template>
 
     <v-table v-else density="compact">
-      <thead><tr><th>Step</th><th>Status</th><th>Outcome</th><th v-for="group in phaseGroups" :key="group.group" class="text-right">{{ group.label }}</th><th class="text-right">Total</th></tr></thead>
+      <thead><tr><th>Step</th><th>Status</th><th>Outcome</th><th v-for="group in phaseGroups" :key="group.group" class="text-right">{{ group.label }}</th><th class="text-right">Total</th><th v-if="hasPlan" class="text-right">Start vs plan</th><th v-if="hasPlan" class="text-right">Over assumed</th></tr></thead>
 
       <tbody>
         <tr v-for="row in rows" :key="row.id" @click="selected = row.id">
           <td>{{ row.label }}</td><td>{{ row.status }}</td><td>{{ row.outcome }}</td>
           <td v-for="group in phaseGroups" :key="group.group" class="text-right">{{ seconds(sum(row.phases, group.group) / 1000, 2) }}</td>
           <td class="text-right">{{ seconds((row.span?.duration ?? 0) / 1000, 2) }}</td>
+          <td v-if="hasPlan" class="text-right">{{ signed(row.planned?.startDelayMs) }}</td>
+          <td v-if="hasPlan" class="text-right">{{ signed(row.planned?.overrunMs) }}</td>
         </tr>
       </tbody>
     </v-table>
@@ -114,6 +124,12 @@
     <!-- The chosen step: why it waited, and what the store held when it checked. -->
     <v-card v-if="current" class="mt-4 pa-4">
       <div class="text-title-small mb-2">{{ current.label }}<span v-if="current.capability" class="text-medium-emphasis"> · {{ current.capability }}</span><span v-if="current.resource" class="text-medium-emphasis"> on {{ shortName(current.resource) }}</span></div>
+
+      <div v-if="current.planned" class="mb-2 text-body-medium">
+        <v-icon class="mr-1" icon="mdi-calendar-clock" size="16" />
+        Planned at {{ seconds((current.planned.start - origin) / 1000) }}<template v-if="current.planned.resource"> on {{ shortName(current.planned.resource) }}</template>, {{ seconds((current.planned.assumedMs ?? current.planned.end - current.planned.start) / 1000) }} assumed, because: {{ current.planned.reason || 'no reason given' }}<template v-if="current.planned.startDelayMs !== undefined">; started {{ signed(current.planned.startDelayMs) }} against it<template v-if="current.planned.overrunMs !== undefined">, took {{ signed(current.planned.overrunMs) }} against the assumed duration</template></template>.
+      </div>
+
       <div v-if="current.error" class="mb-2"><v-icon color="error" icon="mdi-alert-octagon" size="16" /> {{ current.error }}</div>
 
       <div v-for="cause in currentCauses" :key="`${cause.rib}${cause.start}`" class="mb-1 text-body-medium">
@@ -185,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-  import type { Check, PhaseGroup, Span, TaskView } from './trace'
+  import type { Check, PhaseGroup, Planned, Span, TaskView } from './trace'
   import { groupOf, phaseGroups, seconds, shortName, statusColor, statusIcon } from './trace'
 
   const props = defineProps<{ view: TaskView, tasks: string[] }>()
@@ -193,13 +209,17 @@
   const mode = ref<'chart' | 'table'>('chart')
   const selected = ref('')
 
-  interface Row { id: string, label: string, title: string, span?: Span, phases: Span[], checks: Check[], status: string, outcome: string, capability: string, resource: string, error: string }
+  interface Row { id: string, label: string, title: string, span?: Span, phases: Span[], checks: Check[], status: string, outcome: string, capability: string, resource: string, error: string, planned?: Planned }
   const rows = computed<Row[]>(() => {
     const out: Row[] = props.view.nodes.map(node => ({
       id: node.id, label: node.node, title: `${node.node}\n${node.tags.capability ?? ''}`, span: node, phases: node.phases, checks: node.checks,
       status: String(node.fields.status ?? 'running'), outcome: String(node.fields.outcome ?? ''), capability: shortName(node.tags.capability),
-      resource: node.tags.resource ?? '', error: [node.fields.error, node.fields.message].filter(Boolean).join(': '),
+      resource: node.tags.resource ?? '', error: [node.fields.error, node.fields.message].filter(Boolean).join(': '), planned: node.planned,
     }))
+    // What the schedule planned and the task never ran: a branch not taken, or steps after a failure.
+    for (const plan of props.view.unrun ?? []) {
+      out.push({ id: `planned:${plan.node}`, label: plan.node, title: `${plan.node}: planned, not run`, phases: [], checks: [], status: 'not run', outcome: '', capability: '', resource: plan.resource ?? '', error: '', planned: plan })
+    }
     const loose = props.view.loose
     if (loose.phases.length > 0 || loose.checks.length > 0) {
       out.push({ id: 'loose', label: 'outside a step', title: 'Phases and checks recorded outside a Step node', phases: loose.phases, checks: loose.checks, status: '', outcome: '', capability: '', resource: '', error: '' })
@@ -224,9 +244,17 @@
   const known = computed(() => new Set(props.tasks))
   const isTask = (value: unknown) => typeof value === 'string' && known.value.has(value)
 
-  const end = computed(() => props.view.end ?? props.view.start + (props.view.duration ?? 0))
-  const total = computed(() => Math.max(1, end.value - props.view.start))
-  const x = (time: number) => ((time - props.view.start) / total.value) * 100
+  const hasPlan = computed(() => props.view.nodes.some(node => node.planned) || (props.view.unrun ?? []).length > 0)
+  const plans = computed(() => [...props.view.nodes.flatMap(node => node.planned ?? []), ...(props.view.unrun ?? [])])
+  // The axis covers the run and what was planned for it.
+  const origin = computed(() => Math.min(props.view.start, ...plans.value.map(plan => plan.start)))
+  const end = computed(() => Math.max(props.view.end ?? props.view.start + (props.view.duration ?? 0), ...plans.value.map(plan => plan.end)))
+  const total = computed(() => Math.max(1, end.value - origin.value))
+  const x = (time: number) => ((time - origin.value) / total.value) * 100
+  const pw = (plan: Planned) => Math.max(0, ((plan.end - plan.start) / total.value) * 100)
+  const signed = (ms: number | undefined) => ms === undefined ? '' : `${ms > 0 ? '+' : (ms < 0 ? '−' : '±')}${seconds(Math.abs(ms) / 1000, 1)}`
+  const plannedTitle = (plan: Planned) => `planned ${seconds((plan.end - plan.start) / 1000, 2)}${plan.resource ? ` on ${shortName(plan.resource)}` : ''}: ${plan.reason}`
+  const endAgainstPlan = computed(() => `${signed((props.view.end ?? 0) - (props.view.plannedEnd ?? 0))} against the plan`)
   const w = (span: Span) => Math.max(0, (((span.end ?? end.value) - span.start) / total.value) * 100)
   const ticks = computed(() => {
     const s = total.value / 1000, step = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(item => s / item <= 8) ?? 1200
@@ -277,6 +305,8 @@
 .label-col { display: flex; align-items: center; gap: 4px; padding-right: 8px; overflow: hidden; }
 .row .plot { position: relative; height: 30px; }
 .node-bar { position: absolute; top: 6px; height: 18px; border: 1px solid rgba(var(--v-theme-on-surface), 0.35); border-radius: 4px; }
+.planned-bar { position: absolute; top: 3px; height: 24px; border-radius: 4px; border: 1px dashed rgba(var(--v-theme-on-surface), 0.45); background: repeating-linear-gradient(135deg, rgba(var(--v-theme-on-surface), 0.08) 0 4px, transparent 4px 8px); }
+.planned-bar.legend { position: static; display: inline-block; width: 18px; height: 12px; }
 .node-bar.failed { border: 2px solid rgb(var(--v-theme-error)); }
 .phase { position: absolute; top: 9px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px rgb(var(--v-theme-surface)); }
 .check { position: absolute; top: 2px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: rgb(var(--v-theme-on-surface)); box-shadow: 0 0 0 2px rgb(var(--v-theme-surface)); }

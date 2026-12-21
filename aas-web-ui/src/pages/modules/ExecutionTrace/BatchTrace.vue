@@ -169,7 +169,25 @@
     { label: 'Throughput', value: k.value.throughputPerHour === undefined ? '–' : `${k.value.throughputPerHour.toFixed(1)} /h`, note: `over ${seconds(k.value.batchSeconds)}` },
     { label: 'Waiting share', value: percent(k.value.waitingShare), note: 'of the units\' time' },
     { label: 'WIP', value: k.value.wipMean === undefined ? '–' : k.value.wipMean.toFixed(1), note: `mean; max ${k.value.wipMax ?? 0}` },
+    // Against the scheduler's plan (exec_solve, exec_planned), where it wrote one.
+    ...(props.view.solves?.length
+      ? [
+        { label: 'Schedule adherence', value: percent(k.value.scheduleAdherence), note: `steps started within 1 s of plan; mean delay ${seconds(k.value.startDelayMeanSeconds)}, max ${seconds(k.value.startDelayMaxSeconds)}` },
+        { label: 'Makespan', value: seconds(k.value.batchSeconds), note: `planned ${seconds(k.value.plannedMakespanSeconds)}` },
+        { label: 'Scheduler', value: props.view.solves.at(-1)!.status, note: solveNote(props.view.solves.at(-1)!) },
+      ]
+      : []),
   ])
+  function solveNote (solve: BatchView['solves'][number]) {
+    const parts = [`${props.view.solves.length} ${props.view.solves.length === 1 ? 'solve' : 'solves'}`, `${seconds(solve.solveSeconds, 2)} to solve`]
+    if (solve.n !== undefined) {
+      parts.push(`N ${solve.n}`)
+    }
+    if (solve.conflicts.length > 0) {
+      parts.push(solve.conflicts.join('; '))
+    }
+    return parts.join(', ')
+  }
 
   // The fishbone: three bones above the spine, three below, at most four ribs each.
   const W = 960, H = 340, RIB = 190

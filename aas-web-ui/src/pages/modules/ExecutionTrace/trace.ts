@@ -47,4 +47,4 @@ export function groupOf (phase: string | undefined): PhaseGroup {
 export const statusColor: Record<string, string> = { succeeded: 'success', failed: 'error', halted: 'warning', running: 'info', skipped: 'grey' }
 export const statusIcon: Record<string, string> = { succeeded: 'mdi-check-circle', failed: 'mdi-alert-octagon', halted: 'mdi-pause-octagon', running: 'mdi-progress-clock', skipped: 'mdi-debug-step-over' }
 
-export { type BatchView, type Cause, type Check, type NodeView, type Span, type TaskView } from '../../../../server/trace/analysis'
+export { type BatchView, type Cause, type Check, type NodeView, type Planned, type Span, type TaskView } from '../../../../server/trace/analysis'
