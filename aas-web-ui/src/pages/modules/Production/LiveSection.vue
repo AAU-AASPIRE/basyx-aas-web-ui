@@ -211,7 +211,7 @@
     return { geometry: labGeometry(), source: 'lab' }
   })
 
-  const short = (name: string) => name.replace(/(Module)?AAS$/, '')
+  const short = (name: string) => name.replace(/(Module)?(AAS)?$/, '')
 
   /** Where the modules' services say they are plugged in (their switch port's place on the table). */
   const ports = computed(() => new Map(list.value.flatMap(reading => reading.position?.pose ? [[reading.service.id, reading.position] as const] : [])))

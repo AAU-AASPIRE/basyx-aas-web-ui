@@ -37,10 +37,10 @@ export function describedRobots (described: AasRobot[], width: number, height: n
   })
 }
 
-/** The module a robot stands for, by its name: ``Loading`` is the module named so, or ``LoadingStation`` (aas-model's
- * stations' names). */
+/** The module a robot stands for, by its name: ``Loading`` is the module named so, or ``LoadingModule`` (the lab's
+ * modules' names, since 21 Dec 2026). */
 export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'module'>, modules: T[]): T | undefined {
-  return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Station`) : undefined
+  return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Module`) : undefined
 }
 
 export const CORNER_NAMES: Record<Corner, string> = { southwest: 'bottom left', southeast: 'bottom right', northwest: 'top left', northeast: 'top right' }

@@ -15,8 +15,8 @@ import { flowIssues, readFlow, readSkills, withFlow } from './skillFlow'
  */
 const base = 'https://smartproductionlab.aau.dk/aas'
 const submodel = (shell: string) => structuredClone((fixture.submodels as AasElement[]).find(model => model.id === `${base}/${shell}/submodels/Skills`)!)
-const moduleSkills = submodel('FillingModuleAAS')
-const catalog = ['FillingModuleAAS', 'FillingLinearAxisAAS', 'FillingPumpAAS', 'FillingScaleAAS'].flatMap(shell => readSkills(submodel(shell), `${base}/${shell}`))
+const moduleSkills = submodel('FillingModule')
+const catalog = ['FillingModule', 'FillingLinearAxis', 'FillingPump', 'FillingScale'].flatMap(shell => readSkills(submodel(shell), `${base}/${shell}`))
 const checked = catalog.find(skill => skill.idShort === 'Checked')!
 const ready = catalog.find(skill => skill.idShort === 'Ready')!
 const child = (element: AasElement, ...path: string[]) => path.reduce((found, idShort) => members(found).find(item => item.idShort === idShort)!, element)
@@ -80,7 +80,7 @@ describe('flows of a skill (rule set 2)', () => {
     const branches = (both[0] as ParallelNode).branches
     branches[1]!.nodes.push(structuredClone(branches[0]!.nodes[0]!) as StepNode)
     ;(branches[1]!.nodes[1] as StepNode).id = 'Home_2'
-    expect(flowIssues(both, ready, catalog)).toContain('Both: two branches use FillingLinearAxisAAS; a component runs one step at a time.')
+    expect(flowIssues(both, ready, catalog)).toContain('Both: two branches use FillingLinearAxis; a component runs one step at a time.')
     // A result from a step that may not run.
     ;(light.branches[0].nodes[0] as StepNode).outputs = [{ id: 'Weight', name: 'Weight', type: 'number', unit: 'g' }]
     expect(flowIssues(flow, checked, catalog).some(issue => issue.includes('a result of the skill comes from a step that runs on every path'))).toBe(true)

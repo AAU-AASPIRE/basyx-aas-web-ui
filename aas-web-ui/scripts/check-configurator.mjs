@@ -178,7 +178,7 @@ try {
   await page.getByRole('button', { name: 'Create line draft', exact: true }).click()
   const board = page.getByLabel('Production line layout', { exact: true })
   await board.waitFor()
-  const module = page.locator('.catalog-module').filter({ hasText: 'FillingModuleAAS' }).first()
+  const module = page.locator('.catalog-module').filter({ hasText: 'FillingModule' }).first()
   const targetZone = page.getByRole('button', { name: 'Place selected module in South 1', exact: true })
   await module.click({ trial: true })
   await targetZone.scrollIntoViewIfNeeded()
@@ -191,7 +191,7 @@ try {
   await page.locator('.drop-zone.zone-active').waitFor({ timeout: 5000 })
   const writesBeforeDrop = writes.length
   await page.mouse.up()
-  await page.getByText(/Placed FillingModuleAAS at/).waitFor()
+  await page.getByText(/Placed FillingModule at/).waitFor()
   assert.equal(writes.length, writesBeforeDrop, 'Dragging must only update the local draft')
   await page.waitForFunction(() => window.configuratorDropFrames.length >= 2)
   const dropTimes = await page.evaluate(() => window.configuratorDropFrames)

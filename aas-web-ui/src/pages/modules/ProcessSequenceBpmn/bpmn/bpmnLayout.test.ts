@@ -7,7 +7,7 @@ import { flattenNodes, newBranch, newNode } from '../../ProcessSequence/utils/pl
 import { conditionalLaneId } from '../../ProcessSequence/utils/planGraph'
 import { laneNodes, layoutBpmn } from './bpmnLayout'
 
-const skills = (fixture.submodels as AasElement[]).find(model => model.id === 'https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills')!
+const skills = (fixture.submodels as AasElement[]).find(model => model.id === 'https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills')!
 
 function step (name: string): StepNode {
   return { ...(newNode('step') as StepNode), id: name, name }

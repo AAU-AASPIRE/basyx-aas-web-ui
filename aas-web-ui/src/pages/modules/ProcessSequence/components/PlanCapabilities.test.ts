@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import PlanCapabilities from './PlanCapabilities.vue'
 
-const module = 'https://smartproductionlab.aau.dk/aas/FillingModuleAAS'
+const module = 'https://smartproductionlab.aau.dk/aas/FillingModule'
 const requirement = { name: 'Filling', reference: { type: 'ExternalReference' as const, keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/semantics/Filling' }] } }
 const answer: Matched = {
   matches: [{ aasId: module, status: 'match', reasons: [], capabilities: [], availability: 'Now', reconfigure: [] }],

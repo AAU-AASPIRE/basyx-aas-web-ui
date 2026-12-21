@@ -8,7 +8,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
               }
             ]
           },
@@ -129,7 +129,7 @@
           }
         }
       ],
-      "idShort": "PrefilledSyringe1mLAAS",
+      "idShort": "PrefilledSyringe1mL",
       "displayName": [
         {
           "language": "en",
@@ -143,7 +143,7 @@
         }
       ],
       "modelType": "AssetAdministrationShell",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL",
       "assetInformation": {
         "assetKind": "Type",
         "globalAssetId": "https://smartproductionlab.aau.dk/assets/PrefilledSyringe1mL",
@@ -155,7 +155,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
             }
           ]
         },
@@ -164,7 +164,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
             }
           ]
         },
@@ -173,7 +173,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
             }
           ]
         },
@@ -191,7 +191,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/Nameplate"
             }
           ]
         }
@@ -207,7 +207,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/Nameplate"
               }
             ]
           },
@@ -651,7 +651,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/Nameplate",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -1096,7 +1096,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
               }
             ]
           },
@@ -1183,7 +1183,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -1408,7 +1408,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
               }
             ]
           },
@@ -1453,7 +1453,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -2290,7 +2290,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2538,7 +2538,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2595,7 +2595,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                               },
                               {
                                 "type": "SubmodelElementCollection",
@@ -2643,7 +2643,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -3446,7 +3446,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -3549,7 +3549,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -4174,7 +4174,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -4205,7 +4205,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
               }
             ]
           },
@@ -4229,7 +4229,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -6436,7 +6436,7 @@
             "keys": [
               {
                 "type": "AssetAdministrationShell",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
               }
             ]
           }
@@ -7010,7 +7010,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -7038,7 +7038,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -7116,7 +7116,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -7664,7 +7664,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -7692,7 +7692,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -7770,7 +7770,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -8318,7 +8318,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -8346,7 +8346,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -8424,7 +8424,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",

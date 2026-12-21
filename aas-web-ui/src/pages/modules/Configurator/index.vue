@@ -316,7 +316,7 @@
   function create () {
     try {
       if (models.value.some(model => model.shell.id === newId.value.trim())) throw new Error('That AAS identifier already exists.')
-      const referenceName = { vial: 'Vial2mLAAS', syringe: 'PrefilledSyringe1mLAAS', cartridge: 'Cartridge3mLAAS' }[family.value]
+      const referenceName = { vial: 'Vial2mL', syringe: 'PrefilledSyringe1mL', cartridge: 'Cartridge3mL' }[family.value]
       const reference = baselines.value.find(item => item.shell.idShort === referenceName && isProduct(item))
       const model = newProduct(family.value, newName.value, newId.value.trim(), reference)
       models.value.push(model)

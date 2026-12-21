@@ -1,7 +1,7 @@
 import { CAPABILITY_SUBMODEL, capabilitySemantic } from '../constants/capabilities'
 import { ARSO_SKILLS_SUBMODEL, PROCESS_PARAMETERS_SUBMODEL, PROCESS_STEP_CAPABILITY_SEMANTIC_ID, processParameterSemantic } from '../constants/contracts'
 
-// Reduced fixtures from the four resource models and Vial2mLAAS reviewed on 2026-10-08.
+// Reduced fixtures from the four resource models and Vial2mL reviewed on 2026-10-08.
 // Preserve the semantic IDs, nesting, operation variables, limits and reference paths.
 // Execution endpoints, composite internals and unrelated submodels are intentionally excluded.
 export const ARSO_FIXTURE_BASE = 'https://smartproductionlab.aau.dk/aas'
@@ -72,9 +72,9 @@ export function buildArsoFixture () {
     const startMeaning = `${domain}/skill/Start`
     submodels.push(submodel(owner, 'Skills', ARSO_SKILLS_SUBMODEL, [collection(skill, [collection('Start', [{ modelType: 'Operation', idShort: 'Start', semanticId: sem(startMeaning), inputVariables: inputs, outputVariables: outputs }], startMeaning)], `${domain}/skill/Composite`)]))
     shells.push({ modelType: 'AssetAdministrationShell', id: `${ARSO_FIXTURE_BASE}/${owner}`, idShort: owner, assetInformation: { assetKind: 'Instance', globalAssetId: `urn:fixture:asset:${owner}` }, submodels: ['Skills', 'CapabilityDescription'].map(name => modelRef([{ type: 'Submodel', value: smId(owner, name) }])) })
-    processes.push(collection(operation, [property('ProcessId', operation, 'xs:string', processParameterSemantic('ProcessId')), property('ProcessName', operation, 'xs:string', processParameterSemantic('ProcessName')), collection('ProductParameters', limits.filter(limit => limit.required !== undefined).map(limit => ({ ...property(limit.name, limit.required, limit.unit ? 'xs:double' : 'xs:string', meaning(limit.name)), ...units(limit.name, limit.unit) })), processParameterSemantic('ProductParameters')), { modelType: 'ReferenceElement', idShort: 'RequiredCapability', semanticId: sem(PROCESS_STEP_CAPABILITY_SEMANTIC_ID), value: capabilityRef('Vial2mLAAS', operation, true) }], processParameterSemantic('Process')))
+    processes.push(collection(operation, [property('ProcessId', operation, 'xs:string', processParameterSemantic('ProcessId')), property('ProcessName', operation, 'xs:string', processParameterSemantic('ProcessName')), collection('ProductParameters', limits.filter(limit => limit.required !== undefined).map(limit => ({ ...property(limit.name, limit.required, limit.unit ? 'xs:double' : 'xs:string', meaning(limit.name)), ...units(limit.name, limit.unit) })), processParameterSemantic('ProductParameters')), { modelType: 'ReferenceElement', idShort: 'RequiredCapability', semanticId: sem(PROCESS_STEP_CAPABILITY_SEMANTIC_ID), value: capabilityRef('Vial2mL', operation, true) }], processParameterSemantic('Process')))
   }
-  submodels.push(submodel('Vial2mLAAS', 'ProcessParameters', PROCESS_PARAMETERS_SUBMODEL.semanticId, [collection('Processes', processes, processParameterSemantic('Processes'))]), submodel('Vial2mLAAS', 'CapabilityDescription', CAPABILITY_SUBMODEL, [collection('RequiredCapabilities', requiredCapabilities, capabilitySemantic('CapabilitySet'))]))
-  shells.push({ modelType: 'AssetAdministrationShell', id: `${ARSO_FIXTURE_BASE}/Vial2mLAAS`, idShort: 'Vial2mLAAS', assetInformation: { assetKind: 'Type', globalAssetId: 'urn:fixture:asset:Vial2mL' }, submodels: ['ProcessParameters', 'CapabilityDescription'].map(name => modelRef([{ type: 'Submodel', value: smId('Vial2mLAAS', name) }])) })
+  submodels.push(submodel('Vial2mL', 'ProcessParameters', PROCESS_PARAMETERS_SUBMODEL.semanticId, [collection('Processes', processes, processParameterSemantic('Processes'))]), submodel('Vial2mL', 'CapabilityDescription', CAPABILITY_SUBMODEL, [collection('RequiredCapabilities', requiredCapabilities, capabilitySemantic('CapabilitySet'))]))
+  shells.push({ modelType: 'AssetAdministrationShell', id: `${ARSO_FIXTURE_BASE}/Vial2mL`, idShort: 'Vial2mL', assetInformation: { assetKind: 'Type', globalAssetId: 'urn:fixture:asset:Vial2mL' }, submodels: ['ProcessParameters', 'CapabilityDescription'].map(name => modelRef([{ type: 'Submodel', value: smId('Vial2mL', name) }])) })
   return { submodels, shells }
 }

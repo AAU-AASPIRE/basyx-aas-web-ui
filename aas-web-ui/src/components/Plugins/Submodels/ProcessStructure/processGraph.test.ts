@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import slice from './fillingSlice.fixture.json'
 import { columns, ganttOrder, layout, readProcessGraph, STRUCTURE } from './processGraph'
 
-// The filling slice as aas-model writes it (examples/aas/Vial2mLFillingSliceAAS.json, its ProcessStructure).
+// The filling slice as aas-model writes it (examples/aas/Vial2mLFillingSlice.json, its ProcessStructure).
 
 describe('the flat ProcessStructure read for the view', () => {
   const graph = readProcessGraph(slice)
@@ -12,7 +12,7 @@ describe('the flat ProcessStructure read for the view', () => {
     const filling = graph.processes.find(p => p.name === 'Filling')!
     expect(filling).toMatchObject({ capability: 'Filling', role: 'FillingModule', resourceType: 'Module', origin: 'resource' })
     expect(graph.processes.find(p => p.name === 'MoveToModule')!.resourceType).toBe('PlanarShuttle')
-    expect(graph.lanes).toEqual(['Module', 'PlanarShuttle', 'UnloadingStation', 'RejectionStation'])
+    expect(graph.lanes).toEqual(['Module', 'PlanarShuttle', 'UnloadingModule', 'RejectionStation'])
   })
 
   it('orders the lanes as a Gantt chart: by the column they start in, then the one they end in', () => {

@@ -1,8 +1,8 @@
 import type { AasElement } from '../ProcessSequence/utils/sequenceModel'
 import { readCapabilities } from '../ProcessSequence/utils/capabilities'
-import cartridge from './templates/Cartridge3mLAAS.json'
-import syringe from './templates/PrefilledSyringe1mLAAS.json'
-import vial from './templates/Vial2mLAAS.json'
+import cartridge from './templates/Cartridge3mL.json'
+import syringe from './templates/PrefilledSyringe1mL.json'
+import vial from './templates/Vial2mL.json'
 import { uuid } from './uuid'
 
 export type Element = AasElement
@@ -21,8 +21,8 @@ export const entry = (model: Model): Element | undefined => children(submodel(mo
 /** What an AAS is, from its shell alone (its asset type), so a section can load only the kinds it shows. */
 export type ShellKind = 'Module' | 'Component' | 'System' | 'Product' | 'Process' | 'Order' | 'Other'
 /** An asset type may name a kind below Module, System, Product or Process (aas-model's type hierarchy, e.g.
- * ``/Resource/Module/CappingStation``, ``/Resource/System/FillingLine``, ``/Product/VialProduct``): it is still that kind. A resource's
- * Type AAS (assetKind Type, e.g. CappingStationType) is no module on a line, so it is Other. */
+ * ``/Resource/Module/CappingModule``, ``/Resource/System/FillingLine``, ``/Product/VialProduct``): it is still that kind. A resource's
+ * Type AAS (assetKind Type, e.g. CappingModuleType) is no module on a line, so it is Other. */
 export function shellKind (shell?: Element): ShellKind {
   const type = String(shell?.assetInformation?.assetType ?? '')
   const below = (name: string) => type.endsWith(`/Resource/${name}`) || type.includes(`/Resource/${name}/`)
@@ -112,7 +112,7 @@ export function newSystem (name: string, id: string, table: Model): Model {
 const LAB = 'https://smartproductionlab.aau.dk'
 /** The planar table's AAS as modreg names it (aaspire-tools modreg/planar.py): registering the table
  * from its controller replaces a draft made here with the controller's full description. */
-export const TABLE_AAS = { id: `${LAB}/aas/PlanarTableAAS`, idShort: 'PlanarTableAAS', asset: `${LAB}/assets/PlanarTable` }
+export const TABLE_AAS = { id: `${LAB}/aas/PlanarTable`, idShort: 'PlanarTable', asset: `${LAB}/assets/PlanarTable` }
 /** A planar table's AAS for a line on a server that has none yet: its frame (TableBase), each
  * flyway's centre relative to it, and its Parameters (Columns, Rows, FlywaySize), as modreg writes
  * them. No skills or interfaces: those come from the controller when modreg registers the table. */

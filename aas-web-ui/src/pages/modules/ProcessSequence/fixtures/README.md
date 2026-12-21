@@ -1,7 +1,7 @@
 # ARSO resource fixture
 
-`arsoResources.ts` reproduces the planning-relevant structure of CappingModuleAAS,
-FillingModuleAAS, InspectionModuleAAS, StopperingModuleAAS and Vial2mLAAS inspected
+`arsoResources.ts` reproduces the planning-relevant structure of CappingModule,
+FillingModule, InspectionModule, StopperingModule and Vial2mL inspected
 on the local BaSyx server on 2026-10-08. It retains their exact semantic identifiers,
 skill/Start/Operation nesting, input/output names, datatypes, units, limits and
 capability-to-skill reference paths. It deliberately excludes invocation endpoints,

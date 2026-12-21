@@ -8,7 +8,7 @@ try {
   const base = 'http://localhost:8081'
   const shells = (await (await fetch(`${base}/shells?limit=100`)).json()).result
   const products = []
-  for (const [family, name] of Object.entries({ vial: 'Vial2mLAAS', syringe: 'PrefilledSyringe1mLAAS', cartridge: 'Cartridge3mLAAS' })) {
+  for (const [family, name] of Object.entries({ vial: 'Vial2mL', syringe: 'PrefilledSyringe1mL', cartridge: 'Cartridge3mL' })) {
     const shell = shells.find(shell => shell.idShort === name)
     if (!shell) {
       throw new Error(`Missing live reference ${name}`)

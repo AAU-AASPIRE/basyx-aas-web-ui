@@ -8,7 +8,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL"
               }
             ]
           },
@@ -129,24 +129,24 @@
           }
         }
       ],
-      "idShort": "Vial2mLAAS",
+      "idShort": "Cartridge3mL",
       "displayName": [
         {
           "language": "en",
-          "text": "Vial 2 mL"
+          "text": "Cartridge 3 mL"
         }
       ],
       "description": [
         {
           "language": "en",
-          "text": "A 2 mL vial, filled, stoppered, capped and inspected"
+          "text": "A cartridge of 3 mL, filled, stoppered and inspected"
         }
       ],
       "modelType": "AssetAdministrationShell",
-      "id": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS",
+      "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL",
       "assetInformation": {
         "assetKind": "Type",
-        "globalAssetId": "https://smartproductionlab.aau.dk/assets/Vial2mL",
+        "globalAssetId": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
         "assetType": "https://smartproductionlab.aau.dk/Product"
       },
       "submodels": [
@@ -155,7 +155,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9WaWFsMm1MQUFT"
+              "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
             }
           ]
         },
@@ -164,7 +164,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/Nameplate"
+              "value": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9DYXJ0cmlkZ2UzbUxBQVM"
             }
           ]
         },
@@ -173,7 +173,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+              "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/Nameplate"
             }
           ]
         },
@@ -182,7 +182,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+              "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
             }
           ]
         },
@@ -191,7 +191,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
+              "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures"
             }
           ]
         }
@@ -207,7 +207,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/Nameplate"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/Nameplate"
               }
             ]
           },
@@ -312,7 +312,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "80a80817449a4543aea2a9dcd2bfb333"
+                "value": "81976fc9aaec4561b17f9319e4cd428e"
               }
             ]
           },
@@ -333,7 +333,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "48562b8aff16406c92039ac327e26f44"
+                "value": "b7057562af2546f1a017f3fcdc74cc1c"
               }
             ]
           },
@@ -354,7 +354,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "437077f41fa94729948a43f0caee645f"
+                "value": "121c484a5b364fac86f67af5faf73ec2"
               }
             ]
           },
@@ -396,7 +396,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "f4024987777449778f7e1b0dd5c5bce0"
+                "value": "7edb119d57734b35bda03c63c21a53f0"
               }
             ]
           },
@@ -417,7 +417,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "8a6735d2a75b4e279a3df3296d9c6588"
+                "value": "4a73d4e3c1b84ca28131dbcb5b44fbd3"
               }
             ]
           },
@@ -459,7 +459,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "1f9f8b1d226b4a78a56b0e5b0e0e5f1d"
+                "value": "e02945d341024e78b8f81df0e0197977"
               }
             ]
           },
@@ -480,7 +480,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "a1e3d3756bb34d5694fe76ed67a9357d"
+                "value": "20cb2e013d054119bc1dc00a9f01a84f"
               }
             ]
           },
@@ -501,7 +501,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "7b6c50bb5de9480f97afe4d2d22bf933"
+                "value": "4da48c977bf949adb77094c6e01027fb"
               }
             ]
           },
@@ -522,7 +522,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "4e93a274a1a843f0acaca42691af63d6"
+                "value": "95bc872d63174281b8b2dc79b5a627a1"
               }
             ]
           },
@@ -564,7 +564,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "475864db0f1148d19abdc2e6e8361b5e"
+                "value": "5b3eaf97732b49788c0d896b1df71960"
               }
             ]
           },
@@ -585,7 +585,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "5c6fe12262334a5d972c6b322f4fcb64"
+                "value": "0eff5fc8678443668acb94b500609be9"
               }
             ]
           },
@@ -606,7 +606,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "36d6888839d74af68db083520c9928fb"
+                "value": "730986da8af544bdad184268ba82a98d"
               }
             ]
           },
@@ -627,7 +627,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "19b6de412762477ba45b76c4908233fe"
+                "value": "9542a579a2ed429f8e1209694f580454"
               }
             ]
           },
@@ -651,7 +651,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/Nameplate",
+      "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/Nameplate",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -685,7 +685,7 @@
               ]
             }
           ],
-          "value": "https://smartproductionlab.aau.dk/assets/Vial2mL",
+          "value": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
           "valueType": "xs:anyURI"
         },
         {
@@ -744,7 +744,7 @@
           "value": [
             {
               "language": "en",
-              "text": "Filled vial 2 mL"
+              "text": "Filled cartridge 3 mL"
             }
           ]
         },
@@ -861,7 +861,7 @@
                 "keys": [
                   {
                     "type": "GlobalReference",
-                    "value": "e0e7696dc639438ab3145bd60fece03b"
+                    "value": "9cddb18bb7784fec99621705e0ae6abd"
                   }
                 ]
               },
@@ -1025,7 +1025,7 @@
               ]
             }
           ],
-          "value": "VIAL-2ML",
+          "value": "CARTRIDGE-3ML",
           "valueType": "xs:string"
         },
         {
@@ -1096,7 +1096,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures"
               }
             ]
           },
@@ -1183,7 +1183,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures",
+      "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -1199,7 +1199,7 @@
           "displayName": [
             {
               "language": "en",
-              "text": "Vial 2 mL"
+              "text": "Cartridge 3 mL"
             }
           ],
           "modelType": "Entity",
@@ -1214,11 +1214,11 @@
           },
           "statements": [
             {
-              "idShort": "Vial",
+              "idShort": "Cartridge",
               "displayName": [
                 {
                   "language": "en",
-                  "text": "Glass vial 2R"
+                  "text": "Glass cartridge 3 mL"
                 }
               ],
               "modelType": "Entity",
@@ -1297,7 +1297,7 @@
                       }
                     ]
                   },
-                  "value": "2.0",
+                  "value": "3.0",
                   "valueType": "xs:double"
                 },
                 {
@@ -1324,60 +1324,7 @@
               "displayName": [
                 {
                   "language": "en",
-                  "text": "Rubber stopper 13 mm"
-                }
-              ],
-              "modelType": "Entity",
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://admin-shell.io/idta/HierarchicalStructures/Node/1/0"
-                  }
-                ]
-              },
-              "statements": [
-                {
-                  "idShort": "Quantity",
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/semantics/Quantity"
-                      }
-                    ]
-                  },
-                  "value": "1.0",
-                  "valueType": "xs:double"
-                },
-                {
-                  "idShort": "QuantityUnit",
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/semantics/QuantityUnit"
-                      }
-                    ]
-                  },
-                  "value": "piece",
-                  "valueType": "xs:string"
-                }
-              ],
-              "entityType": "CoManagedEntity",
-              "specificAssetIds": []
-            },
-            {
-              "idShort": "Cap",
-              "displayName": [
-                {
-                  "language": "en",
-                  "text": "Crimp cap 13 mm"
+                  "text": "Plunger stopper 10.3 mm"
                 }
               ],
               "modelType": "Entity",
@@ -1427,7 +1374,7 @@
             }
           ],
           "entityType": "SelfManagedEntity",
-          "globalAssetId": "https://smartproductionlab.aau.dk/assets/Vial2mL",
+          "globalAssetId": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
           "specificAssetIds": []
         },
         {
@@ -1461,7 +1408,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
               }
             ]
           },
@@ -1506,7 +1453,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters",
+      "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -1853,7 +1800,7 @@
                   "value": [
                     {
                       "language": "en",
-                      "text": "Fill 2 mL of liquid into the open vial"
+                      "text": "Fill 3 mL of liquid into the open cartridge"
                     }
                   ]
                 },
@@ -1938,7 +1885,7 @@
                           }
                         ]
                       },
-                      "value": "vial",
+                      "value": "cartridge",
                       "valueType": "xs:string"
                     },
                     {
@@ -1967,7 +1914,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "11.6",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -2019,7 +1966,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "2.0",
+                      "value": "3.0",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -2181,7 +2128,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "Vial"
+                                "value": "Cartridge"
                               }
                             ]
                           },
@@ -2286,7 +2233,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "67b4729a88fb4b8cbb734a60aa84445a"
+                                "value": "59338a55625d40a1bd3d6b8a15f8d2a3"
                               }
                             ]
                           },
@@ -2302,7 +2249,7 @@
                           }
                         }
                       ],
-                      "idShort": "Vial",
+                      "idShort": "Cartridge",
                       "description": [
                         {
                           "language": "en",
@@ -2343,7 +2290,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2351,7 +2298,7 @@
                               },
                               {
                                 "type": "Entity",
-                                "value": "Vial"
+                                "value": "Cartridge"
                               }
                             ]
                           }
@@ -2492,7 +2439,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "f34fb733a8e2481b9cc327e3342ee2a1"
+                                "value": "d659c31aa7f747c4b19a2f822cf8a4c4"
                               }
                             ]
                           },
@@ -2513,7 +2460,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "b0794e4acbdb461a9438d013d9638f8e"
+                                "value": "9fb0c593ba2044f6b1ed9b4ebcc9fdf1"
                               }
                             ]
                           },
@@ -2591,7 +2538,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2648,7 +2595,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+                                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
                               },
                               {
                                 "type": "SubmodelElementCollection",
@@ -2696,7 +2643,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -3009,7 +2956,7 @@
                   "value": [
                     {
                       "language": "en",
-                      "text": "Place the stopper on the filled vial and press it in"
+                      "text": "Place the plunger stopper in the filled cartridge and press it in"
                     }
                   ]
                 },
@@ -3094,7 +3041,7 @@
                           }
                         ]
                       },
-                      "value": "vial",
+                      "value": "cartridge",
                       "valueType": "xs:string"
                     },
                     {
@@ -3123,7 +3070,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "11.6",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -3175,7 +3122,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "13.0",
+                      "value": "10.3",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -3442,7 +3389,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "bd4cadca447a481d86feaddbaa4c469f"
+                                "value": "3c4ebf06404e49238cbd14a08f5bb6b4"
                               }
                             ]
                           },
@@ -3499,7 +3446,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -3602,7 +3549,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -3611,912 +3558,6 @@
                       {
                         "type": "SubmodelElementCollection",
                         "value": "Stoppering"
-                      },
-                      {
-                        "type": "Capability",
-                        "value": "Capability"
-                      }
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "embeddedDataSpecifications": [
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Capping"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "class"
-                      }
-                    ],
-                    "value": "Process"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessId"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessId"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessName"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessName"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessDescription"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessDescription"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "PlannedProcessTime"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "PlannedProcessTime"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProductParameters"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProductParameters"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessParameters"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessParameters"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ResourceParameters"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ResourceParameters"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessBoM"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessBoM"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "RequiredCapability"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "RequiredCapability"
-                  }
-                }
-              ],
-              "idShort": "Capping",
-              "description": [
-                {
-                  "language": "en",
-                  "text": "The processes to be executed are described individually in the SMC Process."
-                }
-              ],
-              "modelType": "SubmodelElementCollection",
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://admin-shell.io/idta/ProcessParameters/Process/1/0"
-                  }
-                ]
-              },
-              "value": [
-                {
-                  "idShort": "ProcessId",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Describes the ID of the process"
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProcessId/1/0"
-                      }
-                    ]
-                  },
-                  "value": "Capping",
-                  "valueType": "xs:string"
-                },
-                {
-                  "idShort": "ProcessName",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Describes the Name of the Process"
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProcessName/1/0"
-                      }
-                    ]
-                  },
-                  "value": "Capping",
-                  "valueType": "xs:string"
-                },
-                {
-                  "idShort": "ProcessDescription",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Describes the process."
-                    }
-                  ],
-                  "modelType": "MultiLanguageProperty",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProcessDescription/1/0"
-                      }
-                    ]
-                  },
-                  "value": [
-                    {
-                      "language": "en",
-                      "text": "Put the cap on the stoppered vial and crimp it"
-                    }
-                  ]
-                },
-                {
-                  "idShort": "PlannedProcessTime",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Planned processing time for process execution (without set-up time)"
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/PlannedProcessTime/1/0"
-                      }
-                    ]
-                  },
-                  "value": "PT5S",
-                  "valueType": "xs:duration"
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "ProductParameters"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "ProductParameters"
-                      }
-                    }
-                  ],
-                  "idShort": "ProductParameters",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Mandatory product parameters for process execution"
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProductParameters/1/0"
-                      }
-                    ]
-                  },
-                  "value": [
-                    {
-                      "idShort": "ContainerType",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "One parameter, named by its idShort; its semanticId says what it means."
-                        }
-                      ],
-                      "modelType": "Property",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://smartproductionlab.aau.dk/semantics/ContainerType"
-                          }
-                        ]
-                      },
-                      "value": "vial",
-                      "valueType": "xs:string"
-                    },
-                    {
-                      "idShort": "GraspDiameter",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "One parameter, named by its idShort; its semanticId says what it means."
-                        }
-                      ],
-                      "modelType": "Property",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://smartproductionlab.aau.dk/semantics/GraspDiameter"
-                          }
-                        ]
-                      },
-                      "qualifiers": [
-                        {
-                          "value": "mm",
-                          "kind": "ConceptQualifier",
-                          "valueType": "xs:string",
-                          "type": "Unit"
-                        }
-                      ],
-                      "value": "16.0",
-                      "valueType": "xs:double",
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://admin-shell.io/DataSpecificationTemplates/DataSpecificationIEC61360/3/0"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "GraspDiameter"
-                              }
-                            ],
-                            "unit": "mm"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "idShort": "CapDiameter",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "One parameter, named by its idShort; its semanticId says what it means."
-                        }
-                      ],
-                      "modelType": "Property",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://smartproductionlab.aau.dk/semantics/CapDiameter"
-                          }
-                        ]
-                      },
-                      "qualifiers": [
-                        {
-                          "value": "mm",
-                          "kind": "ConceptQualifier",
-                          "valueType": "xs:string",
-                          "type": "Unit"
-                        }
-                      ],
-                      "value": "13.0",
-                      "valueType": "xs:double",
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://admin-shell.io/DataSpecificationTemplates/DataSpecificationIEC61360/3/0"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "CapDiameter"
-                              }
-                            ],
-                            "unit": "mm"
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "ProcessParameters"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "ProcessParameterGroup"
-                      }
-                    }
-                  ],
-                  "idShort": "ProcessParameters",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Mandatory process parameters for process execution"
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProcessParameters/1/0"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "ResourceParameters"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "ResourceParameters"
-                      }
-                    }
-                  ],
-                  "idShort": "ResourceParameters",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Mandatory resource parameters for process execution"
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ResourceParameters/1/0"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "ProcessBoM"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "ProcessBoM"
-                      }
-                    }
-                  ],
-                  "idShort": "ProcessBoM",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Describes the products or semi-finished products to be involved in the process"
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/ProcessParameters/ProcessBoM/1/0"
-                      }
-                    ]
-                  },
-                  "value": [
-                    {
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "Cap"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "class"
-                              }
-                            ],
-                            "value": "MaterialUse"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "MaterialReference"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "MaterialReference"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "Role"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "Role"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "Quantity"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "Quantity"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "Unit"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "Unit"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "1c26fb8019164f40970aa54cee593f17"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "QuantityParameterReference"
-                          }
-                        }
-                      ],
-                      "idShort": "Cap",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "Lab extension: one material the process uses or makes."
-                        }
-                      ],
-                      "modelType": "SubmodelElementCollection",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://smartproductionlab.aau.dk/ProcessParameters/MaterialUse/1/0"
-                          }
-                        ]
-                      },
-                      "value": [
-                        {
-                          "idShort": "MaterialReference",
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "The material: an entity of the bill of material."
-                            }
-                          ],
-                          "modelType": "ReferenceElement",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://smartproductionlab.aau.dk/ProcessParameters/MaterialUse/MaterialReference/1/0"
-                              }
-                            ]
-                          },
-                          "value": {
-                            "type": "ModelReference",
-                            "keys": [
-                              {
-                                "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/HierarchicalStructures"
-                              },
-                              {
-                                "type": "Entity",
-                                "value": "EntryNode"
-                              },
-                              {
-                                "type": "Entity",
-                                "value": "Cap"
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "idShort": "Role",
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "workpiece, incorporated or output."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://smartproductionlab.aau.dk/ProcessParameters/MaterialUse/Role/1/0"
-                              }
-                            ]
-                          },
-                          "value": "incorporated",
-                          "valueType": "xs:string"
-                        },
-                        {
-                          "idShort": "Quantity",
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "How much of the material."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://smartproductionlab.aau.dk/ProcessParameters/MaterialUse/Quantity/1/0"
-                              }
-                            ]
-                          },
-                          "value": "1.0",
-                          "valueType": "xs:double"
-                        },
-                        {
-                          "idShort": "Unit",
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "The unit of the quantity."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://smartproductionlab.aau.dk/ProcessParameters/MaterialUse/Unit/1/0"
-                              }
-                            ]
-                          },
-                          "value": "piece",
-                          "valueType": "xs:string"
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "idShort": "RequiredCapability",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Lab extension: the Required capability the process needs, in the Capability Description of the same AAS."
-                    }
-                  ],
-                  "modelType": "ReferenceElement",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProcessParameters/RequiredCapability/1/0"
-                      }
-                    ]
-                  },
-                  "value": {
-                    "type": "ModelReference",
-                    "keys": [
-                      {
-                        "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
-                      },
-                      {
-                        "type": "SubmodelElementCollection",
-                        "value": "RequiredCapabilities"
-                      },
-                      {
-                        "type": "SubmodelElementCollection",
-                        "value": "Capping"
                       },
                       {
                         "type": "Capability",
@@ -4821,7 +3862,7 @@
                   "value": [
                     {
                       "language": "en",
-                      "text": "Inspect the closed vial and decide whether it passes"
+                      "text": "Inspect the closed cartridge and decide whether it passes"
                     }
                   ]
                 },
@@ -4906,7 +3947,7 @@
                           }
                         ]
                       },
-                      "value": "vial",
+                      "value": "cartridge",
                       "valueType": "xs:string"
                     },
                     {
@@ -4935,7 +3976,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "11.6",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -5133,7 +4174,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -5164,7 +4205,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
               }
             ]
           },
@@ -5188,7 +4229,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription",
+      "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -5291,7 +4332,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "7ac2ff63022d4c788506c0e39c80f621"
+                        "value": "d886ba815a9449a8921dae49ce708a65"
                       }
                     ]
                   },
@@ -5312,7 +4353,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "29812d289dc846e286b9c67385955cdf"
+                        "value": "333e1867e6064d14919ccc7e419c53f0"
                       }
                     ]
                   },
@@ -5464,7 +4505,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "2854dfbe350b42828e91c00c6075d344"
+                                "value": "4530ca122bd74536955c1b7007ddf647"
                               }
                             ]
                           },
@@ -5533,7 +4574,7 @@
                               ]
                             }
                           ],
-                          "value": "vial",
+                          "value": "cartridge",
                           "valueType": "xs:string"
                         }
                       ]
@@ -5567,7 +4608,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "7d4eca4fad724c79af234e25863fa881"
+                                "value": "5aa7c47d0eb44dc3bbdcf11581dca2a5"
                               }
                             ]
                           },
@@ -5644,7 +4685,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "11.6",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -5701,7 +4742,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "590a7cabecf84c9db34d77f69099c7db"
+                                "value": "d51bc4d6e9814aa9b0c900bf314445a5"
                               }
                             ]
                           },
@@ -5778,7 +4819,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "2.0",
+                          "value": "3.0",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -5835,7 +4876,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "ca84433847cb4600b8477f49a9901992"
+                                "value": "18dfda2cfe0f45e39b4c864ce7def03c"
                               }
                             ]
                           },
@@ -5914,7 +4955,7 @@
                           ],
                           "valueType": "xs:double",
                           "min": "0.0",
-                          "max": "0.1",
+                          "max": "0.05",
                           "embeddedDataSpecifications": [
                             {
                               "dataSpecification": {
@@ -5995,7 +5036,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "72636fbf0209471387a8e11e7f1560e9"
+                        "value": "2c5483ab186f46b5bba909bd14435544"
                       }
                     ]
                   },
@@ -6016,7 +5057,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "9ec5ebc572fa4245a8ad935967887b82"
+                        "value": "fa52cfd10b404ffa9b7bf3d9bee8640a"
                       }
                     ]
                   },
@@ -6168,7 +5209,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "d81cdc87681d4803aa603dcaa2633049"
+                                "value": "b9c84c9092f946688fe3a40f72a208db"
                               }
                             ]
                           },
@@ -6237,7 +5278,7 @@
                               ]
                             }
                           ],
-                          "value": "vial",
+                          "value": "cartridge",
                           "valueType": "xs:string"
                         }
                       ]
@@ -6271,7 +5312,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "661faff668ec460db443144d1d74a5bb"
+                                "value": "5f422872b785442ea68fb467bd095e52"
                               }
                             ]
                           },
@@ -6348,7 +5389,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "11.6",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -6405,7 +5446,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "200430562a154ad482f6010f8de3bda2"
+                                "value": "4a3e4c8ebfa94afc87523f111604c211"
                               }
                             ]
                           },
@@ -6482,7 +5523,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "13.0",
+                          "value": "10.3",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -6501,575 +5542,6 @@
                                   {
                                     "language": "en",
                                     "text": "StopperDiameter"
-                                  }
-                                ],
-                                "unit": "mm"
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "embeddedDataSpecifications": [
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Capping"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "class"
-                      }
-                    ],
-                    "value": "CapabilityContainer"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Capability"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Capability"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "c7bb9a085bbf4488a3ed18b70b5317d8"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "CapabilityComment"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "1c8ee743f1454fdabfb0a2903aa08bce"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "CapabilityRelations"
-                  }
-                }
-              ],
-              "idShort": "Capping",
-              "description": [
-                {
-                  "language": "en",
-                  "text": "A Container for one capability and all its additional descriptive elements."
-                }
-              ],
-              "modelType": "SubmodelElementCollection",
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
-                  }
-                ]
-              },
-              "value": [
-                {
-                  "idShort": "Capability",
-                  "displayName": [
-                    {
-                      "language": "en",
-                      "text": "Capping"
-                    }
-                  ],
-                  "modelType": "Capability",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
-                      }
-                    ]
-                  },
-                  "supplementalSemanticIds": [
-                    {
-                      "type": "ExternalReference",
-                      "keys": [
-                        {
-                          "type": "GlobalReference",
-                          "value": "https://smartproductionlab.aau.dk/semantics/Capping"
-                        }
-                      ]
-                    }
-                  ],
-                  "qualifiers": [
-                    {
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
-                          }
-                        ]
-                      },
-                      "value": "true",
-                      "kind": "ConceptQualifier",
-                      "valueType": "xs:boolean",
-                      "type": "CapabilityRoleQualifier/Required"
-                    }
-                  ]
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "PropertySet"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "PropertySet"
-                      }
-                    }
-                  ],
-                  "idShort": "PropertySet",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Set of properties describing the capability in more detail, if existing."
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://admin-shell.io/idta/CapabilityDescription/PropertySet/1/0"
-                      }
-                    ]
-                  },
-                  "value": [
-                    {
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "ContainerType"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "class"
-                              }
-                            ],
-                            "value": "PropertyContainer"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "ca908fc9f4f24157ad842986f71009b6"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "PropertyComment"
-                          }
-                        }
-                      ],
-                      "idShort": "ContainerType",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "Information for a certain property as defined by CapabilityPropertyType and its descriptive elements."
-                        }
-                      ],
-                      "modelType": "SubmodelElementCollection",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://admin-shell.io/idta/CapabilityDescription/PropertyContainer/1/0"
-                          }
-                        ]
-                      },
-                      "value": [
-                        {
-                          "idShort": "Value",
-                          "displayName": [
-                            {
-                              "language": "en",
-                              "text": "ContainerType"
-                            }
-                          ],
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "Property with a value describing an information data point. A valueId shall be set to define the semantic for the value."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://admin-shell.io/idta/CapabilityPropertyType/Property/1/0"
-                              }
-                            ]
-                          },
-                          "supplementalSemanticIds": [
-                            {
-                              "type": "ExternalReference",
-                              "keys": [
-                                {
-                                  "type": "GlobalReference",
-                                  "value": "https://smartproductionlab.aau.dk/semantics/ContainerType"
-                                }
-                              ]
-                            }
-                          ],
-                          "value": "vial",
-                          "valueType": "xs:string"
-                        }
-                      ]
-                    },
-                    {
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "GraspDiameter"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "class"
-                              }
-                            ],
-                            "value": "PropertyContainer"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "4a79470648dd47ec916a236f7b4dec34"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "PropertyComment"
-                          }
-                        }
-                      ],
-                      "idShort": "GraspDiameter",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "Information for a certain property as defined by CapabilityPropertyType and its descriptive elements."
-                        }
-                      ],
-                      "modelType": "SubmodelElementCollection",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://admin-shell.io/idta/CapabilityDescription/PropertyContainer/1/0"
-                          }
-                        ]
-                      },
-                      "value": [
-                        {
-                          "idShort": "Value",
-                          "displayName": [
-                            {
-                              "language": "en",
-                              "text": "GraspDiameter"
-                            }
-                          ],
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "Property with a value describing an information data point. A valueId shall be set to define the semantic for the value."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://admin-shell.io/idta/CapabilityPropertyType/Property/1/0"
-                              }
-                            ]
-                          },
-                          "supplementalSemanticIds": [
-                            {
-                              "type": "ExternalReference",
-                              "keys": [
-                                {
-                                  "type": "GlobalReference",
-                                  "value": "https://smartproductionlab.aau.dk/semantics/GraspDiameter"
-                                }
-                              ]
-                            }
-                          ],
-                          "qualifiers": [
-                            {
-                              "value": "mm",
-                              "kind": "ConceptQualifier",
-                              "valueType": "xs:string",
-                              "type": "Unit"
-                            }
-                          ],
-                          "value": "16.0",
-                          "valueType": "xs:double",
-                          "embeddedDataSpecifications": [
-                            {
-                              "dataSpecification": {
-                                "type": "ExternalReference",
-                                "keys": [
-                                  {
-                                    "type": "GlobalReference",
-                                    "value": "https://admin-shell.io/DataSpecificationTemplates/DataSpecificationIEC61360/3/0"
-                                  }
-                                ]
-                              },
-                              "dataSpecificationContent": {
-                                "modelType": "DataSpecificationIec61360",
-                                "preferredName": [
-                                  {
-                                    "language": "en",
-                                    "text": "GraspDiameter"
-                                  }
-                                ],
-                                "unit": "mm"
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "embeddedDataSpecifications": [
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "CapDiameter"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "class"
-                              }
-                            ],
-                            "value": "PropertyContainer"
-                          }
-                        },
-                        {
-                          "dataSpecification": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "b2975b24e995473cb9e94c483316b1e2"
-                              }
-                            ]
-                          },
-                          "dataSpecificationContent": {
-                            "modelType": "DataSpecificationIec61360",
-                            "preferredName": [
-                              {
-                                "language": "en",
-                                "text": "attribute"
-                              }
-                            ],
-                            "value": "PropertyComment"
-                          }
-                        }
-                      ],
-                      "idShort": "CapDiameter",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "Information for a certain property as defined by CapabilityPropertyType and its descriptive elements."
-                        }
-                      ],
-                      "modelType": "SubmodelElementCollection",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://admin-shell.io/idta/CapabilityDescription/PropertyContainer/1/0"
-                          }
-                        ]
-                      },
-                      "value": [
-                        {
-                          "idShort": "Value",
-                          "displayName": [
-                            {
-                              "language": "en",
-                              "text": "CapDiameter"
-                            }
-                          ],
-                          "description": [
-                            {
-                              "language": "en",
-                              "text": "Property with a value describing an information data point. A valueId shall be set to define the semantic for the value."
-                            }
-                          ],
-                          "modelType": "Property",
-                          "semanticId": {
-                            "type": "ExternalReference",
-                            "keys": [
-                              {
-                                "type": "GlobalReference",
-                                "value": "https://admin-shell.io/idta/CapabilityPropertyType/Property/1/0"
-                              }
-                            ]
-                          },
-                          "supplementalSemanticIds": [
-                            {
-                              "type": "ExternalReference",
-                              "keys": [
-                                {
-                                  "type": "GlobalReference",
-                                  "value": "https://smartproductionlab.aau.dk/semantics/CapDiameter"
-                                }
-                              ]
-                            }
-                          ],
-                          "qualifiers": [
-                            {
-                              "value": "mm",
-                              "kind": "ConceptQualifier",
-                              "valueType": "xs:string",
-                              "type": "Unit"
-                            }
-                          ],
-                          "value": "13.0",
-                          "valueType": "xs:double",
-                          "embeddedDataSpecifications": [
-                            {
-                              "dataSpecification": {
-                                "type": "ExternalReference",
-                                "keys": [
-                                  {
-                                    "type": "GlobalReference",
-                                    "value": "https://admin-shell.io/DataSpecificationTemplates/DataSpecificationIEC61360/3/0"
-                                  }
-                                ]
-                              },
-                              "dataSpecificationContent": {
-                                "modelType": "DataSpecificationIec61360",
-                                "preferredName": [
-                                  {
-                                    "language": "en",
-                                    "text": "CapDiameter"
                                   }
                                 ],
                                 "unit": "mm"
@@ -7133,7 +5605,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "4fd6b454cd8e4e5a876e29279d7436b5"
+                        "value": "7ab6d49e4c8c4ae9b4b8d7d508df601c"
                       }
                     ]
                   },
@@ -7154,7 +5626,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "0bf72f1c9eb34a5f91f410b3ad398a92"
+                        "value": "2626ceccd16c460da64cdeb58658905c"
                       }
                     ]
                   },
@@ -7306,7 +5778,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "d2ee5252678f488c83bdb0c38c0a888c"
+                                "value": "735a529f5e234b42b8828b1f77ad6b38"
                               }
                             ]
                           },
@@ -7375,7 +5847,7 @@
                               ]
                             }
                           ],
-                          "value": "vial",
+                          "value": "cartridge",
                           "valueType": "xs:string"
                         }
                       ]
@@ -7409,7 +5881,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "40ea94f6dabb4533b9df1fe8057a0316"
+                                "value": "6d715ea3bc0142aa9d5a2d019615cc9e"
                               }
                             ]
                           },
@@ -7486,7 +5958,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "11.6",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -7543,7 +6015,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "18fd999c0b2442f7b1246f64dfd24afd"
+                                "value": "aac824abb0c4402eacf952cff399b8b5"
                               }
                             ]
                           },
@@ -7633,7 +6105,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9WaWFsMm1MQUFT"
+                "value": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9DYXJ0cmlkZ2UzbUxBQVM"
               }
             ]
           },
@@ -7780,7 +6252,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "bdd295ac40794348a8e0966c9b066b67"
+                "value": "ea402efe08464fbfac1e3815d3bb2df4"
               }
             ]
           },
@@ -7825,7 +6297,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9WaWFsMm1MQUFT",
+      "id": "https://smartproductionlab.aau.dk/sm/process-plan/aHR0cHM6Ly9zbWFydHByb2R1Y3Rpb25sYWIuYWF1LmRrL2Fhcy9DYXJ0cmlkZ2UzbUxBQVM",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -7917,7 +6389,7 @@
               }
             ]
           },
-          "value": "Vial 2 mL",
+          "value": "Cartridge 3 mL",
           "valueType": "xs:string"
         },
         {
@@ -7964,7 +6436,7 @@
             "keys": [
               {
                 "type": "AssetAdministrationShell",
-                "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL"
               }
             ]
           }
@@ -8187,7 +6659,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "e927ff5683c245959fe1e2c9a9241165"
+                        "value": "a5345158c5eb49a5adf15e1d31ba9ffb"
                       }
                     ]
                   },
@@ -8208,7 +6680,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "ccbfb4e17c7b4c758f4085d2bdaac48b"
+                        "value": "c47b497944c046d4802183d53ee6bd9d"
                       }
                     ]
                   },
@@ -8229,7 +6701,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "2b367f37214d4f729fe59c78d65782c1"
+                        "value": "76f8c02d84a64d769010f2e5dc5d7aa8"
                       }
                     ]
                   },
@@ -8250,7 +6722,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "d4c7845e42c146c996e34d6df22e0b56"
+                        "value": "c1c03fde89f7491691d104872e7f6c14"
                       }
                     ]
                   },
@@ -8271,7 +6743,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "06f61dad0e4a40488e4777db642cfcec"
+                        "value": "52fcd5066ec54ee08b59ee6ded15c9a4"
                       }
                     ]
                   },
@@ -8292,7 +6764,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "1968098bd40349c4a599401ece6c0ae4"
+                        "value": "6e106141b3044614bc927a8efc75cbcb"
                       }
                     ]
                   },
@@ -8313,7 +6785,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "fdc2840c7b9841a09d1fc933b1d7430b"
+                        "value": "1228c8bed8c64e6586bf34f1541b1b37"
                       }
                     ]
                   },
@@ -8334,7 +6806,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "7f05a0652eab4809a0071a1cf3147265"
+                        "value": "4b1125f5db6a4e2c8c5ee11309b41b03"
                       }
                     ]
                   },
@@ -8355,7 +6827,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "a5645a73205a42e297c6f70883ee987a"
+                        "value": "075f1390861f49bc9fd82ae1f54c368f"
                       }
                     ]
                   },
@@ -8376,7 +6848,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "fa79c82617304e189cb4c50690f7634d"
+                        "value": "5ff581e5ce3a4c2f89fcfda9f6065fa8"
                       }
                     ]
                   },
@@ -8397,7 +6869,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "e7b022e9f5ac4a18a1ac8e43f8444520"
+                        "value": "fa7f7944187a437e82e1b75cad9df115"
                       }
                     ]
                   },
@@ -8538,7 +7010,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL"
                       }
                     ]
                   }
@@ -8566,7 +7038,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -8644,7 +7116,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -8841,7 +7313,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "a05af60080d948bb833cb64c9585f0ca"
+                        "value": "1ea0a954d2a1456aafb27971bda0ef9b"
                       }
                     ]
                   },
@@ -8862,7 +7334,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "6d694e14794747d184a0f0198ae67764"
+                        "value": "57d315a2d11542409a0b11da9abd61ca"
                       }
                     ]
                   },
@@ -8883,7 +7355,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "0d1d00681b854dc28b23dfc2beba8f01"
+                        "value": "aef6e5002bb942b7b4a642397fd30e58"
                       }
                     ]
                   },
@@ -8904,7 +7376,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "26b9ef24af3b40f7979631666e9ed317"
+                        "value": "9fde34fe874042599cb7235073060d91"
                       }
                     ]
                   },
@@ -8925,7 +7397,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "b044a45f7ca04874a0fe08c2dd7b78bf"
+                        "value": "b2cedf5f48b8436ea4132440d680c97b"
                       }
                     ]
                   },
@@ -8946,7 +7418,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "e4280f4cff414d20835cd53da1dcc880"
+                        "value": "5c474c8fa4ae42ec97f140411e6eeb83"
                       }
                     ]
                   },
@@ -8967,7 +7439,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "c16887f625a84ea2b8524e8bb4418d5e"
+                        "value": "cb60f5f04bb448bbb8cefe540052c7bf"
                       }
                     ]
                   },
@@ -8988,7 +7460,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "73f8af1ef36a441ebc608b9dc0e0a7fe"
+                        "value": "9a62a0a99bd948ad9e6ac14d765f6110"
                       }
                     ]
                   },
@@ -9009,7 +7481,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "c1428f04b93c4be4aebbea4a4aea6e75"
+                        "value": "dfe97df62bfb426c943054d51d03be15"
                       }
                     ]
                   },
@@ -9030,7 +7502,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "864f59b86a46460e9d134d2930f547b3"
+                        "value": "e015a684570e4372b00b3a61cd8cc3cc"
                       }
                     ]
                   },
@@ -9051,7 +7523,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "4c4f314425a84f2caacfc1b2595883df"
+                        "value": "bee9e3e218bc4b6f891ce0a6ba34c102"
                       }
                     ]
                   },
@@ -9192,7 +7664,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL"
                       }
                     ]
                   }
@@ -9220,7 +7692,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -9298,7 +7770,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -9495,7 +7967,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "3f3b548e2c754065bf1e4b5324506d8a"
+                        "value": "a3a4626edef1458d975d814a1e7e81e2"
                       }
                     ]
                   },
@@ -9516,7 +7988,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "169ccb6a18054e10a8a3fe2f79a2a995"
+                        "value": "4bab42d629814fe498dd3875e0231960"
                       }
                     ]
                   },
@@ -9537,7 +8009,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "91ce54736d714111ad123c124d9aa7bb"
+                        "value": "391473dc28154058839ba82ca3ef968f"
                       }
                     ]
                   },
@@ -9558,7 +8030,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "5fa94cd85d1e4ed1897e5223510bedbe"
+                        "value": "8c510d5647d94a1eb9389e16acc28761"
                       }
                     ]
                   },
@@ -9579,7 +8051,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "4041297a31a34e77ad777f7bce3b66b2"
+                        "value": "058a8c9872df4a4e94d08e5d18cd7b11"
                       }
                     ]
                   },
@@ -9600,7 +8072,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "c238fd22bc3f42c19a221df903a13632"
+                        "value": "8fa4a647543e446791540b1ac510ce81"
                       }
                     ]
                   },
@@ -9621,7 +8093,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "bfb6e6fe661c48f9893d5ed79b1d1ba4"
+                        "value": "e7016efe48614e0e8a3e65648b5aa3bb"
                       }
                     ]
                   },
@@ -9642,7 +8114,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "5a2665c419f34552a36ac5a871834360"
+                        "value": "1b2d3a5d07984ba796e512f25762a899"
                       }
                     ]
                   },
@@ -9663,7 +8135,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "0e55bf73712d42e19695b9bd259af952"
+                        "value": "98bd4751439640979a254eb761e3b949"
                       }
                     ]
                   },
@@ -9684,7 +8156,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "1e0c55f799ab4d0cb68c1a1ddecf4a59"
+                        "value": "1590271a01f54c43a28a985d586cccca"
                       }
                     ]
                   },
@@ -9705,7 +8177,7 @@
                     "keys": [
                       {
                         "type": "GlobalReference",
-                        "value": "1629b4e443de4b1ca3ae37d7ed93eff1"
+                        "value": "4356b8616ecd4d2eb23cf7db0994314b"
                       }
                     ]
                   },
@@ -9757,7 +8229,7 @@
                       }
                     ]
                   },
-                  "value": "Capping",
+                  "value": "Inspection",
                   "valueType": "xs:string"
                 },
                 {
@@ -9799,7 +8271,7 @@
                       }
                     ]
                   },
-                  "value": "Capping",
+                  "value": "Inspection",
                   "valueType": "xs:string"
                 },
                 {
@@ -9846,7 +8318,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL"
                       }
                     ]
                   }
@@ -9874,661 +8346,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
-                      },
-                      {
-                        "type": "SubmodelElementCollection",
-                        "value": "Processes"
-                      },
-                      {
-                        "type": "SubmodelElementCollection",
-                        "value": "Capping"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "embeddedDataSpecifications": [
-                    {
-                      "dataSpecification": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "RequiredCapabilities"
-                          }
-                        ]
-                      },
-                      "dataSpecificationContent": {
-                        "modelType": "DataSpecificationIec61360",
-                        "preferredName": [
-                          {
-                            "language": "en",
-                            "text": "class"
-                          }
-                        ],
-                        "value": "RequiredCapabilities"
-                      }
-                    }
-                  ],
-                  "idShort": "RequiredCapabilities",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Kind step: the capabilities the step requires, where they differ from those of its process."
-                    }
-                  ],
-                  "modelType": "SubmodelElementCollection",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/RequiredCapabilities/1/0"
-                      }
-                    ]
-                  },
-                  "value": [
-                    {
-                      "idShort": "Capping",
-                      "description": [
-                        {
-                          "language": "en",
-                          "text": "A Required capability in a Capability Description."
-                        }
-                      ],
-                      "modelType": "ReferenceElement",
-                      "semanticId": {
-                        "type": "ExternalReference",
-                        "keys": [
-                          {
-                            "type": "GlobalReference",
-                            "value": "https://smartproductionlab.aau.dk/ProductionSequence/RequiredCapability/1/0"
-                          }
-                        ]
-                      },
-                      "value": {
-                        "type": "ModelReference",
-                        "keys": [
-                          {
-                            "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
-                          },
-                          {
-                            "type": "SubmodelElementCollection",
-                            "value": "RequiredCapabilities"
-                          },
-                          {
-                            "type": "SubmodelElementCollection",
-                            "value": "Capping"
-                          },
-                          {
-                            "type": "Capability",
-                            "value": "Capability"
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "embeddedDataSpecifications": [
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Step_0003"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "class"
-                      }
-                    ],
-                    "value": "Step"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "NodeId"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "NodeId"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Kind"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Kind"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Name"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Name"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "Order"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Order"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessOwner"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessOwner"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "ProcessReference"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ProcessReference"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "RequiredCapabilities"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "RequiredCapabilities"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "db2f642c8415445da66bc77b3f41f2d3"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Resource"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "754427b7e91149dca12a7032cea9f415"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "SkillId"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "f92948cb9c2d4dbd819a028958438ba1"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Skill"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "58b7c11b84544cba8c2ca06addbbddd8"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "ExecutionMode"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "c791ed9a633c4b28a9203c017f834397"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Bindings"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "8f62852103b248248ad43585e9b1658b"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "SequenceReference"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "1a0c257476a246b3a3b89c9108b756c4"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "OccurrenceId"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "aa7260a87e0048c39f0a348511403ca7"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Component"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "a380a3b876fb482e9691f8ba40caa681"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Condition"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "aac4da9f71ff44f99bad791256007641"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Steps"
-                  }
-                },
-                {
-                  "dataSpecification": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "e65520d7968c4add9b63aa7e0b099bc8"
-                      }
-                    ]
-                  },
-                  "dataSpecificationContent": {
-                    "modelType": "DataSpecificationIec61360",
-                    "preferredName": [
-                      {
-                        "language": "en",
-                        "text": "attribute"
-                      }
-                    ],
-                    "value": "Branches"
-                  }
-                }
-              ],
-              "idShort": "Step_0003",
-              "description": [
-                {
-                  "language": "en",
-                  "text": "One node of the sequence. Kind step: a process run by a skill of a resource. Kind call: another sequence. Kind parallel: branches that all join. Kind conditional: steps that only run when the condition holds."
-                }
-              ],
-              "modelType": "SubmodelElementCollection",
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "https://smartproductionlab.aau.dk/ProductionSequence/Step/1/0"
-                  }
-                ]
-              },
-              "value": [
-                {
-                  "idShort": "NodeId",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Identifies the node within its sequence."
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/NodeId/1/0"
-                      }
-                    ]
-                  },
-                  "value": "Inspection",
-                  "valueType": "xs:string"
-                },
-                {
-                  "idShort": "Kind",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "step, call, parallel or conditional."
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Kind/1/0"
-                      }
-                    ]
-                  },
-                  "value": "step",
-                  "valueType": "xs:string"
-                },
-                {
-                  "idShort": "Name",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "The name shown for the sequence."
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Name/1/0"
-                      }
-                    ]
-                  },
-                  "value": "Inspection",
-                  "valueType": "xs:string"
-                },
-                {
-                  "idShort": "Order",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Position among the nodes beside it."
-                    }
-                  ],
-                  "modelType": "Property",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/Order/1/0"
-                      }
-                    ]
-                  },
-                  "value": "3",
-                  "valueType": "xs:nonNegativeInteger"
-                },
-                {
-                  "idShort": "ProcessOwner",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Kind step: the AAS whose process the step runs."
-                    }
-                  ],
-                  "modelType": "ReferenceElement",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/ProcessOwner/1/0"
-                      }
-                    ]
-                  },
-                  "value": {
-                    "type": "ModelReference",
-                    "keys": [
-                      {
-                        "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "idShort": "ProcessReference",
-                  "description": [
-                    {
-                      "language": "en",
-                      "text": "Kind step: the process, in the owner's Process Parameters."
-                    }
-                  ],
-                  "modelType": "ReferenceElement",
-                  "semanticId": {
-                    "type": "ExternalReference",
-                    "keys": [
-                      {
-                        "type": "GlobalReference",
-                        "value": "https://smartproductionlab.aau.dk/ProductionSequence/ProcessReference/1/0"
-                      }
-                    ]
-                  },
-                  "value": {
-                    "type": "ModelReference",
-                    "keys": [
-                      {
-                        "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -10606,7 +8424,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/Vial2mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
