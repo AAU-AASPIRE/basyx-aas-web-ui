@@ -159,10 +159,38 @@ function evidence (value: Value | undefined): Evidence[] {
   }
 }
 
-/** One span per point; its end from end_ns or start and duration_ms. */
+/**
+ * The points of one span merged: the controller writes a span at its start and again at its end, and a tag added at the
+ * end (a node's capability) puts the two in different series, so they come back as two points with the same span_id.
+ */
+export function mergeSpans (points: Point[]): Point[] {
+  const merged = new Map<string, Point>()
+  const out: Point[] = []
+  for (const point of points) {
+    const id = point.fields.span_id
+    if (id === undefined || !measurements[point.measurement]) {
+      out.push(point)
+      continue
+    }
+    const key = `${point.measurement}|${String(id)}`
+    const seen = merged.get(key)
+    if (seen) {
+      seen.tags = { ...seen.tags, ...point.tags }
+      seen.fields = { ...seen.fields, ...point.fields }
+      seen.time = Math.min(seen.time, point.time)
+    } else {
+      const copy = { ...point, tags: { ...point.tags }, fields: { ...point.fields } }
+      merged.set(key, copy)
+      out.push(copy)
+    }
+  }
+  return out
+}
+
+/** One span per span_id; its end from end_ns or start and duration_ms. */
 export function toSpans (points: Point[]): Span[] {
   const spans: Span[] = []
-  for (const point of points) {
+  for (const point of mergeSpans(points)) {
     const kind = measurements[point.measurement]
     if (!kind) {
       continue
@@ -274,9 +302,12 @@ function plannedOf (span: Span): Planned {
   return { node: span.tags.node ?? '', start: span.start, end: span.end ?? span.start, assumedMs: num(span.fields.assumed_ms), resource: span.tags.resource, reason: String(span.fields.reason ?? ''), solveEnd: solveNs === undefined ? undefined : solveNs / 1e6 }
 }
 
+/** A node's name without the position the compiled tree puts before it (`07 Filling` is the leaf `Filling`). */
+export const leafName = (node: string) => node.replace(/^\d+ /, '')
+
 /** The plan a node ran against: of its planned spans, the one of the last solve that ended before it started. */
 export function planFor (planned: Planned[], node: string, start: number): Planned | undefined {
-  const mine = planned.filter(p => p.node === node).toSorted((a, b) => (a.solveEnd ?? 0) - (b.solveEnd ?? 0))
+  const mine = planned.filter(p => leafName(p.node) === leafName(node)).toSorted((a, b) => (a.solveEnd ?? 0) - (b.solveEnd ?? 0))
   return mine.findLast(p => (p.solveEnd ?? 0) <= start) ?? mine.at(-1)
 }
 
@@ -301,8 +332,8 @@ export function analyseTask (spans: Span[], knownTasks = new Set<string>()): Tas
   // The latest solve's plan for the task: what it was to run, and when it was to end.
   const lastSolve = Math.max(...planned.map(p => p.solveEnd ?? 0))
   const current = planned.filter(p => (p.solveEnd ?? 0) === lastSolve)
-  const ran = new Set(nodes.map(node => node.node))
-  const unrun = current.filter(p => !ran.has(p.node)).toSorted((a, b) => a.start - b.start)
+  const ran = new Set(nodes.map(node => leafName(node.node)))
+  const unrun = current.filter(p => !ran.has(leafName(p.node))).toSorted((a, b) => a.start - b.start)
   const plannedEnd = current.length > 0 ? Math.max(...current.map(p => p.end)) : undefined
   const byId = new Map(nodes.map(node => [node.id, node]))
   const loose: TaskView['loose'] = { phases: [], checks: [] }

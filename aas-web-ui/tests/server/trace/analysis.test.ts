@@ -119,6 +119,19 @@ describe('The trace\'s analysis', () => {
   })
 })
 
+describe('A span written twice', () => {
+  it('is one span when its end point carries a tag its start point did not', () => {
+    const [task, node] = unit(U1, 0, 0)
+    const start = { ...node!, tags: { ...node!.tags }, fields: { span_id: node!.fields.span_id!, parent_id: node!.fields.parent_id!, status: 'running' } }
+    delete start.tags.capability
+    const nodes = toSpans([task!, start, node!]).filter(span => span.kind === 'node')
+    expect(nodes).toHaveLength(1)
+    expect(nodes[0]!.tags.capability).toBe('Occupying')
+    expect(nodes[0]!.fields.status).toBe('succeeded')
+    expect(nodes[0]!.end).toBeDefined()
+  })
+})
+
 describe('Plan against actual', () => {
   /** The scheduler's solve and its plan: U1 as it ran, U2's Filling planned right after U1's, and U1's Releasing never run. */
   function plan () {
@@ -140,6 +153,13 @@ describe('Plan against actual', () => {
     const u1 = analyseTask(spans.filter(s => s.tags.task === U1), new Set([U1, U2]))!
     expect(u1.unrun.map(p => p.node)).toEqual(['release'])
     expect(u1.plannedEnd).toBe(T0 + 2700)
+  })
+
+  it('joins a node named with its position in the tree (07 fill) to the leaf planned as fill', () => {
+    const renamed = batch().map(point => point.measurement === 'exec_node' && point.tags.task === U2 ? { ...point, tags: { ...point.tags, node: `07 ${point.tags.node}` } } : point)
+    const u2 = analyseTask(toSpans([...renamed, ...plan()]).filter(s => s.tags.task === U2), new Set([U1, U2]))!
+    expect(u2.nodes.find(node => node.node === '07 fill')?.planned?.reason).toBe(`after ${U1} on module`)
+    expect(u2.unrun).toEqual([])
   })
 
   it('gives a batch its solves and how well it kept to the schedule', () => {
