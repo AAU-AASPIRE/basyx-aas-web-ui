@@ -122,6 +122,11 @@ export default defineConfig(({ mode }) => {
           target: process.env.TRACE_SERVER_URL || 'http://localhost:3003',
           changeOrigin: true,
         },
+        // Mirrors the nginx location of the operators' work list (server/worklist, its person's side).
+        '/api/worklist': {
+          target: process.env.WORKLIST_SERVER_URL || 'http://localhost:3005',
+          changeOrigin: true,
+        },
         // Mirrors the nginx location of the order manager (aaspire-tools modorder), e.g.
         // ORDER_MANAGER_URL=http://localhost:8096.
         '/api/order-manager': {

@@ -278,6 +278,7 @@ trap - EXIT
 
 COORDINATES_PID=""
 TRACE_PID=""
+WORKLIST_PID=""
 BFF_PID=""
 NGINX_PID=""
 
@@ -287,6 +288,9 @@ stop_processes() {
     fi
     if [ -n "$TRACE_PID" ]; then
         kill "$TRACE_PID" 2>/dev/null || true
+    fi
+    if [ -n "$WORKLIST_PID" ]; then
+        kill "$WORKLIST_PID" 2>/dev/null || true
     fi
     if [ -n "$NGINX_PID" ]; then
         kill "$NGINX_PID" 2>/dev/null || true
@@ -312,6 +316,10 @@ COORDINATES_PID="$!"
 node /usr/src/app/dist-bff/trace/server.js &
 TRACE_PID="$!"
 
+# The operators' work list: port 3004 for the DMP, which calls the operators' skills; people answer through nginx.
+node /usr/src/app/dist-bff/worklist/server.js &
+WORKLIST_PID="$!"
+
 # Start Nginx
 nginx -g 'daemon off;' &
 NGINX_PID="$!"
@@ -325,6 +333,12 @@ while :; do
     fi
     if ! kill -0 "$TRACE_PID" 2>/dev/null; then
         wait "$TRACE_PID"
+        EXIT_CODE="$?"
+        stop_processes
+        break
+    fi
+    if ! kill -0 "$WORKLIST_PID" 2>/dev/null; then
+        wait "$WORKLIST_PID"
         EXIT_CODE="$?"
         stop_processes
         break
