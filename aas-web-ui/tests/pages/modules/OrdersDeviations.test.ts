@@ -1,10 +1,10 @@
 import type { Deviation, Recovery } from '@/pages/modules/Orders/deviations'
 import type { Order } from '@/pages/modules/Orders/orders'
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import { causeText, concernsText, openDeviations, reasonText, recovering, step } from '@/pages/modules/Orders/deviations'
+import { causeText, closureText, concernsText, openDeviations, reasonText, recovering, step } from '@/pages/modules/Orders/deviations'
 import DeviationsPanel from '@/pages/modules/Orders/DeviationsPanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
@@ -33,6 +33,9 @@ function panel (d: Deviation, allowed = true) {
   return { wrapper, calls, button }
 }
 
+beforeEach(() => vi.stubGlobal('ResizeObserver', class {
+  observe () {} unobserve () {} disconnect () {}
+})) // jsdom has none
 afterEach(() => vi.unstubAllGlobals())
 
 describe('an order\'s deviations', () => {
@@ -75,6 +78,49 @@ describe('an order\'s deviations', () => {
   it('warn of a removal in place, and close with nothing left to do', () => {
     expect(panel(deviation({ recovery: recovery({ inPlace: true }) })).wrapper.text()).toContain('reach over the table')
     expect(panel(deviation({ recovery: recovery({ steps: [] }) })).button('Approve and close')).toBeDefined()
+  })
+
+  it('are closed without a recovery with a reason, after what is not in order is shown', async () => {
+    const { button, calls, wrapper } = panel(deviation(), false) // also while the line runs: nothing moves
+    const left = ['PlanarShuttle2 is Aborted, in Production']
+    vi.mocked(fetch).mockImplementation(async (path, options) => {
+      calls.push({ path: path as string, body: JSON.parse(options!.body as string) })
+      return { ok: true, json: async () => ({ unresolved: left }) } as Response
+    })
+    await button('Close without recovery')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain(left[0])
+    expect(button('Close it')!.attributes('disabled')).toBeDefined()
+    await wrapper.find('textarea').setValue('the vial is out')
+    await button('Close it')!.trigger('click')
+    await flushPromises()
+    expect(calls.at(-1)).toEqual({ path: expect.stringContaining('orders/7/recovery/close'), body: { deviation: deviation().id, reason: 'the vial is out', unresolved: left } })
+    expect(button('Close it')).toBeUndefined()
+  })
+
+  it('show what changed, and keep the reason, where closing is refused', async () => {
+    const { button, wrapper } = panel(deviation())
+    let asked = 0
+    vi.mocked(fetch).mockImplementation(async path => (path as string).endsWith('close')
+      ? { ok: false, status: 409, json: async () => ({ reasons: ['it has changed'] }) } as Response
+      : { ok: true, json: async () => ({ unresolved: asked++ ? ['the unit is still on PlanarShuttle2'] : [] }) } as Response)
+    await button('Close without recovery')!.trigger('click')
+    await flushPromises()
+    await wrapper.find('textarea').setValue('gone')
+    await button('Close it')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('it has changed')
+    expect(wrapper.text()).toContain('still on PlanarShuttle2')
+    expect((wrapper.find('textarea').element as HTMLTextAreaElement).value).toBe('gone')
+  })
+
+  it('say how they were closed', () => {
+    const first = deviation({ state: 'Closed', recovery: recovery({ result: 'Succeeded', approvedAt: 'A', endedAt: 'E' }) })
+    const at = (t?: string) => t ?? '–'
+    expect(closureText(first, order(first), at)).toBe('Recovery approved A, closed E')
+    const other = deviation({ id: 'x', state: 'Closed', closure: { at: 'T', closedWith: first.id } })
+    expect(closureText(other, order(first, other), at)).toBe(`Closed T with the recovery of: MoveToPosition on PlanarShuttle2 failed, ${first.raisedAt}`)
+    expect(closureText(deviation({ closure: { at: 'T', reason: 'gone' } }), order(), at)).toBe('Closed without a recovery T: gone')
   })
 
   it('wait while the line runs, and offer nothing once closed', () => {

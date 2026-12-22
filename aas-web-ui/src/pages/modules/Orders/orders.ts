@@ -82,6 +82,10 @@ export const command = (order: number, name: 'release' | 'hold' | 'unhold' | 'ab
 export const recover = (order: number, deviation: string, inPlace = false) => call<Order>('POST', `orders/${order}/recovery`, { deviation, inPlace })
 /** Approve the recovery planned at `plannedAt`, the one the person saw. */
 export const approve = (order: number, deviation: string, plannedAt: string) => call<Order>('POST', `orders/${order}/recovery/approve`, { deviation, plannedAt })
+/** What of a deviation is not in order now, in words. */
+export const unresolved = (order: number, deviation: string) => call<{ unresolved: string[] }>('POST', `orders/${order}/recovery/unresolved`, { deviation })
+/** Close a deviation that no longer applies, without a recovery; `unresolved` is what the person was shown. */
+export const close = (order: number, deviation: string, reason: string, unresolved: string[]) => call<Order>('POST', `orders/${order}/recovery/close`, { deviation, reason, unresolved })
 export const decline = (order: number, deviation: string) => call<Order>('POST', `orders/${order}/recovery/decline`, { deviation })
 
 /** The states an order moves through (modorder's order.py), and those it has ended in. */

@@ -12,6 +12,8 @@ export interface Recovery {
   startedAt?: string
   endedAt?: string
 }
+/** How it was closed, where not by a recovery of its own: by a person, with a reason, or with another deviation's recovery. */
+export interface Closure { at: string, reason?: string, stillOpen?: string[], closedWith?: string }
 export interface Deviation {
   id: string
   state: 'Open' | 'Approved' | 'Closed'
@@ -26,6 +28,7 @@ export interface Deviation {
   error?: string
   message?: string
   recovery?: Recovery | null
+  closure?: Closure | null
 }
 
 export const deviationColor: Record<string, string> = { Open: 'error', Approved: 'info', Closed: 'success' }
@@ -60,6 +63,18 @@ export function causeText (d: Deviation): string {
 
 /** What was said of it: the device's error, else the call's message or status. */
 export const reasonText = (d: Deviation) => [d.error, d.message, d.callStatus].find(Boolean) ?? ''
+
+/** How a closed one was closed, `at` being the time as shown. */
+export function closureText (d: Deviation, order: Order, at: (time?: string) => string): string {
+  if (d.closure?.closedWith) {
+    const other = (order.deviations ?? []).find(o => o.id === d.closure!.closedWith)
+    return `Closed ${at(d.closure.at)} with the recovery of: ${other ? `${causeText(other)}, ${at(other.raisedAt)}` : shortName(d.closure.closedWith)}`
+  }
+  if (d.closure) {
+    return `Closed without a recovery ${at(d.closure.at)}: ${d.closure.reason ?? ''}`
+  }
+  return d.recovery ? `Recovery approved ${at(d.recovery.approvedAt)}, closed ${at(d.recovery.endedAt)}` : ''
+}
 
 /** What it leaves in question, the resources by name and the unit by the start of its id. */
 export function concernsText (d: Deviation): string {
