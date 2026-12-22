@@ -3,8 +3,12 @@
     <v-alert v-if="parseError" class="mb-3" density="compact" type="warning">{{ parseError }} Drawing a new routing replaces it.</v-alert>
 
     <div v-if="!routing" class="mb-3">
-      <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table (the controller's free mode). Lay out lanes for line mode, so the way between two stations is always the same.</p>
-      <v-btn :disabled="readonly" prepend-icon="mdi-vector-polyline" @click="start">Lay out lanes</v-btn>
+      <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table and a free one waits where it was. Set a waiting area to keep the free ones out of the others' way, or lay out lanes so the way between two stations is always the same; a line can have both.</p>
+
+      <div class="d-flex ga-2 flex-wrap">
+        <v-btn :disabled="readonly" prepend-icon="mdi-format-list-numbered" @click="start('idle')">Set a waiting area</v-btn>
+        <v-btn :disabled="readonly" prepend-icon="mdi-vector-polyline" @click="start('lane')">Lay out lanes</v-btn>
+      </div>
     </div>
 
     <template v-else>
@@ -165,7 +169,7 @@
 
       <v-card class="mt-3" :title="`Lanes (${routing.lanes.length})`" variant="tonal">
         <v-card-text>
-          <p v-if="routing.lanes.length === 0" class="text-body-small">None yet: choose Lane and click slot centres on the table.</p>
+          <p v-if="routing.lanes.length === 0" class="text-body-small">None: the shuttles travel anywhere on the table (free mode). To keep them on lanes, choose Lane and click slot centres on the table.</p>
 
           <div
             v-for="(lane, i) in routing.lanes"
@@ -226,9 +230,9 @@
 
       <v-card class="mt-3" title="For the planar controller" variant="tonal">
         <v-card-text>
-          <p class="text-body-small mb-2">Review and save keeps the routing in this line's AAS, not the planar table's (the table's is rewritten from the controller): <strong>{{ system.shell.idShort ?? system.shell.id }} › Parameters › {{ ROUTING }}</strong>, a collection of its Lanes, TurnSpots and IdleArea. The controller reads its value at startup in line mode, and again at every Reset of the table (a changed routing is taken by pressing Reset); set in its <code>.env</code>:</p>
+          <p class="text-body-small mb-2">Review and save keeps the routing in this line's AAS, not the planar table's (the table's is rewritten from the controller): <strong>{{ system.shell.idShort ?? system.shell.id }} › Parameters › {{ ROUTING }}</strong>, a collection of its Lanes, TurnSpots and IdleArea. With lanes the controller runs in line mode, without them in free mode (MODE=auto). It reads the value at startup, and again at every Reset of the table (a changed routing is taken by pressing Reset); set in its <code>.env</code>:</p>
 
-          <pre class="controller-env">MODE=line
+          <pre class="controller-env">MODE=auto
 LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
 
           <v-btn
@@ -357,16 +361,16 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
     writeRouting(props.system, routing.value)
     emit('change', [props.system.shell.id])
   }
-  function start () {
+  function start (first: 'lane' | 'idle') {
     routing.value = emptyRouting()
     parseError.value = ''
-    tool.value = 'lane'
+    tool.value = first
   }
   function free () {
-    if (!window.confirm('Remove this line\'s lanes, turn spots and idle area? The controller then routes freely (MODE=free).')) return
+    if (!window.confirm('Remove this line\'s lanes, turn spots and idle area? The shuttles then travel anywhere and wait where they were.')) return
     routing.value = undefined
     drawing.value = []
-    writeRouting(props.system, undefined)
+    writeRouting(props.system, emptyRouting()) // kept, empty: the controller's LINE_LAYOUT still finds it
     emit('change', [props.system.shell.id])
   }
   function finish () {
@@ -411,7 +415,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
     }
   }
   async function copy () {
-    if (url.value) await navigator.clipboard.writeText(`MODE=line\nLINE_LAYOUT=${url.value}`)
+    if (url.value) await navigator.clipboard.writeText(`MODE=auto\nLINE_LAYOUT=${url.value}`)
     message.value = 'Copied.'
   }
 </script>

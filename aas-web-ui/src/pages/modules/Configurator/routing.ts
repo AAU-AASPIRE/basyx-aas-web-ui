@@ -1,9 +1,10 @@
 import type { Element, Model } from './model'
 import { children, field, submodel } from './model'
 
-// The planar controller's line mode (planar-controller/planar/lines.py): the xbots travel only on
-// lanes, turn only on turn spots and wait in the idle area. A line keeps its routing as a parameter,
-// the collection PlanarRouting, whose $value the controller reads at startup (LINE_LAYOUT):
+// The planar controller's layout (planar-controller/planar/lines.py). With lanes (line mode) the xbots
+// travel only on them, turn only on turn spots and wait in the idle area; without lanes (free mode)
+// they travel anywhere, the free ones waiting in the idle area. A line keeps its routing as a parameter,
+// the collection PlanarRouting, whose $value the controller reads at every Reset (LINE_LAYOUT):
 //   PlanarRouting  Lanes [{ Name, OneWay, Points [point] }], TurnSpots [point], IdleArea [point]
 //   a point        { X, Y } in mm
 export const PARAMETERS_SEMANTIC = 'https://smartproductionlab.aau.dk/ARSO/Parameters/1/0/Submodel'
@@ -20,7 +21,9 @@ export type Slot = [number, number]
 
 export const emptyRouting = (): Routing => ({ lanes: [], turnSpots: [], idleArea: [] })
 
-/** The routing a line keeps, or undefined (free routing); an error when what is kept is no routing. */
+const isEmpty = (r: Routing): boolean => r.lanes.length === 0 && r.turnSpots.length === 0 && r.idleArea.length === 0
+
+/** The routing a line keeps, or undefined (none, or an empty one: free routing); an error when what is kept is no routing. */
 export function readRouting (system: Model): { routing?: Routing, error?: string } {
   const node = field(submodel(system, 'Parameters'), ROUTING)
   if (!node) {
@@ -29,7 +32,8 @@ export function readRouting (system: Model): { routing?: Routing, error?: string
   try {
     const legacy = field(node, 'Value')?.value
     if (typeof legacy === 'string') {
-      return { routing: fromJson(legacy) }
+      const routing = fromJson(legacy)
+      return isEmpty(routing) ? {} : { routing }
     }
     const number = (value: unknown, what: string): number => {
       if (typeof value !== 'string' || value.trim() === '' || !Number.isFinite(Number(value))) {
@@ -40,17 +44,18 @@ export function readRouting (system: Model): { routing?: Routing, error?: string
     const points = (list: Element | undefined, what: string): Point[] =>
       children(list).map(p => [number(field(p, 'X')?.value, `${what} X`), number(field(p, 'Y')?.value, `${what} Y`)])
     const lanes = field(node, 'Lanes')
-    if (!lanes) {
-      throw new Error('no Lanes')
+    if (!lanes && !field(node, 'IdleArea')) {
+      throw new Error('no Lanes and no IdleArea')
     }
-    return { routing: {
+    const routing: Routing = {
       lanes: children(lanes).map((lane, i) => {
         const name = String(field(lane, 'Name')?.value || `Lane ${i + 1}`)
         return { name, points: points(field(lane, 'Points'), name), oneWay: field(lane, 'OneWay')?.value === 'true' }
       }),
       turnSpots: points(field(node, 'TurnSpots'), 'TurnSpots'),
       idleArea: points(field(node, 'IdleArea'), 'IdleArea'),
-    } }
+    }
+    return isEmpty(routing) ? {} : { routing }
   } catch (error) {
     return { error: `${ROUTING} is not a routing the controller reads: ${error instanceof Error ? error.message : error}` }
   }
@@ -65,11 +70,11 @@ function fromJson (value: string): Routing {
     }
     return [p[0], p[1]]
   }
-  if (!data || typeof data !== 'object' || !Array.isArray(data.lanes)) {
-    throw new Error('no lanes')
+  if (!data || typeof data !== 'object' || !Array.isArray(data.lanes ?? data.idleArea)) {
+    throw new Error('no lanes and no idleArea')
   }
   return {
-    lanes: data.lanes.map((lane: any, i: number) => ({ name: String(lane.name ?? `Lane ${i + 1}`), points: (lane.points ?? []).map((p: unknown) => point(p)), oneWay: lane.oneWay === true })),
+    lanes: (data.lanes ?? []).map((lane: any, i: number) => ({ name: String(lane.name ?? `Lane ${i + 1}`), points: (lane.points ?? []).map((p: unknown) => point(p)), oneWay: lane.oneWay === true })),
     turnSpots: (data.turnSpots ?? []).map((p: unknown) => point(p)),
     idleArea: (data.idleArea ?? []).map((p: unknown) => point(p)),
   }
@@ -108,9 +113,9 @@ export function routingCollection (routing: Routing): Element {
     modelType: 'SubmodelElementCollection',
     idShort: ROUTING,
     semanticId: ref(ROUTING_SEMANTIC),
-    description: text('The planar table\'s routing in line mode: lanes, turn spots and the idle area. The planar controller reads its value (LINE_LAYOUT).'),
+    description: text('The planar table\'s routing: lanes and turn spots (line mode), and the idle area where free shuttles wait. Without lanes the shuttles travel anywhere. The planar controller reads its value (LINE_LAYOUT).'),
     value: [
-      list('Lanes', LANE_SEMANTIC, lanes, 'The lanes the shuttles travel on.'),
+      list('Lanes', LANE_SEMANTIC, lanes, 'The lanes the shuttles travel on; none: anywhere on the table.'),
       points('TurnSpots', routing.turnSpots, 'Where the shuttles turn: a flyway\'s centre, or where four flyways meet.'),
       points('IdleArea', routing.idleArea, 'The loading queue in order, its first point the loading position.'),
     ],
@@ -228,8 +233,11 @@ export function trace (frame: Frame, points: Point[]): { slots: Slot[], error?: 
 export function problems (routing: Routing, frame: Frame, xbots = 0): string[] {
   const found: string[] = []
   const lanes = routing.lanes.map(lane => ({ lane, ...trace(frame, lane.points) }))
-  if (lanes.length === 0) {
-    found.push('Draw at least one lane.')
+  if (lanes.length === 0 && routing.idleArea.length === 0) {
+    found.push('Draw at least one lane or an idle area.')
+  }
+  if (lanes.length === 0 && routing.turnSpots.length > 0) {
+    found.push('Turn spots need lanes; without lanes the shuttles turn on any flyway centre.')
   }
   for (const { lane, slots, error } of lanes) {
     if (error) {
@@ -244,10 +252,10 @@ export function problems (routing: Routing, frame: Frame, xbots = 0): string[] {
   } else if (new Set(idle.slots.map(s => key(...s))).size !== idle.slots.length) {
     found.push('Idle area: it passes a slot twice.')
   } else if (xbots > 0 && idle.slots.length < xbots) {
-    found.push(`Idle area: ${idle.slots.length} slots for ${xbots} shuttles; free shuttles that do not fit wait on the lanes, in the way.`)
+    found.push(`Idle area: ${idle.slots.length} slots for ${xbots} shuttles; free shuttles that do not fit wait ${lanes.length > 0 ? 'on the lanes' : 'where they are'}, in the way.`)
   }
   const laneSlots = new Set(lanes.flatMap(({ slots }) => slots.map(slot => key(...slot))))
-  for (const point of routing.turnSpots) {
+  for (const point of lanes.length > 0 ? routing.turnSpots : []) {
     const spot = spotOf(frame, point)
     if (!spot) {
       found.push(`Turn spot (${point[0]}, ${point[1]}) mm is neither a flyway's centre nor where four flyways meet.`)
@@ -255,7 +263,7 @@ export function problems (routing: Routing, frame: Frame, xbots = 0): string[] {
       found.push(`Turn spot (${point[0]}, ${point[1]}) mm has no lane slot under it: no shuttle gets there.`)
     }
   }
-  if (found.length === 0) {
+  if (found.length === 0 && lanes.length > 0) {
     // Every lane slot must lead to every other, along the lanes (one-way ones forward only).
     const next = new Map<string, Set<string>>()
     const edge = (a: Slot, b: Slot) => {
