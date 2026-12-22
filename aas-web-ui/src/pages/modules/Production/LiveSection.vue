@@ -172,7 +172,7 @@
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
   import { boardShuttles, layoutGeometry } from './live'
-  import { CORNER_NAMES, describedRobots, LAB_ROBOTS, robotFrame, robotModule } from './robots'
+  import { CORNER_NAMES, describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from './robots'
   import { useHealth } from './useHealth'
   import { LAB_TABLE, labGeometry, useLine } from './useLine'
   import { useTable } from './useTable'
@@ -239,7 +239,7 @@
       const id = model.shell.id
       const port = ports.value.get(id)
       const base = bases.get(id)
-      if (kind(model) !== 'Module' || (!port && (!base || (line.value && !members.value.has(asset(model)))))) {
+      if (kind(model) !== 'Module' || (!port && (!base || (line.value && !members.value.has(asset(model)) && !members.value.has(id))))) {
         return []
       }
       const pose = base ?? port!.pose
@@ -254,7 +254,7 @@
     const described: AasRobot[] = modules.flatMap(item => {
       const model = models.value.find(candidate => candidate.shell.id === item.id)
       const parts = new Set(children(model && entry(model)).map(node => node.globalAssetId))
-      return models.value.filter(candidate => String(candidate.shell.assetInformation?.assetType ?? '').endsWith('/Resource/Component/Robot') && parts.has(asset(candidate))).flatMap(robot => {
+      return models.value.filter(candidate => String(candidate.shell.assetInformation?.assetType ?? '').endsWith('/Resource/Component/Robot') && (parts.has(asset(candidate)) || parts.has(candidate.shell.id))).flatMap(robot => {
         const frame = frames.value.find(found => found.aas === robot.shell.id && found.meaning === 'RobotBase')
         return frame ? [{ name: short(label(robot.shell)), base: { x: frame.x, y: frame.y, yaw: frame.heading }, module: item }] : []
       })
@@ -263,11 +263,11 @@
       ? describedRobots(described, shape.value.geometry.width, shape.value.geometry.height)
       : LAB_ROBOTS.map(robot => {
         const item = robotModule(robot, modules)
-        return item ? { ...robot, id: item.id, base: item.pose, module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
+        return item ? { ...robot, id: item.id, base: robotBase(robot, item.pose), module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
       })
     const isRobot = new Set(robots.filter(robot => robot.module).map(robot => robot.id))
     const shown = new Set(modules.map(item => item.id))
-    // A robot module's base is its robot's: drawn once, as the robot's (KUKA1_base); its point as any module's.
+    // A robot module is drawn once, as its robot, with the robot's base (KUKA1_base); its point as any module's.
     const drawn = frames.value.filter(frame => frame.meaning === 'TableBase'
       ? frame.source === 'root'
       : shown.has(frame.aas) && ((frame.meaning === 'ModuleBase' && !isRobot.has(frame.aas)) || POINT_MEANINGS.includes(frame.meaning)))

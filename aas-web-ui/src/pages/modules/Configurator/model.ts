@@ -112,7 +112,7 @@ export function newSystem (name: string, id: string, table: Model): Model {
 const LAB = 'https://smartproductionlab.aau.dk'
 /** The planar table's AAS as modreg names it (aaspire-tools modreg/planar.py): registering the table
  * from its controller replaces a draft made here with the controller's full description. */
-export const TABLE_AAS = { id: `${LAB}/aas/PlanarTable`, idShort: 'PlanarTable', asset: `${LAB}/assets/PlanarTable` }
+export const TABLE_AAS = { id: `${LAB}/aas/PlanarTable`, idShort: 'PlanarTable', asset: `${LAB}/aas/PlanarTable` }
 /** A planar table's AAS for a line on a server that has none yet: its frame (TableBase), each
  * flyway's centre relative to it, and its Parameters (Columns, Rows, FlywaySize), as modreg writes
  * them. No skills or interfaces: those come from the controller when modreg registers the table. */
@@ -394,12 +394,17 @@ export function processingPoints (module: Model, base: Pose): { x: number, y: nu
     .filter(node => node.modelType === 'SubmodelElementCollection' && hasMeaning(node, 'ProcessingPoint'))
     .map(node => inModule(base, Number(field(node, 'X')?.value ?? 0), Number(field(node, 'Y')?.value ?? 0)))
 }
+/** Whether a hierarchy's node is this AAS's asset: by its asset id, or by its AAS id, as aas-model's line names its
+ * modules (a module described by its spec has an asset id of its own). */
+export function isAsset (node: Element, model: Model): boolean {
+  return Boolean(node.globalAssetId) && [asset(model), model.shell.id].includes(node.globalAssetId)
+}
 export function addMember (system: Model, module: Model): void {
   const root = entry(system)
   if (!root || !asset(module)) {
     throw new Error('The system needs a hierarchy and the module needs an asset identifier.')
   }
-  if (children(root).some(node => node.globalAssetId === asset(module))) {
+  if (children(root).some(node => isAsset(node, module))) {
     return
   }
   const idShort = `Module_${uuid().replaceAll('-', '')}`
@@ -469,7 +474,7 @@ export function perimeterPose (x: number, y: number, width: number, height: numb
   }
 }
 /** A point (u, v) of a module's frame (X to its right, Y towards the table) in the table's, for a frame at ``p``. */
-function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
+export function inModule (p: Pose, u: number, v: number): { x: number, y: number } {
   const radians = p.yaw * Math.PI / 180
   const round = (value: number) => Math.round(value * 1e6) / 1e6 + 0
   return { x: round(p.x + u * Math.cos(radians) - v * Math.sin(radians)), y: round(p.y + u * Math.sin(radians) + v * Math.cos(radians)) }
@@ -485,6 +490,32 @@ export function moduleBase (front: Pose, pitch: number): Pose {
 /** The middle of a module's footprint, from its base (X towards the table, Y to the module's left). */
 export function moduleCenter (base: Pose, pitch: number): { x: number, y: number } {
   return inModule(base, pitch / 2, pitch / 2)
+}
+export type Corner = 'southwest' | 'southeast' | 'northwest' | 'northeast'
+/** The bases a module can have in the square outside one of the table's corners: facing along one edge or the other. */
+export function cornerBases (corner: Corner, width: number, height: number, pitch: number): Pose[] {
+  const [south, west] = [corner.startsWith('south'), corner.endsWith('west')]
+  const x = west ? -pitch / 2 : width + pitch / 2
+  const y = south ? -pitch / 2 : height + pitch / 2
+  return [
+    moduleBase({ x, y: south ? 0 : height, yaw: south ? 0 : 180 }, pitch),
+    moduleBase({ x: west ? 0 : width, y, yaw: west ? -90 : 90 }, pitch),
+  ]
+}
+/** Whether a module belongs in a corner of the table: a shuttle stands for it beside its square, not in front of it (a
+ * robot reaches the flyway next to its corner). Every other module stands along an edge. */
+export function cornerModule (module: Model, pitch: number): boolean {
+  return processingPoints(module, { x: 0, y: 0, yaw: 0 }).some(p => p.y < 0 || p.y > pitch)
+}
+/** The way a module stands in a corner: the one of its bases there from which its processing points lie on the table
+ * (a robot's module reaches a flyway from the corner). */
+export function cornerBase (module: Model | undefined, corner: Corner, width: number, height: number, pitch: number): Pose {
+  const bases = cornerBases(corner, width, height, pitch)
+  const reaches = (base: Pose) => {
+    const points = module ? processingPoints(module, base) : []
+    return points.length > 0 && points.every(p => p.x > 0 && p.x < width && p.y > 0 && p.y < height)
+  }
+  return bases.find(base => reaches(base)) ?? bases[0]!
 }
 export type Side = 'west' | 'east' | 'south' | 'north'
 /** The side of the table (``width`` by ``height``) a module stands on, from its base: where its middle is. */

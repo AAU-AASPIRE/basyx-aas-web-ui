@@ -1,5 +1,6 @@
-import type { Pose } from '../Configurator/model'
+import type { Corner, Pose } from '../Configurator/model'
 import type { Frame } from './frames'
+import { inModule } from '../Configurator/model'
 import { makeFrame, matrix } from './frames'
 
 /** The lab's KUKA robots, each on a plate at a corner of the table underneath the planar table (the user,
@@ -9,14 +10,14 @@ import { makeFrame, matrix } from './frames'
  * (KUKA's $ROBROOT) relative to the planar table's TableBase, mm, with the table's axes as every frame of
  * the line has (15 Dec 2026): the middle of its corner plate (not measured yet), turned 90°: both plates stand square to the
  * table's slots, X towards the table (the user, 15 Dec 2026), and the plate is drawn so. ``arm``: which way its arm points in the drawing, degrees in the table's frame (towards its point on the
- * table; later its base's turn plus axis 1 as the C3 Bridge reads it). ``module``: the module it is (modpy's robot modules, 15 Dec 2026), whose base is the robot's
- * base (deploy's places.yaml, ``fixed``); the module's place, once registered, overrides ``base``. */
-export type Corner = 'southwest' | 'southeast' | 'northwest' | 'northeast'
-export interface Robot { id: string, name: string, role: string, corner: Corner, model: string, ip: string, base: Pose, arm: number, module?: string }
+ * table; later its base's turn plus axis 1 as the C3 Bridge reads it). ``module``: the module it is (modpy's robot modules, 15 Dec 2026), built around
+ * the robot, whose base is ``inModule`` (mm) in the module's frame: the module's place, once registered, overrides
+ * ``base`` (``robotBase``). */
+export interface Robot { id: string, name: string, role: string, corner: Corner, model: string, ip: string, base: Pose, inModule?: [number, number], arm: number, module?: string }
 
 export const LAB_ROBOTS: Robot[] = [
-  { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, arm: 45, module: 'Loading' },
-  { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, arm: 135, module: 'Unloading' },
+  { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, inModule: [115, 125], arm: 45, module: 'Loading' },
+  { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, inModule: [115, 115], arm: 135, module: 'Unloading' },
 ]
 
 /** A robot as the AASs describe it (since 17 Dec 2026): a Robot component (``…/Resource/Component/Robot``) of a
@@ -41,6 +42,12 @@ export function describedRobots (described: AasRobot[], width: number, height: n
  * modules' names, since 21 Dec 2026). */
 export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'module'>, modules: T[]): T | undefined {
   return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Module`) : undefined
+}
+
+/** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. */
+export function robotBase (robot: Pick<Robot, 'inModule'>, module: Pose): Pose {
+  const [u, v] = robot.inModule ?? [0, 0]
+  return { ...inModule(module, u, v), yaw: module.yaw }
 }
 
 export const CORNER_NAMES: Record<Corner, string> = { southwest: 'bottom left', southeast: 'bottom right', northwest: 'top left', northeast: 'top right' }

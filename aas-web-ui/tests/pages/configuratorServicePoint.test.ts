@@ -3,7 +3,7 @@ import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LineEditor from '../../src/pages/modules/Configurator/LineEditor.vue'
-import { addMember, clone, coordinateRef, field, moduleBase, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint } from '../../src/pages/modules/Configurator/model'
+import { addMember, children, clone, coordinateRef, entry, field, isAsset, moduleBase, moduleCenter, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint } from '../../src/pages/modules/Configurator/model'
 import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as { path: string, value: any }[] }))
@@ -113,5 +113,46 @@ describe('The line\'s service point', () => {
     expect(wrapper.text()).toContain('Move the service point first')
     await wrapper.find('[aria-label="Place selected module in West 4"]').trigger('click')
     expect(pose(module, t)).toEqual(moduleBase({ x: 0, y: 840, yaw: -90 }, 240))
+  })
+
+  it('takes a robot\'s module in the table\'s corners, turned so that its robot reaches the table', async () => {
+    const t = table(), system = line(t), module = station(t, system)
+    const [x, y] = ['X', 'Y'].map(name => field(field(field(field(module.submodels[0], 'Measurements'), 'Coordinates'), 'Process'), name)!)
+    x!.value = '360'
+    y!.value = '-120' // the loading module's: the corner flyway's centre, to its front right
+    const wrapper = mount(LineEditor, { props: { modelValue: [t, module, system], system, readonly: false }, global: { stubs: { RoutingEditor: true }, renderStubDefaultSlot: true }, shallow: true })
+    await wrapper.find('.placed-module').trigger('click')
+    for (const [zone, base, point] of [
+      ['South west', { x: 0, y: -240, yaw: 90 }, { x: 120, y: 120 }],
+      ['South east', { x: 960, y: 0, yaw: 180 }, { x: 600, y: 120 }],
+      ['North east', { x: 720, y: 1200, yaw: -90 }, { x: 600, y: 840 }],
+      ['North west', { x: -240, y: 960, yaw: 0 }, { x: 120, y: 840 }],
+    ] as const) {
+      await wrapper.find(`[aria-label="Place selected module in ${zone}"]`).trigger('click')
+      expect(pose(module, t)).toEqual(base)
+      expect(processingPoints(module, base)).toEqual([point])
+    }
+    expect(moduleCenter({ x: 0, y: -240, yaw: 90 }, 240)).toEqual({ x: -120, y: -120 })
+    await wrapper.find('[aria-label="Place selected module in South 2"]').trigger('click')
+    expect(pose(module, t)).toEqual({ x: -240, y: 960, yaw: 0 }) // where it was
+    expect(wrapper.text()).toContain('choose a corner zone')
+  })
+
+  it('keeps every other module out of the corners', async () => {
+    const t = table(), system = line(t), module = station(t, system), before = pose(module, t)
+    const wrapper = mount(LineEditor, { props: { modelValue: [t, module, system], system, readonly: false }, global: { stubs: { RoutingEditor: true }, renderStubDefaultSlot: true }, shallow: true })
+    await wrapper.find('.placed-module').trigger('click')
+    await wrapper.find('[aria-label="Place selected module in South west"]').trigger('click')
+    expect(pose(module, t)).toEqual(before)
+    expect(wrapper.text()).toContain('stands along an edge')
+  })
+
+  it('knows a module the line names by its AAS, and does not add it again', () => {
+    const t = table(), system = newSystem('Line', 'urn:line', t), module = station(t, system)
+    const nodes = children(entry(system))
+    nodes.find(node => node.globalAssetId === 'urn:station/asset')!.globalAssetId = 'urn:station'
+    addMember(system, module)
+    expect(children(entry(system))).toHaveLength(nodes.length)
+    expect(children(entry(system)).filter(node => isAsset(node, module))).toHaveLength(1)
   })
 })

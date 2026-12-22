@@ -4,7 +4,7 @@ import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
-import { describedRobots, LAB_ROBOTS, robotFrame, robotModule } from '../../src/pages/modules/Production/robots'
+import { describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from '../../src/pages/modules/Production/robots'
 import routes from '../../src/pages/modules/Production/routes'
 import { sections } from '../../src/pages/modules/Production/sections'
 
@@ -273,5 +273,8 @@ describe('Production: the robots', () => {
     expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 90, source: 'root' })
     expect(frameLabel(kuka1!)).toBe('KUKA1_base')
     expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 90 })
+    // and from its module's base, the back right corner of the module's square in the table's corner
+    expect(robotBase(LAB_ROBOTS[0]!, { x: 0, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[0]!.base)
+    expect(robotBase(LAB_ROBOTS[1]!, { x: 960, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[1]!.base)
   })
 })

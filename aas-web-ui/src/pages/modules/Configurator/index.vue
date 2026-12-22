@@ -166,7 +166,7 @@
   import { processLine, writeProcess } from '../ProcessSequence/skills/skillService'
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
-  import { asset, children, clone, coordinate, entry, families, isProduct, kind, label, newProduct, submodel } from './model'
+  import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
   import { orderDetails } from './orders'
   import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
@@ -371,8 +371,8 @@
     error.value = ''
     notice.value = ''
     try {
-      const assets = new Set(children(entry(system.value)).map(node => node.globalAssetId))
-      const count = await repository.recordCoordinates(models.value.filter(model => assets.has(asset(model))))
+      const nodes = children(entry(system.value))
+      const count = await repository.recordCoordinates(models.value.filter(model => nodes.some(node => isAsset(node, model))))
       if (ticket !== generation) return
       await refresh()
       notice.value = `Recorded ${count} coordinate points in InfluxDB.`

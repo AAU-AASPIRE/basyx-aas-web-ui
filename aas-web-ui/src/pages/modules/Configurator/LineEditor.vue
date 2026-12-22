@@ -60,7 +60,7 @@
         @change="$emit('change', $event)"
       />
 
-      <p v-if="view === 'modules'" class="mb-3">Drag a module onto a perimeter zone, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
+      <p v-if="view === 'modules'" class="mb-3">Drag a module onto a zone around the table, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
 
       <div v-if="view === 'modules' && geometry && service" class="d-flex align-center ga-3 mb-3 flex-wrap">
         <v-btn
@@ -125,11 +125,11 @@
           :aria-disabled="readonly || !picked"
           :aria-label="`Place selected module in ${zone.name}`"
           class="drop-zone"
-          :class="{ 'zone-active': over === zone.id, 'zone-blocked': over === zone.id && blocked(zone.pose, picked) }"
+          :class="{ 'zone-active': over === zone.id, 'zone-blocked': over === zone.id && (blocked(zone.pose, picked) || misplaced(zone, picked)) }"
           :style="box(zone.pose)"
-          @click.stop="movingService ? (message = 'Click a slot on the table.') : applyPlacement(zone.pose, picked)"
+          @click.stop="movingService ? (message = 'Click a slot on the table.') : placeIn(zone, picked)"
         >
-          <span>{{ zone.name }}</span><v-icon v-if="picked && !blocked(zone.pose, picked)" icon="mdi-plus" size="small" />
+          <span>{{ zone.name }}</span><v-icon v-if="picked && !blocked(zone.pose, picked) && !misplaced(zone, picked)" icon="mdi-plus" size="small" />
         </button>
 
         <button
@@ -194,7 +194,7 @@
 
       <v-expansion-panels class="mt-4"><v-expansion-panel :title="`Composition (${members.length} assets)`"><v-expansion-panel-text>
         <v-list-item v-for="member in members" :key="member.idShort" :subtitle="member.globalAssetId" :title="label(member)">
-          <template #append><v-chip size="small">{{ models.some(model => asset(model) === member.globalAssetId) ? 'Resolved' : 'Unresolved · preserved' }}</v-chip></template>
+          <template #append><v-chip size="small">{{ models.some(model => isAsset(member, model)) ? 'Resolved' : 'Unresolved · preserved' }}</v-chip></template>
         </v-list-item>
       </v-expansion-panel-text></v-expansion-panel></v-expansion-panels>
 
@@ -205,7 +205,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, asset, children, coordinate, entry, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, servicePoint, tableFrame, tableGeometry } from './model'
+  import { addMember, children, coordinate, cornerBase, cornerModule, entry, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, servicePoint, tableFrame, tableGeometry } from './model'
   import { hasSlot, slotCenter } from './routing'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
@@ -219,7 +219,7 @@
   const over = ref('')
   const board = ref<HTMLElement>()
   const members = computed(() => children(entry(props.system)).filter(node => node.modelType === 'Entity'))
-  const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase') && members.value.some(member => member.globalAssetId === asset(model))))
+  const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase') && members.value.some(member => isAsset(member, model))))
   const table = computed(() => tables.value.find(model => model.shell.id === tableId.value) ?? tables.value[0])
   const geometry = computed(() => table.value ? tableGeometry(table.value) : undefined)
   const frame = computed(() => table.value ? tableFrame(table.value) : undefined)
@@ -245,7 +245,7 @@
   const placed = computed(() => table.value
     ? modules.value.flatMap(model => {
       const position = pose(model, table.value!)
-      return position && members.value.some(member => member.globalAssetId === asset(model)) ? [{ model, pose: position }] : []
+      return position && members.value.some(member => isAsset(member, model)) ? [{ model, pose: position }] : []
     })
     : [])
   const service = computed(() => table.value && servicePoint(props.system, table.value))
@@ -288,7 +288,7 @@
   const zones = computed(() => {
     const g = geometry.value
     if (!g) return []
-    const result: { id: string, name: string, pose: Pose }[] = []
+    const result: { id: string, name: string, pose: Pose, corner?: boolean }[] = []
     // A zone's pose is the base of a module there (its back right corner, X towards the table), from where its front meets the edge.
     const at = (front: Pose) => moduleBase(front, g.pitch)
     for (let x = g.pitch / 2, i = 1; x < g.width; x += g.pitch, i++) {
@@ -296,6 +296,10 @@
     }
     for (let y = g.pitch / 2, i = 1; y < g.height; y += g.pitch, i++) {
       result.push({ id: `west-${i}`, name: `West ${i}`, pose: at({ x: 0, y, yaw: -90 }) }, { id: `east-${i}`, name: `East ${i}`, pose: at({ x: g.width, y, yaw: 90 }) })
+    }
+    // In a corner a module stands the way its point is on the table (a robot's module).
+    for (const [id, name] of [['southwest', 'South west'], ['southeast', 'South east'], ['northwest', 'North west'], ['northeast', 'North east']] as const) {
+      result.push({ id, name, corner: true, pose: cornerBase(active.value, id, g.width, g.height, g.pitch) })
     }
     return result
   })
@@ -321,7 +325,7 @@
     event.preventDefault()
     const zone = zoneAt(event)
     over.value = zone?.id ?? ''
-    event.dataTransfer.dropEffect = zone && !blocked(zone.pose, picked.value) ? 'move' : 'none'
+    event.dataTransfer.dropEffect = zone && !blocked(zone.pose, picked.value) && !misplaced(zone, picked.value) ? 'move' : 'none'
   }
   function leaveBoard (event: DragEvent) {
     if (!board.value?.contains(event.relatedTarget as Node | null)) over.value = ''
@@ -333,6 +337,12 @@
       const other = moduleCenter(item.pose, pitch)
       return Math.abs(other.x - center.x) < pitch - 0.01 && Math.abs(other.y - center.y) < pitch - 0.01
     }).map(item => label(item.model.shell)).join(', ')
+  }
+  /** Why a module cannot stand in a zone: a corner is for one that reaches the table sideways, an edge for the others. */
+  function misplaced (zone: { corner?: boolean }, id: string): string {
+    const module = modules.value.find(item => item.shell.id === id)
+    if (!module || !geometry.value || cornerModule(module, geometry.value.pitch) === Boolean(zone.corner)) return ''
+    return zone.corner ? `${label(module.shell)} stands along an edge of the table, not in a corner.` : `${label(module.shell)} reaches the table from a corner: choose a corner zone.`
   }
   function blocked (position: Pose, id: string) {
     const pitch = geometry.value?.pitch ?? 0
@@ -350,8 +360,13 @@
     }
     const zone = zoneAt(event)
     over.value = ''
-    if (zone) applyPlacement(zone.pose, id)
+    if (zone) placeIn(zone, id)
     else message.value = 'Choose an empty perimeter zone.'
+  }
+  function placeIn (zone: { pose: Pose, corner?: boolean }, id: string) {
+    const why = misplaced(zone, id)
+    if (why) message.value = why
+    else applyPlacement(zone.pose, id)
   }
   function applyPlacement (next: Pose, id: string) {
     if (props.readonly || !table.value) return
@@ -377,7 +392,7 @@
   }
   function remove (module: Model) {
     const root = entry(props.system)
-    if (root) root.statements = children(root).filter(node => node.globalAssetId !== asset(module))
+    if (root) root.statements = children(root).filter(node => !isAsset(node, module))
     emit('change', [props.system.shell.id])
     message.value = 'Removed from this line. The resource AAS is retained.'
   }

@@ -386,10 +386,9 @@
 </template>
 
 <script setup lang="ts">
-  import type { Pose } from '../../Configurator/model'
+  import type { Corner, Pose } from '../../Configurator/model'
   import type { Routing } from '../../Configurator/routing'
   import type { Frame } from '../frames'
-  import type { Corner } from '../robots'
   import type { Geometry } from '../useLine'
   import { moduleCenter, moduleSide } from '../../Configurator/model'
   import { frameLabel } from '../frames'
