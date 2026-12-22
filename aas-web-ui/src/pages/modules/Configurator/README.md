@@ -30,6 +30,10 @@ a point         SubmodelElementCollection: X, Y (xs:double, mm in the table's co
 
 The semantic IDs are `https://smartproductionlab.aau.dk/semantics/PlanarRouting`, `…/PlanarRouting/Lane` and `…/PlanarRouting/Point`. The controller reads the collection's value (`$value`, e.g. `{"Lanes": [{"Name": "loop", "OneWay": "true", "Points": [{"X": "180", "Y": "180"}, …]}], …}`) at startup with `MODE=line`, and again at every Reset, and `LINE_LAYOUT` set to its URL, which the editor shows (`…/submodels/<Parameters>/submodel-elements/PlanarRouting/$value`). A routing saved in the first form (the controller's JSON in a `Value` property) is read, and saved again as the collection. **Free routing** removes it (the controller's free mode). Saving does not restart the controller: it reads the routing again at every Reset of the table, so a saved change is taken by pressing Reset (a routing it cannot take fails the Reset with ErrorID 31, the reason in `PlanarTable/Equipment/LineLayoutProblem`). Unit coverage is in `tests/pages/configuratorRouting.test.ts`.
 
+## The service point
+
+Where a person puts a shuttle on the line or takes it out (D66 (4)), drawn on the Modules board. **Move the service point**, then click a slot; one where a shuttle would stand in a placed station's way is refused. It is the coordinate of the line's AAS that means `lab:ServicePoint`, relative to the table's TableBase (aas-model's `service_point`); saving writes that element only, and the DMP puts the new position into the state store. A line whose AAS has none shows none.
+
 ## Repository behavior
 
 Uses configured infrastructure, authenticated request handling, and `allow-editing` / `allow-uploading` feature controls. No hardcoded repository URL in application code. All changes are drafts until **Review and save**. New products use POST with identifier preflight. Existing models are reread and compared to baselines before writing. Only changed documents are saved, followed by readback. This is optimistic conflict detection, not an atomic transaction: a repository write failure reports partial progress and requires reload. Leaving a dirty module prompts before discarding drafts.

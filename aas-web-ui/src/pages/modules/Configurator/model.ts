@@ -369,6 +369,31 @@ export function place (model: Model, table: Model, next: Pose): void {
     found.node.value.push({ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/variables/Coordinate/RelativeTo/1/0' }] }, value: reference })
   }
 }
+/** A line's service point in its table's frame (mm): where a person puts a shuttle on the line or takes it out (the
+ * ServicePoint coordinate of the line's AAS); undefined when it has none relative to this table. */
+export function servicePoint (system: Model, table: Model): { x: number, y: number } | undefined {
+  const node = coordinate(system, 'ServicePoint')?.node
+  if (!node || canonical(field(node, 'RelativeTo')?.value?.keys) !== canonical(coordinateRef(table, 'TableBase').keys)) {
+    return
+  }
+  const [x, y] = [Number(field(node, 'X')?.value), Number(field(node, 'Y')?.value)]
+  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined
+}
+export function moveServicePoint (system: Model, x: number, y: number): void {
+  const node = coordinate(system, 'ServicePoint')?.node
+  const [px, py] = [field(node, 'X'), field(node, 'Y')]
+  if (!px || !py) {
+    throw new Error('This line has no service point in its AAS.')
+  }
+  px.value = String(x)
+  py.value = String(y)
+}
+/** Where a shuttle stands for a module's process, in the table's frame: its processing points, from its base. */
+export function processingPoints (module: Model, base: Pose): { x: number, y: number }[] {
+  return walk(field(field(submodel(module, 'Variables'), 'Measurements'), 'Coordinates'))
+    .filter(node => node.modelType === 'SubmodelElementCollection' && hasMeaning(node, 'ProcessingPoint'))
+    .map(node => inModule(base, Number(field(node, 'X')?.value ?? 0), Number(field(node, 'Y')?.value ?? 0)))
+}
 export function addMember (system: Model, module: Model): void {
   const root = entry(system)
   if (!root || !asset(module)) {
