@@ -1,6 +1,8 @@
 // The operators' work list (plan D63, D66 (3)): a device whose skills people carry out. A call to an operator's skill is
 // held until the person has answered it, as a machine's call is until its run has ended; so nothing is stored: a call
-// is on the list exactly as long as its caller waits, and a restart ends both.
+// is on the list as long as the DMP waits for it (15 min at most), and a restart ends both. The DMP does not notice when
+// the executor behind it is gone, so a task can end while its call still waits: Release withdraws its calls, and a
+// person can leave a task nobody releases.
 
 /** What an operator's skill is asked with: the task's IRI (D50) and the skill's parameters, IRIs of what it is about. */
 export interface Call { id: string, operator: string, skill: string, session: string, parameters: Record<string, string>, since: string }
@@ -59,6 +61,7 @@ export class WorkList {
     const operator = this.operator(operatorId)
     const session = text(body.Session, 'Session')
     if (skill === 'Release') {
+      this.#withdraw(operatorId, session)
       if (operator.occupiedBy !== session) {
         return Promise.resolve({ State: 'FAILURE' })
       }
@@ -113,10 +116,26 @@ export class WorkList {
     entry.answer(reply.done ? { State: 'SUCCESS', ...(results ? { Result: reply.result } : {}) } : { State: 'FAILURE' })
   }
 
+  /** The person leaves the task they are on; what it still asks of them is not done. */
+  leave (id: string): Operator {
+    const operator = this.#operators.get(id) ?? fail('No such operator', 404)
+    this.#withdraw(id, operator.occupiedBy)
+    operator.occupiedBy = ''
+    return operator
+  }
+
   /** Whether the person takes tasks. Who no longer does keeps the one they are on. */
   setAvailable (id: string, available: boolean): Operator {
     const operator = this.#operators.get(id) ?? fail('No such operator', 404)
     operator.available = available
     return operator
+  }
+
+  #withdraw (operator: string, session: string) {
+    for (const { call, answer } of this.#calls.values()) {
+      if (call.operator === operator && call.session === session) {
+        answer({ State: 'FAILURE' })
+      }
+    }
   }
 }

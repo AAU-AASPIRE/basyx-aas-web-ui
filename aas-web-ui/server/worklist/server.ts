@@ -6,6 +6,7 @@
 //     GET  /api/worklist             {operators, calls}
 //     POST /api/worklist/calls/<id>/answer        {done, result?}
 //     POST /api/worklist/operators/<id>/available {available}
+//     POST /api/worklist/operators/<id>/leave     {}
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
@@ -93,6 +94,10 @@ export function createPersonServer (list: WorkList) {
     if (kind === 'operators' && id && name === 'available') {
       const { available } = await read(request)
       return list.setAvailable(id, typeof available === 'boolean' ? available : fail('Say whether they are available'))
+    }
+    if (kind === 'operators' && id && name === 'leave') {
+      await read(request)
+      return list.leave(id)
     }
     fail('Route not found', 404)
   }))

@@ -94,6 +94,21 @@ describe('the work list', () => {
     expect((await state()).OccupiedBy).toBe('')
   })
 
+  it('frees a person from a task that ended while its call still waited', async () => {
+    await occupy()
+    const left = invoke('InspectUnit', { Session: TASK, Unit: UNIT })
+    await waiting('InspectUnit')
+    expect(await invoke('Release', { Session: TASK })).toEqual({ State: 'SUCCESS' })
+    expect(await left).toEqual({ State: 'FAILURE' })
+    await occupy(OTHER)
+    const orphan = invoke('InspectUnit', { Session: OTHER, Unit: UNIT })
+    await waiting('InspectUnit')
+    expect((await post(`${person}/operators/Operator1/leave`, {})).status).toBe(200)
+    expect(await orphan).toEqual({ State: 'FAILURE' })
+    expect(await calls()).toEqual([])
+    expect((await state()).OccupiedBy).toBe('')
+  })
+
   it('refuses what is no call, and does not answer calls on the device side', async () => {
     expect((await post(`${device}/Dance`, { Session: TASK })).status).toBe(404)
     expect((await post(`${device}/toString`, { Session: TASK })).status).toBe(404)

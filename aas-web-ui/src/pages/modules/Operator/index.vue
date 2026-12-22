@@ -49,7 +49,13 @@
       icon="mdi-account-hard-hat-outline"
       type="info"
       variant="tonal"
-    >You are on task {{ shortName(me.occupiedBy) }}.</v-alert>
+    >
+      You are on task {{ shortName(me.occupiedBy) }}.
+
+      <template #append>
+        <v-btn :disabled="busy" size="small" variant="text" @click="leaving = true">Leave it</v-btn>
+      </template>
+    </v-alert>
 
     <v-card v-for="call in mine" :key="call.id" class="pa-4 mb-3">
       <div class="d-flex align-center ga-3 flex-wrap">
@@ -91,12 +97,24 @@
       :text="me ? 'What the line needs of you shows here.' : 'Choose who you are to see your tasks.'"
       title="Nothing to do"
     />
+
+    <v-dialog v-model="leaving" max-width="420">
+      <v-card title="Leave this task?">
+        <v-card-text>What it still asks of you counts as not done, and the task fails if the line is still on it.</v-card-text>
+
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="leaving = false">Stay</v-btn>
+          <v-btn color="error" variant="tonal" @click="run(() => leave(me!.id)).then(() => (leaving = false))">Leave</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </v-container>
 </template>
 
 <script setup lang="ts">
   import type { Call, Operator, Reply } from './worklist'
-  import { answer, instruction, read, setAvailable, shortName, SKILLS } from './worklist'
+  import { answer, instruction, leave, read, setAvailable, shortName, SKILLS } from './worklist'
 
   defineOptions({ inheritAttrs: false, moduleTitle: 'Operator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
@@ -104,6 +122,7 @@
   const calls = ref<Call[]>([])
   const chosen = ref(localStorage.getItem('operator'))
   const busy = ref(false)
+  const leaving = ref(false)
   const error = ref('')
 
   const me = computed(() => operators.value.find(operator => operator.id === chosen.value))

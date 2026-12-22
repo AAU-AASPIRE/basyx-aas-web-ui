@@ -19,6 +19,7 @@ async function request<T> (path = '', body?: unknown): Promise<T> {
 export const read = () => request<{ operators: Operator[], calls: Call[] }>()
 export const answer = (call: Call, reply: Reply) => request(`/calls/${call.id}/answer`, reply)
 export const setAvailable = (operator: string, available: boolean) => request<Operator>(`/operators/${encodeURIComponent(operator)}/available`, { available })
+export const leave = (operator: string) => request<Operator>(`/operators/${encodeURIComponent(operator)}/leave`, {})
 
 /** The last part of an IRI, as a person reads it: an AAS's name, a unit's or a task's first eight digits. */
 export function shortName (iri: string): string {
