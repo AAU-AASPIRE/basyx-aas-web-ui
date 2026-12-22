@@ -51,13 +51,15 @@ export function step (text: string): Step {
   }
 }
 
-/** What failed, in one line: the step and where, and what was said of it. */
+/** What failed, in one line: the step and where. */
 export function causeText (d: Deviation): string {
-  const what = d.capability ? shortName(d.capability) : d.node
+  const what = d.capability ? shortName(d.capability) : d.node?.replace(/^\d+ /, '')
   const where = d.resource ? ` on ${shortName(d.resource)}` : ''
-  const why = [d.error, d.message, d.callStatus].find(Boolean)
-  return `${what ? `${what}${where} failed` : `A task failed${where}`}${why ? `: ${why}` : ''}`
+  return what ? `${what}${where} failed` : `A task failed${where}`
 }
+
+/** What was said of it: the device's error, else the call's message or status. */
+export const reasonText = (d: Deviation) => [d.error, d.message, d.callStatus].find(Boolean) ?? ''
 
 /** What it leaves in question, the resources by name and the unit by the start of its id. */
 export function concernsText (d: Deviation): string {

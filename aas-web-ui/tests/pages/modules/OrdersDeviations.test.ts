@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import { causeText, concernsText, openDeviations, recovering, step } from '@/pages/modules/Orders/deviations'
+import { causeText, concernsText, openDeviations, reasonText, recovering, step } from '@/pages/modules/Orders/deviations'
 import DeviationsPanel from '@/pages/modules/Orders/DeviationsPanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
@@ -37,7 +37,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('an order\'s deviations', () => {
   it('say what failed, where, and what is left in question', () => {
-    expect(causeText(deviation())).toBe('MoveToPosition on PlanarShuttle2 failed: timed out')
+    expect(causeText(deviation())).toBe('MoveToPosition on PlanarShuttle2 failed')
+    expect(reasonText(deviation())).toBe('timed out')
+    expect(causeText(deviation({ capability: undefined, node: '00 Occupying' }))).toBe('Occupying on PlanarShuttle2 failed')
     expect(causeText(deviation({ capability: undefined, resource: undefined, message: undefined }))).toBe('A task failed')
     expect(concernsText(deviation())).toBe('PlanarShuttle2, unit 12345678')
     expect(openDeviations(order(deviation(), deviation({ state: 'Closed' })))).toHaveLength(1)

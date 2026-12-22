@@ -20,6 +20,7 @@
         <span class="text-body-small text-medium-emphasis">{{ when(d.raisedAt) }}</span>
       </div>
 
+      <div v-if="reasonText(d)" class="reason text-body-small mt-1">{{ reasonText(d) }}</div>
       <div class="text-body-small mt-1">Concerns {{ concernsText(d) || 'nothing the store names' }}</div>
 
       <template v-if="d.recovery?.result === 'Planned' && d.state !== 'Closed'">
@@ -92,7 +93,7 @@
 <script setup lang="ts">
   import type { Deviation } from './deviations'
   import type { Order } from './orders'
-  import { causeText, concernsText, deviationColor, step } from './deviations'
+  import { causeText, concernsText, deviationColor, reasonText, step } from './deviations'
   import * as api from './orders'
   import { when } from './orders'
 
@@ -118,3 +119,7 @@
     }
   }
 </script>
+
+<style scoped>
+.reason { overflow-wrap: anywhere; max-height: 5em; overflow-y: auto; }
+</style>
