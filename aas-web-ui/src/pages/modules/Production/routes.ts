@@ -2,6 +2,7 @@ export default {
   children: [
     { path: 'live', name: 'Live', component: () => import('@/pages/modules/Production/LiveSection.vue'), meta: { title: 'Live' } },
     { path: 'orders', name: 'ProductionOrders', component: () => import('@/pages/modules/Orders/index.vue'), meta: { title: 'Orders' } },
+    { path: 'operator', name: 'ProductionOperator', component: () => import('@/pages/modules/Operator/index.vue'), meta: { title: 'Operator' } },
     { path: 'mas', name: 'Mas', component: () => import('@/pages/modules/Production/MasSection.vue'), meta: { title: 'Agents (MAS)' } },
     { path: 'bt', name: 'Bt', component: () => import('@/pages/modules/Production/BtSection.vue'), meta: { title: 'BT orchestrator' } },
     { path: 'health', name: 'Health', component: () => import('@/pages/modules/Production/HealthSection.vue'), meta: { title: 'Health' } },
