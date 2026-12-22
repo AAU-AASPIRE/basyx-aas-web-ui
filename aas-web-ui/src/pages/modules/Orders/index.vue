@@ -244,6 +244,15 @@
                 <td>
                   <v-chip :color="stateColor[order.state]" :prepend-icon="stateIcon[order.state]" size="small" variant="tonal">{{ order.state }}</v-chip>
 
+                  <v-chip
+                    v-if="openDeviations(order).length > 0"
+                    class="ms-1"
+                    color="error"
+                    prepend-icon="mdi-alert"
+                    size="small"
+                    variant="tonal"
+                  >{{ openDeviations(order).length }} open</v-chip>
+
                   <div v-if="order.outcome" class="text-body-small mt-1" :class="order.outcome === 'Fulfilled' ? 'text-success' : 'text-error'">
                     {{ order.outcome === 'Fulfilled' ? 'Fulfilled' : 'Not fulfilled' }}<template v-if="order.late">, late</template>
                   </div>
@@ -310,7 +319,7 @@
           <v-empty-state
             v-else
             icon="mdi-clipboard-text-outline"
-            :text="filter === 'active' ? 'Orders being planned, checked or run show here; All shows those that ended.' : 'Place an order to start.'"
+            :text="filter === 'active' ? 'Orders being planned, checked or run, and those with an open deviation, show here; All shows the rest.' : 'Place an order to start.'"
             :title="filter === 'active' ? 'No active orders' : 'No orders yet'"
           />
         </v-card>
@@ -369,6 +378,8 @@
             type="warning"
             variant="tonal"
           >{{ warning }}</v-alert>
+
+          <DeviationsPanel :allowed="idle" :order="current" @changed="load" />
 
           <v-row>
             <v-col cols="12" md="5">
@@ -444,6 +455,8 @@
   import type { Health, Order, Product, Unit } from './orders'
   import { useRoute, useRouter } from 'vue-router'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
+  import { openDeviations, recovering } from './deviations'
+  import DeviationsPanel from './DeviationsPanel.vue'
   import * as api from './orders'
   import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, traceRange, unitColor, when, WORKING } from './orders'
 
@@ -479,7 +492,8 @@
   const abortOpen = computed({ get: () => aborting.value !== null, set: open => {
     if (!open) aborting.value = null
   } })
-  const shown = computed(() => orderList.value.filter(o => filter.value === 'all' || WORKING.has(o.state) || o.state === 'Checked').toReversed())
+  const shown = computed(() => orderList.value.filter(o => filter.value === 'all' || WORKING.has(o.state) || o.state === 'Checked' || openDeviations(o).length > 0).toReversed())
+  const idle = computed(() => !orderList.value.some(o => ACTIVE.has(o.state) || recovering(o)))
   const current = computed(() => orderList.value.find(o => o.number === selected.value))
   const names = computed(() => new Map(productList.value.map(p => [p.id, p.name])))
 
@@ -604,7 +618,7 @@
   let timer: ReturnType<typeof setInterval> | undefined
   async function tick () {
     ticks += 1
-    const working = orderList.value.some(o => WORKING.has(o.state))
+    const working = orderList.value.some(o => WORKING.has(o.state) || recovering(o))
     if ((working || ticks % 10 === 0) && !loading.value && !placing.value && busy.value === undefined) {
       await load()
     }

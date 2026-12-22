@@ -1,5 +1,7 @@
 // The order manager's client side (aaspire-tools modorder, plan D56): its HTTP API behind /api/order-manager.
 
+import type { Deviation } from './deviations'
+
 export interface Sampling { kind: 'All' | 'Every' | 'Rate', every: number, offset: number, rate: number, method: 'Systematic' | 'Random', seed: number }
 export interface HistoryEntry { state: string, at: string, note?: string }
 export interface Unit { index: number, line: number, sampled: boolean, status?: string, task?: string, unit?: string }
@@ -28,6 +30,7 @@ export interface Order {
   tasks: Unit[]
   outcome?: 'Fulfilled' | 'NotFulfilled' | null
   late?: boolean | null
+  deviations?: Deviation[]
 }
 export interface Product { id: string, idShort: string, name: string }
 
@@ -74,6 +77,12 @@ export const orders = () => call<Order[]>('GET', 'orders')
 export const units = (order: number) => call<Unit[]>('GET', `orders/${order}/units`)
 export const submit = (request: OrderRequest) => call<Order>('POST', 'orders', request)
 export const command = (order: number, name: 'release' | 'hold' | 'unhold' | 'abort') => call<Order>('POST', `orders/${order}/${name}`)
+
+/** Plan a deviation's recovery (D66 (5)); nothing moves until it is approved. `inPlace`: the unit removed where its carrier stands. */
+export const recover = (order: number, deviation: string, inPlace = false) => call<Order>('POST', `orders/${order}/recovery`, { deviation, inPlace })
+/** Approve the recovery planned at `plannedAt`, the one the person saw. */
+export const approve = (order: number, deviation: string, plannedAt: string) => call<Order>('POST', `orders/${order}/recovery/approve`, { deviation, plannedAt })
+export const decline = (order: number, deviation: string) => call<Order>('POST', `orders/${order}/recovery/decline`, { deviation })
 
 /** The states an order moves through (modorder's order.py), and those it has ended in. */
 export const ACTIVE = new Set(['Scheduled', 'Released', 'Running', 'Held'])
