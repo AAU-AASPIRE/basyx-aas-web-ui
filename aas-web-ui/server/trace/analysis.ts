@@ -175,8 +175,10 @@ export function mergeSpans (points: Point[]): Point[] {
     const key = `${point.measurement}|${String(id)}`
     const seen = merged.get(key)
     if (seen) {
+      // the end's point wins whichever series comes back first: its status, not the start's `running`
+      const ended = seen.fields.end_ns !== undefined && point.fields.end_ns === undefined
       seen.tags = { ...seen.tags, ...point.tags }
-      seen.fields = { ...seen.fields, ...point.fields }
+      seen.fields = ended ? { ...point.fields, ...seen.fields } : { ...seen.fields, ...point.fields }
       seen.time = Math.min(seen.time, point.time)
     } else {
       const copy = { ...point, tags: { ...point.tags }, fields: { ...point.fields } }

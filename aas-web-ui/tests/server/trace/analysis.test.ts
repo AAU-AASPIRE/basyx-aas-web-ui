@@ -1,6 +1,6 @@
 import type { Point } from '../../../server/trace/analysis'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { analyseBatch, analyseTask, attachDeviceCalls, criticalPath, parsePoints, shortName, toSpans } from '../../../server/trace/analysis'
+import { analyseBatch, analyseTask, attachDeviceCalls, criticalPath, mergeSpans, parsePoints, shortName, toSpans } from '../../../server/trace/analysis'
 import { createTraceServer, fluxString, fluxTime } from '../../../server/trace/server'
 
 const T0 = Date.parse('2026-12-11T10:00:00Z')
@@ -129,6 +129,18 @@ describe('A span written twice', () => {
     expect(nodes[0]!.tags.capability).toBe('Occupying')
     expect(nodes[0]!.fields.status).toBe('succeeded')
     expect(nodes[0]!.end).toBeDefined()
+  })
+})
+
+describe('A span\'s end read before its start', () => {
+  it('keeps the end\'s status, whichever series comes back first', () => {
+    const end: Point = { measurement: 'exec_node', time: 1, tags: { node: 'a', capability: 'Filling' }, fields: { span_id: 's', status: 'succeeded', end_ns: 9e6, outcome: 'InTolerance' } }
+    const start: Point = { measurement: 'exec_node', time: 1, tags: { node: 'a' }, fields: { span_id: 's', status: 'running' } }
+    const [merged] = mergeSpans([end, start])
+    expect(merged.fields.status).toBe('succeeded')
+    expect(merged.fields.outcome).toBe('InTolerance')
+    expect(merged.tags.capability).toBe('Filling')
+    expect(mergeSpans([start, end])[0].fields.status).toBe('succeeded')
   })
 })
 
