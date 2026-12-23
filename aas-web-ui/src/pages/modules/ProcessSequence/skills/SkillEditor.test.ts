@@ -14,7 +14,7 @@ const pushed: unknown[] = []
 const checked: { shell: string, skill: AasElement }[] = []
 let reachable = true
 
-vi.mock('vue-router', () => ({ useRoute: () => ({ query: { aas: 'x' } }), useRouter: () => ({ push: (to: unknown) => pushed.push(to) }) }))
+vi.mock('vue-router', () => ({ onBeforeRouteLeave: () => {}, useRoute: () => ({ query: { aas: 'x' } }), useRouter: () => ({ push: (to: unknown) => pushed.push(to) }) }))
 vi.mock('./useSkillRepository', () => ({
   useSkillRepository: () => ({
     loadSkills: async (id: string) => structuredClone((fixture.submodels as AasElement[]).find(item => item.id === id)!),

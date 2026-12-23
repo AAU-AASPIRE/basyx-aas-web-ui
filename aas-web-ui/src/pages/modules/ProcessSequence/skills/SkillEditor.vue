@@ -235,7 +235,7 @@
   import type { AasElement } from '../utils/sequenceModel'
   import type { ResourceSkill, SkillCommand } from './skillFlow'
   import type { Component } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
   import PaneTab from '../components/PaneTab.vue'
   import { useKeptFlag } from '../composables/useKeptFlag'
   import { flattenNodes } from '../utils/plan'
@@ -340,7 +340,16 @@
       if (loaded.value && owner.value?.kind === 'Composite' && !blocked.value) void inspect(true)
     }, 1200)
   }, { deep: true })
-  onBeforeUnmount(() => clearTimeout(timer))
+  /** Unsaved steps are not left behind without a word (the page closed, another opened). */
+  function protectSteps (event: BeforeUnloadEvent): void {
+    if (pending.value) event.preventDefault()
+  }
+  onMounted(() => window.addEventListener('beforeunload', protectSteps))
+  onBeforeRouteLeave(() => !pending.value || window.confirm(`Leave and discard the unsaved changes of ${props.skill}?`))
+  onBeforeUnmount(() => {
+    clearTimeout(timer)
+    window.removeEventListener('beforeunload', protectSteps)
+  })
 
   async function load (): Promise<void> {
     failure.value = ''
