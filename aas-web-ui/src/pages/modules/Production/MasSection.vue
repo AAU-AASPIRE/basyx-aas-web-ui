@@ -34,6 +34,7 @@
           <v-card border flat rounded="lg" title="Resources">
             <v-list density="compact">
               <v-list-item v-for="item in resourceList" :key="item.resource" :subtitle="item.subtitle" :title="item.resource">
+                <template #prepend><LinePicture class="mr-3" :name="item.resource" /></template>
                 <template #append><v-chip :color="item.color" size="small" variant="tonal">{{ item.chip }}</v-chip></template>
               </v-list-item>
             </v-list>

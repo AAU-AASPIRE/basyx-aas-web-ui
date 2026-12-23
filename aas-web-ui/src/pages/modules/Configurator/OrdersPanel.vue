@@ -1,7 +1,7 @@
 <template>
   <v-row>
     <v-col cols="12" lg="4">
-      <v-card>
+      <v-card border flat rounded="lg">
         <v-card-title class="pa-5 pb-1">New order</v-card-title>
         <v-card-subtitle>Request a quantity of a saved product.</v-card-subtitle>
 
@@ -53,7 +53,7 @@
     </v-col>
 
     <v-col cols="12" lg="8">
-      <v-card>
+      <v-card border flat rounded="lg">
         <div class="d-flex align-center flex-wrap ga-3 pa-5">
           <div><h2 class="text-title-large">Orders</h2><p class="text-body-small text-medium-emphasis">{{ orders.length }} production requests in this repository</p></div>
           <v-spacer />
@@ -75,7 +75,7 @@
 
           <tbody>
             <tr v-for="order in filtered" :key="order.model.shell.id">
-              <td class="py-4"><strong>{{ order.details.name || label(order.model.shell) }}</strong><div class="text-body-small text-medium-emphasis mt-1">{{ nameOf(order.details.productId) }}</div><div class="text-body-small text-medium-emphasis">{{ date(order.details.createdAt) }}</div></td>
+              <td class="py-4"><div class="d-flex align-center ga-3"><LinePicture :name="nameOf(order.details.productId)" /><div><strong>{{ order.details.name || label(order.model.shell) }}</strong><div class="text-body-small text-medium-emphasis mt-1">{{ nameOf(order.details.productId) }}</div><div class="text-body-small text-medium-emphasis">{{ date(order.details.createdAt) }}</div></div></div></td>
               <td>{{ nameOf(order.details.systemId) }}</td>
               <td class="text-end">{{ order.details.quantity }}</td>
               <td><v-chip size="small" variant="tonal">{{ draftIds.has(order.model.shell.id) ? 'Unsaved draft' : order.details.status || 'Not specified' }}</v-chip></td>

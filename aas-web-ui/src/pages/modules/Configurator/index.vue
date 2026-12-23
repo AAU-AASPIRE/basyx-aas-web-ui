@@ -31,7 +31,14 @@
         @click:close="notice = ''"
       >{{ notice }}</v-alert>
 
-      <v-alert v-if="!editable" class="mb-3" density="compact" type="info">Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
+      <v-alert
+        v-if="!editable"
+        class="mb-3"
+        density="compact"
+        type="info"
+        variant="tonal"
+      >Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
+
       <v-tabs v-if="!section" v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
 
       <template v-if="tab === 'products'">
@@ -44,6 +51,8 @@
             :items="products.map(item => ({ name: label(item.shell), id: item.shell.id }))"
             label="Product AAS"
           />
+
+          <LinePicture v-if="product" :name="label(product.shell)" :size="56" />
 
           <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading" prepend-icon="mdi-plus" @click="newDialog = true">New product</v-btn>
           <v-btn :disabled="!product || dirty || working" variant="text" @click="openSequence">Process sequence</v-btn>

@@ -12,13 +12,18 @@
               class="mb-2 pa-3 catalog-module"
               :color="picked === module.shell.id ? 'primary' : undefined"
               :draggable="!readonly"
+              rounded="lg"
               tabindex="0"
               variant="tonal"
               @click="picked = module.shell.id"
               @dragstart="start($event, module)"
               @keydown.enter="picked = module.shell.id"
             >
-              <strong>{{ label(module.shell) }}</strong><div class="text-body-small">{{ (capabilities.get(module.shell.id) ?? []).some(cap => cap.availability === 'AfterReconfiguration') ? 'Planned capability' : 'Drag or select to place' }}</div>
+              <div class="d-flex align-center ga-3">
+                <LinePicture :name="label(module.shell)" :size="48" />
+                <div><strong>{{ label(module.shell) }}</strong><div class="text-body-small">{{ (capabilities.get(module.shell.id) ?? []).some(cap => cap.availability === 'AfterReconfiguration') ? 'Planned capability' : 'Drag or select to place' }}</div></div>
+              </div>
+
               <v-btn size="x-small" variant="text" @click.stop="$emit('inspect', module)">AAS details</v-btn>
             </v-card>
           </v-expansion-panel-text>
@@ -124,7 +129,7 @@
         </button>
       </div>
 
-      <v-alert v-else-if="!geometry || !table" type="info">This line needs a planar table with TableBase and regular Flyway coordinates to open the layout.</v-alert>
+      <v-alert v-else-if="!geometry || !table" type="info" variant="tonal">This line needs a planar table with TableBase and regular Flyway coordinates to open the layout.</v-alert>
 
       <v-alert
         v-if="message"
@@ -132,14 +137,17 @@
         density="compact"
         role="status"
         type="info"
+        variant="tonal"
       >{{ message }}</v-alert>
 
       <v-card
         v-if="active"
+        border
         class="mt-3"
+        flat
+        rounded="lg"
         :subtitle="poseText(active)"
         :title="label(active.shell)"
-        variant="tonal"
       >
         <v-card-actions><v-btn :disabled="readonly" @click="remove(active)">Remove from line</v-btn><v-btn @click="$emit('inspect', active)">Inspect resource AAS</v-btn></v-card-actions>
       </v-card>

@@ -85,6 +85,7 @@
               :title="item.name"
               @click="selected = item.id"
             >
+              <template #prepend><LinePicture class="mr-3" :name="item.name" /></template>
               <template #append><v-chip :color="item.color" size="small" variant="tonal">{{ item.state ?? 'no state' }}</v-chip></template>
             </v-list-item>
           </v-list>
@@ -110,6 +111,7 @@
               :title="`${item.name} · ${item.role}${item.module ? ` · the ${item.module} module` : ''}`"
               @click="selected = item.id"
             >
+              <template #prepend><LinePicture class="mr-3" :name="item.module || item.role" /></template>
               <template v-if="item.module" #append><v-chip :color="item.color" size="small" variant="tonal">{{ item.state ?? 'no state' }}</v-chip></template>
             </v-list-item>
           </v-list>
