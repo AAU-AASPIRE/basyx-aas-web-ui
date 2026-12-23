@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">Simulation</h1>
-        <p class="text-body-medium">The line as a discrete event simulation: put modules on the table, run a batch, compare lines and find the best one. Nothing here reaches the real line.</p>
+        <p class="text-body-medium">Put modules on the table, let the line's own agents run a batch in simulated time, compare lines and find the best one. Nothing here reaches the real line.</p>
       </div>
 
       <v-spacer />

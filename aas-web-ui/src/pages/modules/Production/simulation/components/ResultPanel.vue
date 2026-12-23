@@ -1,5 +1,41 @@
 <template>
   <div>
+    <v-btn-toggle
+      v-model="engine"
+      aria-label="Run on"
+      class="mb-2"
+      color="primary"
+      density="compact"
+      mandatory
+      variant="outlined"
+    >
+      <v-btn size="small" value="agents">Real agents</v-btn>
+      <v-btn size="small" value="model">Quick model</v-btn>
+    </v-btn-toggle>
+
+    <p class="note mb-4">
+      {{ source }}
+      <button v-if="engine === 'agents' && service.state === 'away'" class="link" type="button" @click="findService">Try again</button>
+    </p>
+
+    <v-alert
+      v-if="trouble"
+      class="mb-4"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >The agents did not run this line: {{ trouble }}.</v-alert>
+
+    <v-progress-linear
+      v-if="running"
+      class="mb-4"
+      color="primary"
+      height="6"
+      :indeterminate="running.done === 0"
+      :model-value="100 * running.done / running.of"
+      rounded
+    />
+
     <v-alert
       v-if="problems.length > 0"
       class="mb-4"
@@ -21,10 +57,18 @@
       variant="tonal"
     >{{ outcome.failed }} of {{ outcome.runs }} runs did not come to their end: {{ outcome.why }}.</v-alert>
 
+    <v-alert
+      v-if="outcome && outcome.givenUp > 0"
+      class="mb-4"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ digits(outcome.givenUp, 1) }} vials of a batch are given up. In one run: {{ outcome.gaveUp || outcome.why }}.</v-alert>
+
     <template v-if="outcome && means">
       <div class="text-display-small font-weight-medium">{{ digits(means.rate.mean) }}</div>
       <div class="text-body-medium">good vials an hour (± {{ digits(means.rate.half ?? 0, 1) }})</div>
-      <p class="note mt-1">{{ line.vials }} vials, run {{ SEEDS }} times. A line that keeps going makes {{ digits(means.steady.mean) }} an hour: a batch loses time on its first and last vials.</p>
+      <p class="note mt-1">{{ line.vials }} vials, run {{ outcome.runs }} times{{ outcome.by === 'agents' ? ' on the real agents' : ' on the quick model' }}. {{ beside }}A line that keeps going makes {{ digits(means.steady.mean) }} an hour: a batch loses time on its first and last vials.</p>
 
       <dl class="figures my-4">
         <div v-for="[value, what] in figures" :key="what"><dt class="note">{{ what }}</dt><dd class="text-title-medium">{{ value }}</dd></div>
@@ -65,7 +109,16 @@
         </template>
       </div>
 
+      <template v-if="did.length > 0">
+        <h3 class="text-title-small mt-5 mb-2">What the agents did in a batch</h3>
+
+        <div class="did text-body-medium">
+          <template v-for="[value, what] in did" :key="what"><span>{{ what }}</span><span class="number">{{ value }}</span></template>
+        </div>
+      </template>
+
       <h3 class="text-title-small mt-5 mb-2">What would help</h3>
+      <p v-if="outcome.by === 'agents'" class="note mb-2">Estimated on the quick model. Click one to run it on the agents.</p>
       <p v-if="!ideas" class="note">Trying changes one at a time…</p>
 
       <div v-else class="ideas">
@@ -93,13 +146,8 @@
         prepend-icon="mdi-bookmark-plus-outline"
         size="small"
         variant="tonal"
-        @click="keep(line, outcome)"
+        @click="keep(line, outcome, quick)"
       >Keep for comparison</v-btn>
-
-      <v-divider class="my-5" />
-      <h3 class="text-title-small">Check with the agents</h3>
-      <p class="note mb-2">Runs this line three times on the agents' own code and the planar controller's simulated table, without faults or rejects. Nothing real moves.</p>
-      <AgentsCheck :config="line" :outcome="outcome" />
     </template>
   </div>
 </template>
@@ -108,14 +156,48 @@
   import { useTheme } from 'vuetify'
   import { RECIPE } from '../engine/config'
   import { digits, plusMinus, signed, upperFirst } from '../format'
-  import { SEEDS, useSimulation } from '../useSimulation'
-  import AgentsCheck from './AgentsCheck.vue'
+  import { useSimulation } from '../useSimulation'
 
   /** What came of the line on the table. */
-  const { line, played, problems, outcome, ideas, useIdea, keep } = useSimulation()
+  const { line, engine, service, findService, running, trouble, played, problems, outcome, quick, ideas, useIdea, keep } = useSimulation()
   const theme = useTheme()
 
   const means = computed(() => outcome.value?.means)
+  /** What the result comes from, or why it is not from the agents. */
+  const source = computed(() => {
+    if (engine.value === 'model') {
+      return 'A simplified model of the agents in this page. It answers at once.'
+    }
+    if (line.value.control === 'central') {
+      return 'The central controller is simplified and only in the quick model.'
+    }
+    if (service.value.state === 'away') {
+      return `The simulation service (${service.value.url}) does not answer, so this is the quick model.`
+    }
+    if (running.value) {
+      return `${running.value.done} of ${running.value.of} runs on the real agents are done.${outcome.value?.by === 'agents' ? '' : ' Until then this is the quick model.'}`
+    }
+    return outcome.value?.by === 'agents' ? 'The line\'s own agents and the table\'s own planner, on a simulated table with simulated modules.' : 'The quick model.'
+  })
+  /** The model's word beside the agents'. */
+  const beside = computed(() => {
+    const rate = outcome.value?.by === 'agents' && quick.value?.means?.rate.mean
+    return rate ? `The quick model says ${digits(rate)}. ` : ''
+  })
+  const did = computed(() => {
+    const { agents, computing } = means.value ?? {}
+    return agents
+      ? [
+        [digits(agents.plans), 'Plans made'],
+        [digits(agents.gaveWay, 1), 'Bookings given up for a vial that goes first'],
+        [digits(agents.switched, 1), 'Stations changed on the way'],
+        [digits(agents.late, 1), 'Bookings missed'],
+        [digits(agents.heldUp, 1), 'Shuttles held up by another'],
+        [`${digits(computing ?? 0, 1)} s`, 'Computing for one batch'],
+        ...(agents.collisions > 0 ? [[digits(agents.collisions, 1), 'Shuttles that would have touched'] as const] : []),
+      ] as const
+      : []
+  })
   const layoutProblems = computed(() => played.value?.log?.problems ?? [])
   const figures = computed(() => means.value
     ? [
@@ -157,6 +239,7 @@
 .parts-bar > div { flex-basis: 0; min-width: 2px; border-radius: 3px; }
 .parts { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; }
 .parts i { width: 10px; height: 10px; border-radius: 3px; }
+.did { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
 .ideas { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
 .link { padding: 0; border: 0; background: none; font: inherit; text-align: left; color: rgb(var(--v-theme-primary)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 </style>

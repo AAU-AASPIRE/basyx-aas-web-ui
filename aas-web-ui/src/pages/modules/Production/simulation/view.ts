@@ -306,7 +306,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     for (const [i, { object }] of shuttles.entries()) {
       object.visible = i < log.shuttles.length
     }
-    const handling = (what: 'loads' | 'unloads', rejected?: boolean) => log.units.filter(unit => rejected === undefined || unit.rejected === rejected)
+    const handling = (what: 'loads' | 'unloads', rejected?: boolean) => log.units.filter(unit => rejected === undefined || (unit.rejected === rejected && !unit.givenUp))
       .flatMap(unit => unit[what] ? [{ from: unit[what][0], to: unit[what][1] }] : [])
       .toSorted((a, b) => a.from - b.from)
     played = {

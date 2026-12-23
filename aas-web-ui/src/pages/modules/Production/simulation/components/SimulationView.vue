@@ -13,6 +13,8 @@
         variant="tonal"
       >The 3D view could not be opened: {{ failure }}</v-alert>
 
+      <div v-if="played" class="source text-body-small">{{ playedBy === 'agents' ? 'A run of the real agents' : 'A run of the quick model' }}</div>
+
       <div class="legend text-body-small">
         <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
         <span class="key"><i :style="{ background: MESSAGE_COLORS.does }" />books, orders, done</span>
@@ -87,7 +89,7 @@
   import { createView, MESSAGE_COLORS } from '../view'
 
   /** The line in 3D and the run played on it. */
-  const { line, played, view, selected, hint, over, drop, time, playing, speed, showMessages, span, seek } = useSimulation()
+  const { line, played, playedBy, view, selected, hint, over, drop, time, playing, speed, showMessages, span, seek } = useSimulation()
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')
   const overlay = useTemplateRef<HTMLElement>('overlay')
@@ -163,6 +165,7 @@
 .hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #1d2529; color: #fff; pointer-events: none; }
 .failure { position: absolute; inset: 16px 16px auto; }
 .legend { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
+.source { position: absolute; left: 8px; bottom: 8px; padding: 6px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
 .key { display: flex; align-items: center; gap: 6px; }
 .key i { width: 9px; height: 9px; border-radius: 50%; }
 .player { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }

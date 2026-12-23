@@ -19,7 +19,7 @@
 
       <v-select
         density="compact"
-        :hint="line.control === 'agents' ? 'Each vial asks, books and orders for itself' : 'One controller knows everything and only sends orders'"
+        :hint="line.control === 'agents' ? 'Each vial asks, books and orders for itself' : 'Knows everything and only sends orders. In the quick model only; not the lab\'s planner and behaviour trees'"
         :items="items(CONTROL)"
         label="Run by"
         :model-value="line.control"

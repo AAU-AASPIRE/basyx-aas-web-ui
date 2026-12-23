@@ -1,9 +1,14 @@
+import type { RunResult } from '../../src/pages/modules/Production/simulation/engine/run'
 import { Vector3 } from 'three'
-import { describe, expect, it } from 'vitest'
-import { dockOf, labLine, moduleNames } from '../../src/pages/modules/Production/simulation/engine/config'
-import { checkRequest, lineFromAas, placeAt } from '../../src/pages/modules/Production/simulation/fromAas'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createAgents, lineRequest } from '../../src/pages/modules/Production/simulation/agents'
+import { dockOf, labLine } from '../../src/pages/modules/Production/simulation/engine/config'
+import { gather } from '../../src/pages/modules/Production/simulation/engine/experiment'
+import { poseAt } from '../../src/pages/modules/Production/simulation/engine/play'
+import { run } from '../../src/pages/modules/Production/simulation/engine/run'
+import { MOTION } from '../../src/pages/modules/Production/simulation/engine/table'
+import { lineFromAas, placeAt } from '../../src/pages/modules/Production/simulation/fromAas'
 import { robotAngles, robotFrames } from '../../src/pages/modules/Production/simulation/scene'
-import { parseRuns } from '../../src/pages/modules/Production/simulation/useAgentsCheck'
 
 const pose = (x: number, y: number, yaw: number) => ({ x, y, z: 0, roll: 0, pitch: 0, yaw })
 /** The lab's modules as their AASs have them (ModuleBase, a corner of the plate), and a robot. */
@@ -38,19 +43,85 @@ describe('the line from the AASs', () => {
   })
 })
 
-describe('the check on the agents', () => {
-  it('asks for the line with its docks and times', () => {
+describe('the real agents', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  /** A run as the service gives it: without the places, which only the page has. */
+  function answer (seed: number, more: Partial<RunResult> = {}) {
+    const { stations, ...result } = run(labLine(), seed)
+    return JSON.stringify({ ...result, stations: stations.map(({ place: _, ...station }) => station), agents: { plans: 70 + seed, gaveWay: 1, switched: 0, late: 0, heldUp: 2, collisions: 0 }, givenUp: 0, problems: ['near'], computing: 7, ...more })
+  }
+  /** A service whose answer comes in these pieces. */
+  function serve (pieces: string[], status = 200) {
+    const encoder = new TextEncoder()
+    const fetched = vi.fn(async (_url: string, _init?: RequestInit) => new Response(new ReadableStream({
+      start (stream) {
+        for (const piece of pieces) {
+          stream.enqueue(encoder.encode(piece))
+        }
+        stream.close()
+      },
+    }), { status }))
+    vi.stubGlobal('fetch', fetched)
+    return fetched
+  }
+
+  it('are asked for the line with its docks and times', () => {
     const line = labLine()
-    const names = moduleNames(line.modules)
-    const request = checkRequest(line, names, line.modules.map(() => ({ mean: 5, spread: 0.5 })))
+    const request = lineRequest({ ...line, modules: line.modules.map((module, i) => i === 0 ? { ...module, time: { mean: 5, spread: 0.5 }, faultEvery: 3 } : module) })
     expect(request.modules).toHaveLength(5)
-    expect(request.modules[0]).toEqual({ id: names[0], kind: line.modules[0]!.kind, dock: dockOf(line.modules[0]!.kind, line.modules[0]!.place), seconds: 5, spread: 0.5 })
-    expect(request).toMatchObject({ shuttles: 3, vials: 12, runs: 3 })
+    expect(request.modules[0]).toEqual({ id: 'Stoppering', kind: 'stoppering', dock: dockOf('stoppering', 'W2'), seconds: 5, spread: 0.5, faultEvery: 3, repair: 60 })
+    expect(request.modules[4]).toMatchObject({ id: 'Stoppering 2', faultEvery: 0 })
+    expect(request).toMatchObject({ shuttles: 3, vials: 12, network: { loss: 0 } })
+    expect(request.motion.overhead).toBeCloseTo(0.1)
+    expect(lineRequest({ ...line, motion: { overhead: MOTION.overhead + 0.5 } }).motion.overhead).toBeCloseTo(0.6)
   })
 
-  it('reads the runs whose lines have come whole', () => {
-    expect(parseRuns('{"ok":true,"seed":1,"span":277.4}\n{"ok":false,"se')).toEqual([{ ok: true, seed: 1, span: 277.4 }])
-    expect(parseRuns('')).toEqual([])
+  it('give each run as it ends, however their answer is cut', async () => {
+    const text = `${answer(2)}\n${answer(1)}\n`
+    const fetched = serve([text.slice(0, 700), text.slice(700, 701), text.slice(701)])
+    const came: number[] = []
+    const runs = await createAgents(() => 'http://lab:8097').runs(labLine(), [1, 2], { log: [1], each: ({ seed }) => came.push(seed) })
+    expect(came).toEqual([2, 1])
+    expect(runs.map(({ seed }) => seed)).toEqual([1, 2])
+    expect(runs[0]!.stations.map(({ place }) => place)).toEqual(labLine().modules.map(({ place }) => place))
+    expect(fetched.mock.calls[0]![0]).toBe('http://lab:8097/simulate/runs')
+    expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string)).toMatchObject({ seeds: [1, 2], log: [1] })
+    expect(gather(labLine(), runs, 'agents')).toMatchObject({ by: 'agents', givenUp: 0, means: { agents: { plans: 71.5 }, computing: 7 } })
+  })
+
+  it('say what is wrong when they do not run it', async () => {
+    const { runs } = createAgents(() => 'http://lab:8097')
+    serve(['{"error": "shuttles is a whole number"}'], 400)
+    await expect(runs(labLine(), [1])).rejects.toThrow('shuttles is a whole number')
+    serve([`${answer(1)}\n`])
+    await expect(runs(labLine(), [1, 2])).rejects.toThrow('broke off')
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')))
+    await expect(runs(labLine(), [1])).rejects.toThrow('does not answer')
+  })
+
+  it('counts the vials given up in the batches that ended', () => {
+    const whole = JSON.parse(answer(1)) as RunResult
+    expect(gather(labLine(), [whole, { ...whole, seed: 2, givenUp: 1, why: '1 of 12 vials given up' }], 'agents')).toMatchObject({ failed: 0, givenUp: 0.5, gaveUp: '1 of 12 vials given up' })
+  })
+
+  it('drive slanted ways and round corners', () => {
+    const track = (move: object) => ({ start: [0, 0] as [number, number], moves: [{ t0: 0, t1: 5, a: [0, 0] as [number, number], h: 0, g: 0, ...move } as never] })
+    const slanted = track({ b: [60, 80] })
+    expect(poseAt(slanted, 5, MOTION)).toEqual([60, 80, 0])
+    const [x, y] = poseAt(slanted, MOTION.overhead + 0.15, MOTION)
+    expect(y / x).toBeCloseTo(80 / 60)
+    const round = track({ b: [240, 240], corner: [0, 240], radius: 30 })
+    expect(poseAt(round, 5, MOTION).slice(0, 2)).toEqual([240, 240])
+    let [px, py] = [0, 0]
+    let nearest = Infinity
+    for (let t = 0; t < 5; t += 0.005) { // never jumps, never cuts the corner by more than the arc does
+      const [x, y] = poseAt(round, t, MOTION)
+      expect(Math.hypot(x - px, y - py)).toBeLessThan(MOTION.speed * 0.005 + 1e-6)
+      nearest = Math.min(nearest, Math.hypot(x, y - 240))
+      ;[px, py] = [x, y]
+    }
+    expect(nearest).toBeCloseTo(30 * (Math.SQRT2 - 1), 0)
   })
 })
 

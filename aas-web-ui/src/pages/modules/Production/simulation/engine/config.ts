@@ -61,7 +61,9 @@ export const POLICIES = { 'earliest-finish': 'Earliest finish', 'nearest': 'Near
 export type Policy = keyof typeof POLICIES
 export const RULES = { state: 'Open, filled vials first', fifo: 'First in, first out' }
 export type Rule = keyof typeof RULES
-export const CONTROL = { agents: 'Agents', central: 'Central controller' }
+/** ``central``: a simplified controller that knows everything, in the page's own model only; not the lab's planner and
+ * behaviour trees. */
+export const CONTROL = { agents: 'Agents', central: 'Simplified central controller' }
 export type Control = keyof typeof CONTROL
 
 /** A module at its place. ``faultEvery``: a fault every so many vials (0: none), over after ``repair`` seconds. */

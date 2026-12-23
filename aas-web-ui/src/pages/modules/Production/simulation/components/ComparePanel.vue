@@ -3,6 +3,7 @@
     <p v-if="kept.length === 0" class="text-body-medium mb-4">Keep a line, change it, and keep it again. Each is run {{ SEEDS }} times with the same random numbers, so what differs is the line.</p>
 
     <template v-else>
+      <p class="note mb-3">{{ keptBy === 'agents' ? 'All run on the real agents.' : 'All run on the quick model.' }}</p>
       <MeasureSelect class="mb-4" />
 
       <div v-for="(row, i) in rows" :key="row.kept.config.name" class="row">
@@ -61,7 +62,7 @@
           </div>
         </template>
 
-        <div v-else class="text-body-medium">{{ row.kept.outcome ? `Stuck: ${row.kept.outcome.why}` : 'Running…' }}</div>
+        <div v-else class="text-body-medium">{{ row.outcome ? `Stuck: ${row.outcome.why}` : 'Running…' }}</div>
       </div>
 
       <p class="note my-3">The large dot is the mean and its line the 95 % interval; small dots are single runs. "No difference": the interval of the difference includes zero.</p>
@@ -73,7 +74,7 @@
         prepend-icon="mdi-bookmark-plus-outline"
         size="small"
         variant="tonal"
-        @click="keep(line, outcome)"
+        @click="keep(line, outcome, quick)"
       >Keep the line on the table</v-btn>
 
       <v-btn v-if="kept.length > 0" size="small" variant="text" @click="unkeep()">Clear</v-btn>
@@ -89,17 +90,20 @@
   import MeasureSelect from './MeasureSelect.vue'
 
   /** The lines kept, side by side on one scale. */
-  const { line, outcome, kept, measure, keep, unkeep, runKept, use } = useSimulation()
-  onMounted(runKept)
+  const { line, outcome, quick, kept, keptBy, measure, keep, unkeep, runKept, use } = useSimulation()
+  // Those of the browser's store, and those kept before their runs were done or on the other engine.
+  watch([() => kept.value.length, keptBy], runKept, { immediate: true })
 
   const info = computed(() => MEASURES[measure.value])
   const rows = computed(() => kept.value.map(row => {
-    const first = kept.value[0]?.outcome
+    const first = kept.value[0]?.outcomes[keptBy.value]
+    const outcome = row.outcomes[keptBy.value]
     return {
       kept: row,
-      value: row.outcome?.means?.[measure.value],
-      runs: row.outcome?.seeds.filter(run => run.ok) ?? [],
-      gain: first && row.outcome ? against(first, row.outcome, measure.value) : undefined,
+      outcome,
+      value: outcome?.means?.[measure.value],
+      runs: outcome?.seeds.filter(run => run.ok) ?? [],
+      gain: first && outcome ? against(first, outcome, measure.value) : undefined,
     }
   }))
   const scale = computed(() => {

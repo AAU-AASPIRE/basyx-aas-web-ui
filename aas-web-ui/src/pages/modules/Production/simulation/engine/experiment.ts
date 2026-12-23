@@ -1,5 +1,5 @@
 import type { Kind, LineConfig, LineModule, Place, Policy } from './config'
-import type { Parts, RunResult, StationUse } from './run'
+import type { AgentsDid, Parts, RunResult, StationUse } from './run'
 import { PLACE_NAMES } from './config'
 import { run } from './run'
 
@@ -29,13 +29,20 @@ const MEASURE_NAMES = Object.keys(MEASURES) as Measure[]
 
 export interface Job { config: LineConfig, seed: number }
 export type Ask = (jobs: Job[]) => Promise<RunResult[]>
-export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, stations: StationUse[] }
-/** Runs of one line brought together. ``means``: of the runs that came to their end, if any did. */
-export interface Outcome { config: LineConfig, runs: number, failed: number, why: string, seeds: Pick<RunResult, 'seed' | 'ok' | Measure>[], means?: Means }
+/** ``agents``, ``computing`` (s): of the real agents' runs only. */
+export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, stations: StationUse[], agents?: AgentsDid, computing?: number }
+/** What a run came from: the real agents (aaspire-mas), or the page's own model of them. */
+export type Engine = 'agents' | 'model'
+/** Runs of one line brought together. ``means``: of the runs that came to their end, if any did. ``givenUp``: vials per batch
+ * that the agents gave up, and why. */
+export interface Outcome { by: Engine, givenUp: number, gaveUp: string, config: LineConfig, runs: number, failed: number, why: string, seeds: Pick<RunResult, 'seed' | 'ok' | Measure>[], means?: Means }
 
-export function gather (config: LineConfig, runs: RunResult[]): Outcome {
+export function gather (config: LineConfig, runs: RunResult[], by: Engine = 'model'): Outcome {
   const good = runs.filter(result => result.ok)
   const outcome: Outcome = {
+    by,
+    givenUp: runs.reduce((sum, result) => sum + (result.givenUp ?? 0), 0) / runs.length,
+    gaveUp: runs.find(result => result.ok && result.givenUp)?.why ?? '',
     config,
     runs: runs.length,
     failed: runs.length - good.length,
@@ -59,6 +66,11 @@ export function gather (config: LineConfig, runs: RunResult[]): Outcome {
       down: of(result => result.stations[i]!.down).mean,
       done: of(result => result.stations[i]!.done).mean,
     })),
+  }
+  if (good.every(result => result.agents)) {
+    const did = Object.keys(good[0]!.agents!) as (keyof AgentsDid)[]
+    outcome.means.agents = Object.fromEntries(did.map(name => [name, of(result => result.agents![name]).mean])) as unknown as AgentsDid
+    outcome.means.computing = of(result => result.computing ?? 0).mean
   }
   return outcome
 }
@@ -102,6 +114,12 @@ export function ways (base: LineConfig, { places = PLACE_NAMES, shuttles = [base
   return placements.flatMap(modules => shuttles.flatMap(count => policies.map(policy => ({ ...base, modules, shuttles: count, policy }))))
 }
 
+/** What a search orders by: less is better, and a line that got stuck comes after all that did not. */
+export function cost (outcome: Outcome | undefined, measure: Measure): number {
+  const mean = outcome?.means?.[measure].mean
+  return mean === undefined ? 1e12 : mean * (MEASURES[measure].up ? -1 : 1) + 1e6 * outcome!.failed / outcome!.runs
+}
+
 export interface Found { best: Outcome[], all: Outcome[], runs: number, failed: number, measure: Measure }
 
 /** The search: every candidate once, the better part of them three times, the best often. ``ask`` runs jobs and gives their
@@ -109,10 +127,6 @@ export interface Found { best: Outcome[], all: Outcome[], runs: number, failed: 
 export async function search (candidates: LineConfig[], { measure = 'rate', keepers = 8, seeds = 10, batch = 64, ask, say }: { measure?: Measure, keepers?: number, seeds?: number, batch?: number, ask?: Ask, say?: (done: number, of: number) => void } = {}): Promise<Found> {
   const give: Ask = ask ?? (async jobs => jobs.map(({ config, seed }) => run(config, seed)))
   const rows = candidates.map(config => ({ config, runs: [] as RunResult[], outcome: undefined as Outcome | undefined }))
-  const value = ({ outcome }: typeof rows[number]) => {
-    const mean = outcome?.means?.[measure].mean
-    return mean === undefined ? 1e12 : mean * (MEASURES[measure].up ? -1 : 1) + 1e6 * outcome!.failed / outcome!.runs
-  }
   const stages = [
     { lines: rows.length, each: 1 },
     { lines: Math.max(3 * keepers, Math.ceil(rows.length / 10)), each: 3 },
@@ -136,7 +150,7 @@ export async function search (candidates: LineConfig[], { measure = 'rate', keep
     for (const row of left) {
       row.outcome = gather(row.config, row.runs)
     }
-    left = left.toSorted((a, b) => value(a) - value(b))
+    left = left.toSorted((a, b) => cost(a.outcome, measure) - cost(b.outcome, measure))
   }
   const all = rows.map(row => row.outcome!)
   return { best: left.map(row => row.outcome!), all, runs: done, failed: all.filter(outcome => outcome.failed > 0).length, measure }

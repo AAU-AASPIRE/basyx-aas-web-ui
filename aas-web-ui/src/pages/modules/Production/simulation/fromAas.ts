@@ -1,7 +1,7 @@
 import type { Pose } from '../../Configurator/model'
 import type { LineConfig, LineModule, Place } from './engine/config'
 import { moduleKind } from '../frames'
-import { COLUMNS, dockOf, labLine, MOST_SHUTTLES, PLACE_NAMES, PLACES, ROWS } from './engine/config'
+import { COLUMNS, labLine, MOST_SHUTTLES, PLACE_NAMES, PLACES, ROWS } from './engine/config'
 import { TILE } from './engine/table'
 
 /** The line as its AASs have it, for the simulation. */
@@ -48,19 +48,5 @@ export function lineFromAas ({ geometry, modules, shuttles }: AasLine): { config
   return {
     config: { ...labLine(), name: 'As the AASs have it', modules: placed, shuttles: Math.min(MOST_SHUTTLES, shuttles || labLine().shuttles) },
     left,
-  }
-}
-
-/** What the gateway needs to try a line on the agents (``POST /simulate/check``, aaspire_mas.baby.check). */
-export function checkRequest (config: LineConfig, names: string[], times: { mean: number, spread: number }[]) {
-  const { modules, recipe, shuttles, vials, load, unload } = config
-  return {
-    modules: modules.map(({ kind, place }, i) => ({ id: names[i]!, kind, dock: dockOf(kind, place), seconds: times[i]!.mean, spread: times[i]!.spread })),
-    recipe,
-    shuttles,
-    vials,
-    load,
-    unload,
-    runs: 3,
   }
 }

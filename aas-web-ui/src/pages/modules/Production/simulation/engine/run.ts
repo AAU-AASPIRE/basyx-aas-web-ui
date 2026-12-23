@@ -24,8 +24,9 @@ const GIVES_WAY = 3
 export interface Message { t: number, delay: number, from: string, to: string, type: string, lost: boolean }
 export interface StationStep { unit: number, t0: number, t1: number, fault?: boolean }
 export interface UnitStep { kind: Kind, at: string, t0: number, t1: number }
-export interface UnitLog { n: number, shuttle: number, t0: number, t1: number | null, steps: UnitStep[], loads?: [number, number], unloads?: [number, number], rejected: boolean }
-export interface ShuttleMove { t0: number, t1: number, a: [number, number], b: [number, number], h: number, g: number }
+export interface UnitLog { n: number, shuttle: number, t0: number, t1: number | null, steps: UnitStep[], loads?: [number, number], unloads?: [number, number], rejected: boolean, givenUp?: boolean }
+/** ``corner``, ``radius``: driven through without stopping, round a corner this wide (the agents' table). */
+export interface ShuttleMove { t0: number, t1: number, a: [number, number], b: [number, number], h: number, g: number, corner?: [number, number], radius?: number }
 /** A run in full, to be played. */
 export interface RunLog {
   docks: Record<string, DockPose>
@@ -37,6 +38,9 @@ export interface RunLog {
   motion: Motion
 }
 export interface StationUse { id: string, kind: Kind, place: LineModule['place'], used: number, done: number, down: number }
+/** What the real agents decided in a run: plans made, bookings given up for a vial above, stations changed on the way, bookings
+ * missed, shuttles held up; and the shuttles that would have touched. */
+export interface AgentsDid { plans: number, gaveWay: number, switched: number, late: number, heldUp: number, collisions: number }
 /** Where a vial's time goes, in seconds. */
 export interface Parts { work: number, handling: number, move: number, wait: number, talk: number }
 export interface RunResult {
@@ -53,6 +57,12 @@ export interface RunResult {
   parts: Parts
   stations: StationUse[]
   messages: number
+  /** Of the real agents' runs only: what they decided, the vials they gave up, what is not good about the table's layout, and
+   * how long the run took to compute, s. */
+  agents?: AgentsDid
+  givenUp?: number
+  problems?: string[]
+  computing?: number
   log?: RunLog
 }
 
