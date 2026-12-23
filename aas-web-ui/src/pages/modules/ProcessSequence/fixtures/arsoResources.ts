@@ -43,7 +43,7 @@ export function buildArsoFixture () {
       const fields = [capability, collection('PropertySet', limits.filter(limit => !required || limit.required !== undefined).map(limit => {
         const numeric = limit.unit !== undefined
         const element = !required && limit.min !== undefined
-          ? { modelType: 'Range', idShort: 'Value', valueType: 'xs:double', min: limit.min, max: limit.max, semanticId: sem('https://admin-shell.io/idta/CapabilityPropertyEnumType/Range/1/0') }
+          ? { modelType: 'Range', idShort: 'Value', valueType: 'xs:double', min: limit.min, max: limit.max, semanticId: sem('https://admin-shell.io/idta/CapabilityPropertyType/Range/1/0') }
           : property('Value', required ? limit.required : limit.value, numeric ? 'xs:double' : 'xs:string', 'https://admin-shell.io/idta/CapabilityPropertyType/Property/1/0')
         return collection(limit.name, [{ ...element, ...units(limit.name, limit.unit), supplementalSemanticIds: [sem(meaning(limit.name))] }], capabilitySemantic('PropertyContainer'))
       }), capabilitySemantic('PropertySet'))]
