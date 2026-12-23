@@ -1,5 +1,7 @@
 <template>
-  <v-container class="pa-md-4" fluid>
+  <v-container class="pa-4 pa-md-6" fluid>
+    <h1 class="text-headline-medium">Process sequence (BPMN)</h1>
+    <p class="text-body-medium mb-4">The steps that make a product, drawn as a BPMN process. Choose a product to open or create its plan.</p>
     <PlanProductPicker v-model="eligible" />
 
     <PlanEditor v-if="eligible" :graph="PlanBpmnGraph" />

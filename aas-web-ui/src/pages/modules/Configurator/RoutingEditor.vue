@@ -1,6 +1,12 @@
 <template>
   <div>
-    <v-alert v-if="parseError" class="mb-3" density="compact" type="warning">{{ parseError }} Drawing a new routing replaces it.</v-alert>
+    <v-alert
+      v-if="parseError"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ parseError }} Drawing a new routing replaces it.</v-alert>
 
     <div v-if="!routing" class="mb-3">
       <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table and a free one waits where it was. Set a waiting area to keep the free ones out of the others' way, or lay out lanes so the way between two stations is always the same; a line can have both.</p>
@@ -167,7 +173,13 @@
         variant="tonal"
       >The controller takes this routing (checked as the controller checks it at its Reset).</v-alert>
 
-      <v-card class="mt-3" :title="`Lanes (${routing.lanes.length})`" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        :title="`Lanes (${routing.lanes.length})`"
+      >
         <v-card-text>
           <p v-if="routing.lanes.length === 0" class="text-body-small">None: the shuttles travel anywhere on the table (free mode). To keep them on lanes, choose Lane and click slot centres on the table.</p>
 
@@ -219,7 +231,13 @@
         </v-card-text>
       </v-card>
 
-      <v-card class="mt-3" title="Turn spots and idle area" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        title="Turn spots and idle area"
+      >
         <v-card-text>
           <p class="text-body-small mb-2">{{ routing.turnSpots.length === 0 ? 'No turn spots: the shuttles turn on any flyway centre.' : `${routing.turnSpots.length} turn spot(s): a shuttle turns only there, on the one nearest to it along the lanes, and waits for it while another turns there (a target turned off the axes still on its own spot).` }} A turn claims the square one flyway wide around the spot.</p>
           <p class="text-body-small mb-2">{{ idleSlots.length === 0 ? 'No idle area: a free shuttle waits where it was.' : `Idle area: ${idleSlots.length} slots, the loading queue in order (Load first).` }} Give it a slot for every shuttle.</p>
@@ -228,7 +246,13 @@
         </v-card-text>
       </v-card>
 
-      <v-card class="mt-3" title="For the planar controller" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        title="For the planar controller"
+      >
         <v-card-text>
           <p class="text-body-small mb-2">Review and save keeps the routing in this line's AAS, not the planar table's (the table's is rewritten from the controller): <strong>{{ system.shell.idShort ?? system.shell.id }} › Parameters › {{ ROUTING }}</strong>, a collection of its Lanes, TurnSpots and IdleArea. With lanes the controller runs in line mode, without them in free mode (MODE=auto). It reads the value at startup, and again at every Reset of the table (a changed routing is taken by pressing Reset); set in its <code>.env</code>:</p>
 
@@ -253,6 +277,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
       density="compact"
       role="status"
       type="info"
+      variant="tonal"
     >{{ message }}</v-alert>
 
     <p class="text-body-small mt-3">The flyways are what the planar table reports (its AAS, from the controller): they are shown, never written here.</p>
@@ -263,6 +288,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
   import type { Model, Pose } from './model'
   import type { Frame, Lane, Point, Routing, Slot } from './routing'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
+  import { toClipboard } from './clipboard'
   import { clone, moduleCenter } from './model'
   import { emptyRouting, hasSlot, key, problems, readRouting, ROUTING, routingUrl, slotCenter, spotOf, trace, writeRouting } from './routing'
 
@@ -415,8 +441,9 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
     }
   }
   async function copy () {
-    if (url.value) await navigator.clipboard.writeText(`MODE=auto\nLINE_LAYOUT=${url.value}`)
-    message.value = 'Copied.'
+    if (!url.value) return
+    const text = `MODE=auto\nLINE_LAYOUT=${url.value}`
+    message.value = await toClipboard(text) ? 'Copied.' : `Not copied (the browser does not allow it here): ${text}`
   }
 </script>
 

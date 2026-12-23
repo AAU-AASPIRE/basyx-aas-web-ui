@@ -27,7 +27,7 @@
         </v-list>
       </v-menu>
 
-      <span class="text-caption text-medium-emphasis flex-grow-1 px-2">{{ insertionLabel }}</span>
+      <span class="text-body-small text-medium-emphasis flex-grow-1 px-2">{{ insertionLabel }}</span>
 
       <template v-if="selected && !readonly">
         <v-btn
@@ -87,8 +87,8 @@
 
             <button :aria-label="data.title" :aria-pressed="data.planId === selectedId" class="skill-node__button nodrag" @click="select(id, data)">
               <span class="font-weight-medium text-truncate">{{ data.title }}</span>
-              <span v-if="data.planId" class="text-caption text-medium-emphasis text-truncate">{{ runs(data.planId) }}</span>
-              <span v-if="data.planId" class="text-caption text-truncate">{{ handed(data.planId) }}</span>
+              <span v-if="data.planId" class="text-body-small text-medium-emphasis text-truncate">{{ runs(data.planId) }}</span>
+              <span v-if="data.planId" class="text-body-small text-truncate">{{ handed(data.planId) }}</span>
             </button>
 
             <Handle v-if="data.kind !== 'end'" id="flow-out" :position="Position.Bottom" type="source" />

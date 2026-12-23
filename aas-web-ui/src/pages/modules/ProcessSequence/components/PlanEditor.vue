@@ -2,7 +2,7 @@
   <v-empty-state v-if="!product?.id" icon="mdi-package-variant-closed" text="Choose a product above to open or create its process sequence." title="Select a product" />
   <v-progress-linear v-else-if="loading" aria-label="Loading process plan" indeterminate />
 
-  <v-alert v-else-if="error" type="error">
+  <v-alert v-else-if="error" type="error" variant="tonal">
     {{ error }}
     <v-btn class="ml-2" variant="text" @click="reload">Retry</v-btn>
   </v-alert>
@@ -40,10 +40,11 @@
       closable
       density="compact"
       type="info"
+      variant="tonal"
       @click:close="message = ''"
     >{{ message }}</v-alert>
 
-    <p class="text-caption mb-2">Editing the plan owned by {{ ownerName }}. Saved assembly changes appear in every parent that uses it.</p>
+    <p class="text-body-small mb-2">Editing the plan owned by {{ ownerName }}. Saved assembly changes appear in every parent that uses it.</p>
 
     <div :inert="saving">
       <SplitPanes
@@ -86,7 +87,7 @@
               variant="underlined"
             />
 
-            <p class="text-caption text-medium-emphasis mt-2">Follow the arrows from start to complete. Select a node to view its parameters; open a subprocess to explore its steps.</p>
+            <p class="text-body-small text-medium-emphasis mt-2">Follow the arrows from start to complete. Select a node to view its parameters; open a subprocess to explore its steps.</p>
           </v-card-text>
 
           <PlanOverview v-if="overview" :plan="plan" :scope-id="selectedScopeId" />

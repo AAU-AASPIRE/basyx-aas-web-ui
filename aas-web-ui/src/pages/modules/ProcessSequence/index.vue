@@ -1,5 +1,7 @@
 <template>
-  <v-container class="pa-md-4" fluid>
+  <v-container class="pa-4 pa-md-6" fluid>
+    <h1 class="text-headline-medium">Process sequence</h1>
+    <p class="text-body-medium mb-4">The steps that make a product, what each needs and what it hands on. Choose a product to open or create its plan.</p>
     <PlanProductPicker v-model="eligible" />
 
     <PlanEditor v-if="eligible" />

@@ -31,7 +31,14 @@
         @click:close="notice = ''"
       >{{ notice }}</v-alert>
 
-      <v-alert v-if="!editable" class="mb-3" density="compact" type="info">Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
+      <v-alert
+        v-if="!editable"
+        class="mb-3"
+        density="compact"
+        type="info"
+        variant="tonal"
+      >Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
+
       <v-tabs v-if="!section" v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
 
       <template v-if="tab === 'products'">
@@ -44,6 +51,8 @@
             :items="products.map(item => ({ name: label(item.shell), id: item.shell.id }))"
             label="Product AAS"
           />
+
+          <LinePicture v-if="product" :name="label(product.shell)" :size="56" />
 
           <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading" prepend-icon="mdi-plus" @click="newDialog = true">New product</v-btn>
           <v-btn :disabled="!product || dirty || working" variant="text" @click="openSequence">Process sequence</v-btn>
@@ -96,6 +105,7 @@
         :models="models"
         @create="addOrder"
         @inspect="inspect"
+        @release="release"
       />
 
       <ProcessAssignments
@@ -167,7 +177,7 @@
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
-  import { orderDetails } from './orders'
+  import { orderDetails, releaseOrder } from './orders'
   import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
@@ -283,7 +293,32 @@
     } finally {
       if (ticket === generation) busy.value = false
     }
+    loadMissing()
   }
+  /** The section shown now may have been opened while another was loading. */
+  function loadMissing () {
+    const missing = kindsOf(tab.value).filter(name => !loadedKinds.has(name))
+    if (missing.length > 0 && !busy.value && !error.value) void more(missing)
+  }
+  /** The orders' statuses as the line's agents write them (in production, completed), while they are shown. */
+  async function followOrders () {
+    if (tab.value !== 'orders' || working.value || dirty.value || needsReload.value || document.hidden) return
+    const ticket = generation
+    try {
+      const result = await repository.catalog({ kinds: ['Order'] })
+      if (ticket !== generation || working.value || dirty.value) return
+      for (const model of result.models.filter(item => submodel(item, 'OrderInformation'))) {
+        const known = baselines.value.some(old => old.shell.id === model.shell.id)
+        models.value = known ? models.value.map(old => old.shell.id === model.shell.id ? clone(model) : old) : [...models.value, clone(model)]
+        baselines.value = [...baselines.value.filter(old => old.shell.id !== model.shell.id), model]
+      }
+    } catch {
+      // the server away for a moment: read again at the next turn
+    }
+  }
+  const ORDERS_MS = 5000
+  const ordersTimer = setInterval(() => void followOrders(), ORDERS_MS)
+  onBeforeUnmount(() => clearInterval(ordersTimer))
   async function refresh () {
     const ticket = ++generation
     busy.value = true
@@ -306,6 +341,7 @@
     } finally {
       if (ticket === generation) busy.value = false
     }
+    loadMissing()
   }
   function reload () {
     if (!dirty.value || window.confirm('Discard unsaved configurator changes?')) void refresh()
@@ -381,6 +417,26 @@
         error.value = String(error_)
         needsReload.value = true
       }
+    } finally {
+      if (ticket === generation) busy.value = false
+    }
+  }
+  /** An order released: its Status written (Released) and read back; the line's agents take it from there. */
+  async function release (model: Model) {
+    if (working.value || dirty.value || !editable.value) return
+    const ticket = generation
+    busy.value = true
+    notice.value = ''
+    error.value = ''
+    try {
+      const baseline = baselines.value.find(old => old.shell.id === model.shell.id) ?? model
+      const [saved] = await repository.save([releaseOrder(clone(baseline))], [clone(baseline)])
+      if (ticket !== generation || !saved) return
+      replace(clone(saved))
+      baselines.value = [...baselines.value.filter(old => old.shell.id !== saved.shell.id), clone(saved)]
+      notice.value = `Released ${orderDetails(saved).name}: the line's agents produce it once the line is started (Live, Start).`
+    } catch (error_) {
+      if (ticket === generation) error.value = String(error_)
     } finally {
       if (ticket === generation) busy.value = false
     }

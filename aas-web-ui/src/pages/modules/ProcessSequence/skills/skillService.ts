@@ -4,25 +4,35 @@
  * every save, so what a module offers follows its skills at once.
  *
  * Its address is kept per browser (Settings in the skills overview); the default is the service on
- * this machine.
+ * the host of the AAS repository, where the lab stack runs it.
  */
+import { useInfrastructureStore } from '@/store/InfrastructureStore'
+
 const KEY = 'process-sequence.skill-service'
-export const DEFAULT_SKILL_SERVICE = 'http://localhost:8090'
+const PORT = 8090
+
+export function defaultSkillService (): string {
+  try {
+    return `http://${new URL(useInfrastructureStore().getAASRepoURL).hostname || 'localhost'}:${PORT}`
+  } catch {
+    return `http://localhost:${PORT}` // (no repository chosen yet)
+  }
+}
 
 export type DerivedCapability = { idShort: string, capability: string, skill: string, Derived?: string, Availability?: string }
 export type Derived = { shell: string, stored: string, capabilities: DerivedCapability[] }
 
 export function skillServiceUrl (): string {
   try {
-    return globalThis.localStorage?.getItem(KEY) || DEFAULT_SKILL_SERVICE
+    return globalThis.localStorage?.getItem(KEY) || defaultSkillService()
   } catch {
-    return DEFAULT_SKILL_SERVICE
+    return defaultSkillService()
   }
 }
 
 export function setSkillServiceUrl (url: string): void {
   try {
-    if (url.trim() === '' || url.trim() === DEFAULT_SKILL_SERVICE) {
+    if (url.trim() === '' || url.trim() === defaultSkillService()) {
       globalThis.localStorage?.removeItem(KEY)
     } else {
       globalThis.localStorage?.setItem(KEY, url.trim().replace(/\/+$/, ''))

@@ -1,7 +1,7 @@
 <template>
   <v-row>
     <v-col cols="12" lg="4">
-      <v-card>
+      <v-card border flat rounded="lg">
         <v-card-title class="pa-5 pb-1">New order</v-card-title>
         <v-card-subtitle>Request a quantity of a saved product.</v-card-subtitle>
 
@@ -53,7 +53,7 @@
     </v-col>
 
     <v-col cols="12" lg="8">
-      <v-card>
+      <v-card border flat rounded="lg">
         <div class="d-flex align-center flex-wrap ga-3 pa-5">
           <div><h2 class="text-title-large">Orders</h2><p class="text-body-small text-medium-emphasis">{{ orders.length }} production requests in this repository</p></div>
           <v-spacer />
@@ -75,19 +75,33 @@
 
           <tbody>
             <tr v-for="order in filtered" :key="order.model.shell.id">
-              <td class="py-4"><strong>{{ order.details.name || label(order.model.shell) }}</strong><div class="text-body-small text-medium-emphasis mt-1">{{ nameOf(order.details.productId) }}</div><div class="text-body-small text-medium-emphasis">{{ date(order.details.createdAt) }}</div></td>
+              <td class="py-4"><div class="d-flex align-center ga-3"><LinePicture :name="nameOf(order.details.productId)" /><div><strong>{{ order.details.name || label(order.model.shell) }}</strong><div class="text-body-small text-medium-emphasis mt-1">{{ nameOf(order.details.productId) }}</div><div class="text-body-small text-medium-emphasis">{{ date(order.details.createdAt) }}</div></div></div></td>
               <td>{{ nameOf(order.details.systemId) }}</td>
               <td class="text-end">{{ order.details.quantity }}</td>
               <td><v-chip size="small" variant="tonal">{{ draftIds.has(order.model.shell.id) ? 'Unsaved draft' : order.details.status || 'Not specified' }}</v-chip></td>
 
-              <td><v-btn
-                :aria-label="`Inspect order ${order.details.name}`"
-                :disabled="draftIds.has(order.model.shell.id)"
-                icon="mdi-open-in-new"
-                size="small"
-                variant="text"
-                @click="$emit('inspect', order.model)"
-              /></td>
+              <td class="text-no-wrap">
+                <v-btn
+                  v-if="!draftIds.has(order.model.shell.id) && releasable(order.model)"
+                  :aria-label="`Release order ${order.details.name}`"
+                  color="primary"
+                  :disabled="disabled"
+                  prepend-icon="mdi-play-circle-outline"
+                  size="small"
+                  title="Hand the order to the line's agents: they produce it once the line is started (Live, Start)"
+                  variant="tonal"
+                  @click="$emit('release', order.model)"
+                >Release</v-btn>
+
+                <v-btn
+                  :aria-label="`Inspect order ${order.details.name}`"
+                  :disabled="draftIds.has(order.model.shell.id)"
+                  icon="mdi-open-in-new"
+                  size="small"
+                  variant="text"
+                  @click="$emit('inspect', order.model)"
+                />
+              </td>
             </tr>
           </tbody>
         </v-table>
@@ -101,9 +115,9 @@
 <script setup lang="ts">
   import type { Model } from './model'
   import { isProduct, kind, label, submodel } from './model'
-  import { createOrder, orderDetails, orderError } from './orders'
+  import { createOrder, orderDetails, orderError, releasable } from './orders'
   const props = defineProps<{ models: Model[], draftIds: Set<string>, disabled: boolean }>()
-  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model] }>()
+  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model], release: [model: Model] }>()
   const pending = ref('')
   const name = ref('')
   const quantity = ref('1')

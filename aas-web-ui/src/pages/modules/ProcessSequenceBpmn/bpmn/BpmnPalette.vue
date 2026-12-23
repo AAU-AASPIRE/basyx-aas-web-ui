@@ -14,7 +14,7 @@
     <div class="bpmn-palette__groups">
       <template v-for="group in shown" :key="group.title">
         <button
-          class="bpmn-palette__group text-overline"
+          class="bpmn-palette__group text-label-small"
           type="button"
           @click="toggle(group.title)"
         >
@@ -67,8 +67,8 @@
             </svg>
 
             <div class="bpmn-palette__text">
-              <div class="text-body-2 text-truncate">{{ item.title }}</div>
-              <div v-if="item.subtitle" class="text-caption text-medium-emphasis text-truncate">{{ item.subtitle }}</div>
+              <div class="text-body-medium text-truncate">{{ item.title }}</div>
+              <div v-if="item.subtitle" class="text-body-small text-medium-emphasis text-truncate">{{ item.subtitle }}</div>
             </div>
 
             <v-icon class="bpmn-palette__drag" icon="mdi-drag-vertical" size="16" />
@@ -76,7 +76,7 @@
         </template>
       </template>
 
-      <p v-if="shown.length === 0" class="text-caption text-medium-emphasis pa-3">Nothing in the catalog matches.</p>
+      <p v-if="shown.length === 0" class="text-body-small text-medium-emphasis pa-3">Nothing in the catalog matches.</p>
     </div>
   </div>
 </template>

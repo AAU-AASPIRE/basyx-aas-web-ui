@@ -1,0 +1,117 @@
+<template>
+  <div ref="host" class="timeline">
+    <svg
+      v-if="log"
+      aria-label="What each module does over the run"
+      :height="rows.length * ROW + 20"
+      role="img"
+      :width="width"
+      @click="jump"
+    >
+      <rect class="ground" :height="rows.length * ROW + 20" :width="width" />
+
+      <g v-for="tick in ticks" :key="tick">
+        <line
+          class="grid"
+          :x1="x(tick)"
+          :x2="x(tick)"
+          y1="0"
+          :y2="rows.length * ROW"
+        />
+
+        <text class="soft" text-anchor="middle" :x="x(tick)" :y="rows.length * ROW + 14">{{ tick }} s</text>
+      </g>
+
+      <g v-for="(row, i) in rows" :key="row.name" :transform="`translate(0 ${i * ROW})`">
+        <text x="0" y="14">{{ row.name }}</text>
+
+        <g v-for="step in row.steps" :key="`${step.unit} ${step.t0}`">
+          <title>{{ row.name }}, vial {{ step.unit }}: {{ step.fault ? 'stopped for a fault, ' : '' }}{{ digits(step.t0, 1) }} to {{ digits(step.t1, 1) }} s ({{ digits(step.t1 - step.t0, 1) }} s){{ step.rejected ? ', NOK' : '' }}</title>
+
+          <rect
+            :class="step.fault ? 'fault' : 'step'"
+            :height="ROW - 5"
+            rx="2"
+            :width="Math.max(1.5, x(step.t1) - x(step.t0) - 1)"
+            :x="x(step.t0)"
+            y="2"
+          />
+
+          <text v-if="x(step.t1) - x(step.t0) > 16" class="unit" :x="(x(step.t0) + x(step.t1)) / 2" y="14">{{ step.unit }}</text>
+        </g>
+      </g>
+
+      <line
+        class="now"
+        :x1="x(time)"
+        :x2="x(time)"
+        y1="0"
+        :y2="rows.length * ROW"
+      />
+    </svg>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { RECIPE } from '../engine/config'
+  import { digits } from '../format'
+  import { useSimulation } from '../useSimulation'
+
+  /** The run played, as a chart: a row for each module, a bar for each vial it works on. */
+  const { played, time, span, seek } = useSimulation()
+  const LEFT = 96
+  const ROW = 20
+
+  const host = useTemplateRef<HTMLElement>('host')
+  const width = ref(600)
+  let watcher: ResizeObserver | undefined
+  onMounted(() => {
+    watcher = new ResizeObserver(() => {
+      width.value = Math.max(480, host.value?.clientWidth ?? 0)
+    })
+    watcher.observe(host.value!)
+  })
+  onBeforeUnmount(() => watcher?.disconnect())
+
+  interface Bar { unit: number, t0: number, t1: number, fault?: boolean, rejected?: boolean }
+  const log = computed(() => played.value?.log)
+  const rows = computed<{ name: string, steps: Bar[] }[]>(() => {
+    if (!log.value) {
+      return []
+    }
+    const { units, stations } = log.value
+    const handled = (what: 'loads' | 'unloads') => units.flatMap(unit => unit[what] ? [{ unit: unit.n, t0: unit[what][0], t1: unit[what][1] }] : [])
+    return [
+      { name: 'Loading', steps: handled('loads') },
+      ...stations.toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)).map(({ id, kind, steps }) => ({
+        name: id,
+        steps: steps.map(step => ({ ...step, rejected: kind === 'inspection' && units[step.unit - 1]?.rejected })),
+      })),
+      { name: 'Unloading', steps: handled('unloads') },
+    ]
+  })
+  const ticks = computed(() => {
+    const step = [10, 20, 30, 60, 120, 300, 600, 1200].find(step => span.value / step <= Math.max(4, width.value / 90)) ?? 3600
+    return Array.from({ length: Math.floor(span.value / step) + 1 }, (_, i) => i * step)
+  })
+  function x (t: number): number {
+    return LEFT + t / (span.value || 1) * (width.value - LEFT - 14)
+  }
+  function jump (event: MouseEvent) {
+    const { left } = (event.currentTarget as SVGElement).getBoundingClientRect()
+    seek((event.clientX - left - LEFT) / (width.value - LEFT - 14) * span.value)
+  }
+</script>
+
+<style scoped>
+.timeline { overflow-x: auto; }
+svg { display: block; cursor: pointer; }
+text { font-size: 12px; fill: rgb(var(--v-theme-on-surface)); }
+.ground { fill: transparent; }
+.soft { font-size: 11px; fill: rgba(var(--v-theme-on-surface), .7); }
+.grid { stroke: rgba(var(--v-theme-on-surface), .12); }
+.step { fill: #2A918B; }
+.fault { fill: #c23b2e; }
+.unit { font-size: 11px; text-anchor: middle; fill: #fff; pointer-events: none; }
+.now { stroke: #F07D2E; stroke-width: 2; }
+</style>

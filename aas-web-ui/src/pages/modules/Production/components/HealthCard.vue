@@ -1,6 +1,8 @@
 <template>
   <v-card border flat rounded="lg">
     <v-card-item>
+      <template #prepend><LinePicture :name="health?.module?.name ?? reading.service.name" :size="48" /></template>
+
       <v-card-title class="d-flex align-center ga-2">
         {{ health?.module?.name ?? reading.service.name }}
         <v-spacer />

@@ -3,6 +3,10 @@ import type { MqttClient } from 'mqtt'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { uuid } from '../Configurator/uuid'
 import { liveEndpoints, parseLayout, parseTable } from './live'
+import { sharedConnection } from './shared'
+
+/** The controller publishes at least every 5 s: after twice that its last message is how the table was. */
+export const QUIET_S = 10
 
 // One MQTT connection for every section that shows the table; open while any of them is.
 const message = shallowRef<TableMessage>()
@@ -10,33 +14,29 @@ const layout = shallowRef<TableLayout>()
 const connected = ref(false)
 const error = ref('')
 const broker = ref('')
-let client: MqttClient | undefined
 // The clock the message's age is read against, ticking while the connection is open.
 const now = ref(Date.now())
-let ticker: ReturnType<typeof setInterval> | undefined
-let users = 0
-let opening: Promise<void> | undefined
+const shared = sharedConnection(why => {
+  error.value = String(why)
+})
 
 /** The table's live state (the shuttles' poses and states) and its layout (the flyways, as the PMC
  * has them) from the planar controller, over MQTT. */
 export function useTable () {
   const infrastructure = useInfrastructureStore()
 
-  async function open () {
+  async function open (): Promise<() => void> {
     const { mqtt: url, topic } = liveEndpoints(infrastructure.getAASRepoURL)
     broker.value = url
     const { connect } = await import('mqtt')
-    if (users === 0) {
-      return
-    }
-    ticker = setInterval(() => {
+    const ticker = setInterval(() => {
       now.value = Date.now()
     }, 1000)
-    client = connect(url, { reconnectPeriod: 3000, connectTimeout: 5000, clientId: `web-ui-${uuid().slice(0, 8)}` })
+    const client: MqttClient = connect(url, { reconnectPeriod: 3000, connectTimeout: 5000, clientId: `web-ui-${uuid().slice(0, 8)}` })
     client.on('connect', () => {
       connected.value = true
       error.value = ''
-      client?.subscribe([topic, `${topic}/layout`])
+      client.subscribe([topic, `${topic}/layout`])
     })
     client.on('close', () => {
       connected.value = false
@@ -55,32 +55,21 @@ export function useTable () {
         message.value = found
       }
     })
+    return () => {
+      client.end(true)
+      clearInterval(ticker)
+      connected.value = false
+    }
   }
 
-  onMounted(() => {
-    users++
-    if (users === 1) {
-      opening = open().catch(error_ => {
-        error.value = String(error_)
-      })
-    }
-  })
-  onBeforeUnmount(() => {
-    users--
-    if (users === 0) {
-      void opening?.then(() => {
-        if (users === 0) {
-          client?.end(true)
-          client = undefined
-          clearInterval(ticker)
-          connected.value = false
-        }
-      })
-    }
-  })
+  onMounted(() => void shared.enter(open))
+  onBeforeUnmount(() => void shared.leave())
 
   /** Seconds since the controller last published (it does at least every 5 s), or undefined. */
   const age = computed(() => message.value ? Math.max(0, now.value / 1000 - message.value.at) : undefined)
 
-  return { message, layout, connected, error, broker, age }
+  /** The controller publishes now: what the message says is how the table is, not how it was. */
+  const fresh = computed(() => connected.value && age.value !== undefined && age.value <= QUIET_S)
+
+  return { message, layout, connected, error, broker, age, fresh }
 }

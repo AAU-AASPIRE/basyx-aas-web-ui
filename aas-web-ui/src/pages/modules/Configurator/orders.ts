@@ -1,5 +1,5 @@
 import type { Model } from './model'
-import { children, field, resolve, submodel } from './model'
+import { children, clone, field, resolve, submodel } from './model'
 import { uuid } from './uuid'
 const reference = (type: string, value: string) => ({ type: 'ModelReference', keys: [{ type, value }] })
 const value = (node: any, name: string) => field(node, name)?.value
@@ -49,6 +49,22 @@ export function createOrder (input: OrderInput, token = uuid(), timestamp = new 
         link('ProductionSequence', 'Submodel', submodel(product, 'ProductionSequence')!.id), link('SystemComposition', 'Submodel', hierarchy.id)],
     }],
   }
+}
+/** An order's statuses: created here, released by an operator (the line's agents take it then: aaspire-mas, the
+ * agent manager), in production, and completed or failed (the agents write those). */
+export const ORDER_STATUSES = ['Created', 'Released', 'InProduction', 'Completed', 'Failed'] as const
+/** Whether an order can be released: saved and still only created. */
+export function releasable (model: Model): boolean {
+  return value(submodel(model, 'OrderInformation'), 'Status') === 'Created'
+}
+/** The order released: a copy with its Status Released, to be saved (the agents produce it once the line runs). */
+export function releaseOrder (model: Model): Model {
+  if (!releasable(model)) {
+    throw new Error('Only an order that is created and not yet released can be released.')
+  }
+  const copy = clone(model)
+  field(submodel(copy, 'OrderInformation'), 'Status')!.value = 'Released'
+  return copy
 }
 export function orderDetails (model: Model) {
   const sm = submodel(model, 'OrderInformation')

@@ -28,8 +28,21 @@
       @update:model-value="bindSkill"
     />
 
-    <v-alert v-if="error" class="mb-3" density="compact" type="warning">{{ error }}</v-alert>
-    <v-alert v-else-if="node.resourceAasId && !loading && skills.length === 0" class="mb-3" density="compact" type="info">This resource has no available skills.</v-alert>
+    <v-alert
+      v-if="error"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ error }}</v-alert>
+
+    <v-alert
+      v-else-if="node.resourceAasId && !loading && skills.length === 0"
+      class="mb-3"
+      density="compact"
+      type="info"
+      variant="tonal"
+    >This resource has no available skills.</v-alert>
 
     <div v-for="binding in node.bindings" :key="binding.name" class="mb-3">
       <div class="text-body-small font-weight-medium mb-1">{{ binding.name }}</div>

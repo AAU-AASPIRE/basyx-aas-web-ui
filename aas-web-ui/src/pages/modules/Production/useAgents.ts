@@ -1,12 +1,20 @@
 import type { LogLine } from './live'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { LINE, liveEndpoints, logLine } from './live'
+import { sharedConnection } from './shared'
 
 /** A resource agent's published state (aaspire-mas line/resource.py, ``resource/<agent>/state``). */
 export interface ResourceState {
   resource: string
   available?: boolean
   busy?: boolean
+  paused?: boolean
+  /** Taken out of the line by a person's order. */
+  taken_out?: boolean
+  /** As the registration found it: false once it was unplugged (absent: nobody registers it). */
+  connected?: boolean
+  /** Back on the line, brought up by a person's reset. */
+  waits_for_reset?: boolean
   module?: string | null
   station?: number[] | null
   holds?: string[]
@@ -15,6 +23,8 @@ export interface ResourceState {
 }
 
 const LIMIT = 500
+/** How often a lost connection is tried again. */
+const AGAIN_MS = 5000
 
 // One Zenoh session (zenoh-ts, through the remote API on the router's side) for the sections that show
 // the agents; open while any of them is.
@@ -23,9 +33,13 @@ const resources = shallowRef<Record<string, ResourceState>>({})
 const connected = ref(false)
 const error = ref('')
 const endpoint = ref('')
+let lost: (() => boolean) | undefined
+let timer: ReturnType<typeof setInterval> | undefined
 let users = 0
-let close: (() => Promise<void>) | undefined
-let opening: Promise<void> | undefined
+const shared = sharedConnection(why => {
+  connected.value = false
+  error.value = why instanceof Error ? why.message : String(why)
+})
 
 function take (key: string, text: string) {
   if (key.endsWith('/state') && key.includes('/resource/')) {
@@ -44,25 +58,17 @@ function take (key: string, text: string) {
 export function useAgents () {
   const infrastructure = useInfrastructureStore()
 
-  async function open () {
+  async function open (): Promise<() => Promise<void>> {
     const { zenoh: url } = liveEndpoints(infrastructure.getAASRepoURL)
     endpoint.value = url
     const { Config, Session, Sample } = await import('@eclipse-zenoh/zenoh-ts')
     const session = await Session.open(new Config(url))
-    if (users === 0) {
-      await session.close()
-      return
-    }
+    lost = () => session.isClosed()
     connected.value = true
     error.value = ''
     const handler = (sample: InstanceType<typeof Sample>) => take(sample.keyexpr().toString(), sample.payload().toString())
     const subscribers = await Promise.all([`aaspire/${LINE}/trace/*`, `aaspire/${LINE}/events/**`, `aaspire/${LINE}/resource/*/state`]
       .map(key => session.declareSubscriber(key, { handler })))
-    close = async () => {
-      await Promise.all(subscribers.map(subscriber => subscriber.undeclare()))
-      await session.close()
-      connected.value = false
-    }
     // The states the router keeps (its storage), for the resources that published before this view opened.
     const replies = await session.get(`aaspire/${LINE}/resource/*/state`)
     if (replies) {
@@ -73,27 +79,40 @@ export function useAgents () {
         }
       }
     }
+    return async () => {
+      connected.value = false
+      if (!session.isClosed()) {
+        await Promise.all(subscribers.map(subscriber => subscriber.undeclare()))
+        await session.close()
+      }
+    }
+  }
+
+  /** The router restarted, or was not there yet: opened again. */
+  function look () {
+    const gone = lost?.() === true
+    if (gone) {
+      connected.value = false
+      error.value = 'the connection was lost'
+      lost = undefined
+    }
+    if (gone || !shared.isOpen) {
+      void shared.again(gone)
+    }
   }
 
   onMounted(() => {
     users++
-    if (users === 1) {
-      opening = open().catch(error_ => {
-        connected.value = false
-        error.value = error_ instanceof Error ? error_.message : String(error_)
-      })
-    }
+    void shared.enter(open)
+    timer ??= setInterval(look, AGAIN_MS)
   })
   onBeforeUnmount(() => {
     users--
     if (users === 0) {
-      void opening?.then(async () => {
-        if (users === 0) {
-          await close?.()
-          close = undefined
-        }
-      })
+      clearInterval(timer)
+      timer = undefined
     }
+    void shared.leave()
   })
 
   return { log, resources, connected, error, endpoint }

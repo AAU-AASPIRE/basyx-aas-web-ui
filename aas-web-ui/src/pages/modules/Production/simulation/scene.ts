@@ -1,0 +1,436 @@
+import type { Kind, Place } from './engine/config'
+import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+/** The line's things in 3D, in metres with y up: the tiles' top is y = 0, x is the table's x, z minus the table's y. The parts
+ * from the CAD are read from ``line-parts/`` beside the page when they are there (they are not in this repository); without
+ * them plain shapes of the same size stand in. */
+
+/** The top of the plates round the tiles, on which the modules and robots stand. */
+export const PLATE = -0.06
+/** A module's tool in front of its case, and the cup off its shuttle's middle. */
+const TOOL = 0.0654
+const CUP = 0.0148
+/** The height of the head's middle when it is up. */
+const HOME = 0.24
+/** The height of a vial's foot on a shuttle that floats. */
+export const CUP_HEIGHT = 0.002 + 0.012 + 0.074
+const FLOATS = 0.002
+
+type Solid = THREE.Mesh | THREE.Group
+interface Part { geometry: THREE.BufferGeometry, material?: THREE.Material, name: string }
+const parts = new Map<string, Part[]>()
+let plateTexture: THREE.Texture | undefined
+
+const PART_NAMES = ['table', 'case-bottom', 'case-top', 'head-filling', 'head-stoppering', 'head-capping', 'pedestal', 'holder']
+let loading: Promise<boolean> | undefined
+
+/** Reads the CAD's parts once; whether they are there. */
+export function loadParts (base: string): Promise<boolean> {
+  loading ??= readParts(base).catch(() => {
+    parts.clear()
+    plateTexture = undefined
+    return false
+  })
+  return loading
+}
+
+async function readParts (base: string): Promise<boolean> {
+  // A server that answers a missing file with the page itself does not have them.
+  const first = await fetch(`${base}table.glb`, { method: 'HEAD' })
+  if (!first.ok || (first.headers.get('content-type') ?? '').includes('text/html')) {
+    return false
+  }
+  const loader = new GLTFLoader()
+  const read = async (name: string, normals: (geometry: THREE.BufferGeometry) => THREE.BufferGeometry, own: boolean) => {
+    const { scene } = await loader.loadAsync(`${base}${name}.glb`)
+    const found: Part[] = []
+    scene.traverse(object => {
+      if (object instanceof THREE.Mesh) {
+        found.push({ geometry: normals(object.geometry), material: own ? object.material : undefined, name: object.name })
+      }
+    })
+    parts.set(name, found)
+  }
+  const flat = (geometry: THREE.BufferGeometry) => {
+    const faces = geometry.index ? geometry.toNonIndexed() : geometry
+    faces.computeVertexNormals()
+    return faces
+  }
+  const creased = (geometry: THREE.BufferGeometry) => {
+    geometry.deleteAttribute('normal')
+    return toCreasedNormals(geometry, 0.6)
+  }
+  const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
+  await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
+  for (const { material: own } of parts.get('ebox') ?? []) {
+    own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
+  }
+  plateTexture = await texture
+  plateTexture.colorSpace = THREE.SRGBColorSpace
+  plateTexture.anisotropy = 16
+  return true
+}
+
+function material (color: string, metalness = 0.1, roughness = 0.6, more: THREE.MeshStandardMaterialParameters = {}) {
+  return new THREE.MeshStandardMaterial({ color, metalness, roughness, ...more })
+}
+const MATERIAL = {
+  tile: material('#33373a', 0.15, 0.55),
+  plate: material('#c9cccc', 0.25, 0.5),
+  leg: material('#aeb5b9', 0.5, 0.4),
+  case: material('#F07D2E', 0.05, 0.45),
+  dark: material('#2c3134', 0.2, 0.5),
+  steel: material('#b9c0c5', 0.7, 0.32),
+  white: material('#eef0f1', 0.05, 0.5),
+  shell: material('#d3d9dc', 0, 0.6),
+  door: material('#cfe0e8', 0, 0.3, { transparent: true, opacity: 0.28, depthWrite: false }),
+  glass: material('#cfe4f0', 0.1, 0.08, { transparent: true, opacity: 0.42 }),
+  liquid: material('#3f97e0', 0, 0.25),
+  rubber: material('#5d5050', 0, 0.8),
+  cap: material('#3C78C8', 0.2, 0.4),
+  crimp: material('#cfd3d6', 0.7, 0.3),
+  tube: material('#dfeaf0', 0, 0.3, { transparent: true, opacity: 0.8 }),
+  red: material('#c23b2e', 0.1, 0.5),
+  slate: material('#5a666d', 0.2, 0.5),
+  head: material('#6b767d', 0.15, 0.5),
+}
+const ROBOT_MATERIAL: Record<string, THREE.Material> = {
+  white: material('#bcc0c3', 0.05, 0.42),
+  dark: material('#3d4246', 0.15, 0.55),
+  grey: material('#565c60', 0.45, 0.4),
+  orange: material('#FF5A00', 0, 0.5),
+}
+const EDGE = new THREE.LineBasicMaterial({ color: '#0d0f10', transparent: true, opacity: 0.55 })
+const edges = new Map<THREE.BufferGeometry, THREE.EdgesGeometry>()
+
+/** ``edge``: lines where faces meet at more than that angle. */
+function mesh (geometry: THREE.BufferGeometry, of: THREE.Material, x = 0, y = 0, z = 0, edge = 0): THREE.Mesh {
+  const object = new THREE.Mesh(geometry, of)
+  object.position.set(x, y, z)
+  object.castShadow = !of.transparent
+  object.receiveShadow = true
+  if (edge > 0) {
+    const lines = edges.get(geometry) ?? new THREE.EdgesGeometry(geometry, edge)
+    edges.set(geometry, lines)
+    object.add(new THREE.LineSegments(lines, EDGE))
+  }
+  return object
+}
+function box (width: number, height: number, depth: number, of: THREE.Material, x: number, y: number, z: number, round = 0): THREE.Mesh {
+  return round > 0
+    ? mesh(new RoundedBoxGeometry(width, height, depth, 4, round), of, x, y, z)
+    : mesh(new THREE.BoxGeometry(width, height, depth), of, x, y, z, 30)
+}
+function cylinder (radius: number, height: number, of: THREE.Material, x: number, y: number, z: number): THREE.Mesh {
+  return mesh(new THREE.CylinderGeometry(radius, radius, height, 32), of, x, y, z)
+}
+function group (...objects: THREE.Object3D[]): THREE.Group {
+  const all = new THREE.Group()
+  if (objects.length > 0) {
+    all.add(...objects)
+  }
+  return all
+}
+/** A part from the CAD, or what stands in for it. */
+function part (name: string, plain: () => Solid, of?: THREE.Material): Solid {
+  const found = parts.get(name)
+  return found ? group(...found.map(({ geometry, material: own }) => mesh(geometry, of ?? own ?? MATERIAL.slate, 0, 0, 0, 38))) : plain()
+}
+
+// The table ------------------------------------------------------------------------------------------------------------
+
+export function createTable (): THREE.Group {
+  const legs = () => group(...[-0.2, 0.92].flatMap(x => [0.2, -1.16].map(z => box(0.045, 0.85, 0.045, MATERIAL.leg, x, PLATE - 0.45, z))), box(1.18, 0.03, 1.42, MATERIAL.leg, 0.36, PLATE - 0.03, -0.48))
+  const table = group(part('table', legs))
+  const top = plateTexture ? material('#ffffff', 0.25, 0.5, { map: plateTexture }) : MATERIAL.plate
+  const plate = new THREE.BoxGeometry(0.2394, 0.009, 0.2394)
+  for (let column = -1; column < 4; column++) {
+    for (let row = -1; row < 5; row++) {
+      const x = 0.12 + column * 0.24
+      const z = -0.12 - row * 0.24
+      if (column >= 0 && column < 3 && row >= 0 && row < 4) {
+        table.add(box(0.2392, 0.07, 0.2392, MATERIAL.tile, x, -0.035, z))
+      } else {
+        const object = mesh(plate, MATERIAL.plate, x, PLATE - 0.0045, z, 30)
+        object.material = [MATERIAL.plate, MATERIAL.plate, top, MATERIAL.plate, MATERIAL.plate, MATERIAL.plate]
+        table.add(object)
+      }
+    }
+  }
+  return table
+}
+
+/** Where each place's module stands, in metres of the table, and its turn. */
+const STANDS: Record<Place, [x: number, y: number, turn: number]> = {
+  W2: [0, 0.36, Math.PI / 2],
+  W3: [0, 0.6, Math.PI / 2],
+  N1: [0.12, 0.96, 0],
+  N2: [0.36, 0.96, 0],
+  E2: [0.72, 0.36, -Math.PI / 2],
+  E3: [0.72, 0.6, -Math.PI / 2],
+}
+export function stand (object: THREE.Object3D, place: Place) {
+  const [x, y, turn] = STANDS[place]
+  object.rotation.y = turn
+  object.position.set(x - 0.002 * Math.sin(turn), PLATE, -y - 0.002 * Math.cos(turn))
+}
+/** The middle of the plate a place's module stands on. */
+export function plateOf (place: Place): THREE.Vector3 {
+  const [x, y, turn] = STANDS[place]
+  return new THREE.Vector3(x - 0.122 * Math.sin(turn), PLATE, -y - 0.122 * Math.cos(turn))
+}
+/** Where a shuttle's middle is for its vial to be under the place's tool, in metres of the table. */
+export function underTool (place: Place): [x: number, y: number] {
+  const [x, y, turn] = STANDS[place]
+  const out = TOOL - 0.002 + CUP
+  return [x + out * Math.sin(turn), y - out * Math.cos(turn)]
+}
+
+// The modules ----------------------------------------------------------------------------------------------------------
+
+/** How far a module's head comes down to the vial. */
+export const STROKE: Record<Kind, number> = { filling: 0.075, stoppering: 0.091, capping: 0.079, inspection: 0 }
+
+export interface ModuleObject { kind: Kind, object: THREE.Group, down: (distance: number) => void, stopper?: THREE.Object3D }
+
+function createHead (kind: Kind): { head: THREE.Group, stopper?: THREE.Object3D } {
+  if (kind === 'inspection') { // no head that moves: one camera that sees the vial from the side
+    const y = 0.105 - HOME
+    const head = group(box(0.012, 0.034, 0.03, MATERIAL.head, 0, y, -0.004), box(0.05, 0.056, 0.026, MATERIAL.head, 0, y, 0.012, 0.004))
+    for (const [radius, depth, of, z] of [[0.021, 0.003, MATERIAL.white, 0.0265], [0.011, 0.012, MATERIAL.dark, 0.031], [0.0075, 0.0125, MATERIAL.cap, 0.031]] as const) {
+      const ring = cylinder(radius, depth, of, 0, y, z)
+      ring.rotation.x = Math.PI / 2
+      head.add(ring)
+    }
+    return { head }
+  }
+  const plain = () => group(box(0.05, 0.05, 0.07, MATERIAL.head, 0, 0.02, 0.01, 0.004), box(0.034, 0.03, 0.036, MATERIAL.head, 0, 0, 0.0634, 0.004))
+  const head = group(part(`head-${kind}`, plain, MATERIAL.head))
+  if (kind === 'filling') {
+    const tube = new THREE.CatmullRomCurve3([[0, 0.066, 0.0634], [0, 0.1, 0.063], [0, 0.145, 0.045], [0.01, 0.175, 0], [0.02, 0.185, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, y, z)))
+    head.add(cylinder(0.0013, 0.02, MATERIAL.steel, -0.001, -0.036, 0.0634), cylinder(0.0055, 0.004, MATERIAL.cap, -0.001, 0.066, 0.0634), mesh(new THREE.TubeGeometry(tube, 40, 0.0028, 10), MATERIAL.tube))
+  }
+  if (kind !== 'stoppering') {
+    return { head }
+  }
+  const stopper = group(cylinder(0.0045, 0.005, MATERIAL.rubber, 0, -0.0025, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0015, 0))
+  stopper.position.set(0, -0.0205, 0.0634)
+  head.add(stopper, cylinder(0.0085, 0.006, MATERIAL.steel, 0, -0.0155, 0.0634))
+  return { head, stopper }
+}
+
+/** The electrical box at a module's back, behind its clear door, and below it the network socket and the power inlet. */
+function createElectrics (): Solid {
+  const found = parts.get('ebox')
+  if (found) {
+    return group(...found.map(({ geometry, material: own }) => mesh(geometry, own!)))
+  }
+  return group(
+    box(0.196, 0.297, 0.012, MATERIAL.shell, 0, 0.248, -0.212, 0.004),
+    box(0.184, 0.285, 0.032, MATERIAL.door, 0, 0.248, -0.234, 0.004),
+    box(0.034, 0.1, 0.02, MATERIAL.dark, 0.057, 0.32, -0.224),
+    box(0.056, 0.085, 0.02, MATERIAL.cap, -0.045, 0.32, -0.224),
+    box(0.088, 0.09, 0.02, MATERIAL.slate, 0.029, 0.188, -0.224),
+    box(0.018, 0.085, 0.02, MATERIAL.white, -0.066, 0.188, -0.224),
+    box(0.022, 0.022, 0.004, MATERIAL.steel, 0.028, 0.056, -0.206),
+    box(0.05, 0.023, 0.006, MATERIAL.dark, -0.024, 0.056, -0.206),
+  )
+}
+
+export function createModule (kind: Kind): ModuleObject {
+  const { head, stopper } = createHead(kind)
+  const down = (distance: number) => {
+    head.position.y = HOME - PLATE - distance
+  }
+  down(0)
+  const object = group(
+    part('case-bottom', () => box(0.206, 0.1, 0.206, MATERIAL.case, 0, 0.05, -0.105, 0.004)),
+    part('case-top', () => box(0.206, 0.318, 0.206, MATERIAL.dark, 0, 0.261, -0.105, 0.004)),
+    createElectrics(),
+    head,
+  )
+  return { kind, object, down, stopper }
+}
+
+// The vials and shuttles -----------------------------------------------------------------------------------------------
+
+export interface VialObject { object: THREE.Group, set: (filled: number, stoppered: boolean, capped: boolean) => void }
+
+export function createVial (): VialObject {
+  const glass = [[0, 0], [0.0088, 0], [0.0092, 0.001], [0.0092, 0.025], [0.005, 0.03], [0.005, 0.035], [0.0068, 0.0355], [0.0068, 0.04], [0.0045, 0.04]].map(([x, y]) => new THREE.Vector2(x, y))
+  const liquid = mesh(new THREE.CylinderGeometry(0.0082, 0.0082, 1, 28).translate(0, 0.5, 0), MATERIAL.liquid, 0, 0.0012, 0)
+  const stopper = group(cylinder(0.0045, 0.006, MATERIAL.rubber, 0, 0.037, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0415, 0))
+  const cap = group(cylinder(0.0074, 0.008, MATERIAL.crimp, 0, 0.039, 0), cylinder(0.0068, 0.0025, MATERIAL.cap, 0, 0.0443, 0))
+  const set = (filled: number, stoppered: boolean, capped: boolean) => {
+    liquid.visible = filled > 0.01
+    liquid.scale.y = Math.max(0.0005, 0.022 * filled)
+    stopper.visible = stoppered
+    cap.visible = capped
+  }
+  set(0, false, false)
+  return { object: group(liquid, mesh(new THREE.LatheGeometry(glass, 32), MATERIAL.glass), stopper, cap), set }
+}
+
+export interface ShuttleObject {
+  object: THREE.Group
+  vial: VialObject
+  /** Put at x, y in metres of the table, turned; ``landed``: 0 floating, 1 on the tile. */
+  put: (x: number, y: number, turn: number, landed: number) => void
+}
+
+export function createShuttle (): ShuttleObject {
+  const body = group(box(0.12, 0.0065, 0.12, MATERIAL.slate, 0, 0.0033, 0, 0.003), box(0.119, 0.0055, 0.119, MATERIAL.white, 0, 0.0092, 0, 0.0025))
+  const pedestal = part('pedestal', () => cylinder(0.021, 0.06, MATERIAL.slate, 0, 0.03, 0), MATERIAL.slate)
+  const holder = part('holder', () => cylinder(0.0145, 0.014, MATERIAL.white, 0, 0.067, 0), MATERIAL.white)
+  const vial = createVial()
+  const load = group(group(pedestal), group(holder), vial.object)
+  vial.object.position.y = 0.074
+  load.position.set(0, 0.012, -CUP)
+  body.add(load)
+  const object = group(body)
+  const put = (x: number, y: number, turn: number, landed: number) => {
+    object.position.set(x, 0, -y)
+    object.rotation.y = turn
+    body.position.y = FLOATS - 0.0018 * landed
+  }
+  return { object, vial, put }
+}
+
+// The robots -----------------------------------------------------------------------------------------------------------
+
+/** The KUKA KR 3 R540's joints (modified Denavit-Hartenberg: alpha, a, theta, d; degrees and metres). */
+const JOINTS = [[0, 0, 0, 0.345], [-90, 0.02, 0, 0], [0, 0.26, -90, 0], [-90, 0.02, 0, 0.26], [90, 0, 0, 0], [-90, 0, 180, 0.075]] as const
+/** From its flange to the foot of the vial in the gripper. */
+const GRIP = 0.118
+
+/** The six angles (degrees) that hold a vial's foot at x, y, z of the robot's base (metres, z up), the gripper straight down. */
+export function robotAngles (x: number, y: number, z: number): number[] {
+  const upper = 0.26
+  const fore = Math.hypot(0.26, 0.02)
+  const out = Math.hypot(x, y) - 0.02
+  const height = z + GRIP + 0.075 - 0.345
+  const distance = Math.min(Math.hypot(out, height), upper + fore)
+  const shoulder = Math.atan2(height, out) + Math.acos((upper ** 2 + distance ** 2 - fore ** 2) / (2 * upper * distance))
+  const elbow = Math.atan2(height - upper * Math.sin(shoulder), out - upper * Math.cos(shoulder)) - Math.atan2(0.02, 0.26)
+  return [Math.atan2(y, x), -shoulder, shoulder - elbow, 0, Math.PI / 2 + elbow, 0].map(angle => THREE.MathUtils.radToDeg(angle))
+}
+/** Where the joints' frames are in the base's for these angles; the last is the flange, its z out of it. */
+export function robotFrames (angles: number[]): THREE.Matrix4[] {
+  const at = new THREE.Matrix4()
+  const step = new THREE.Matrix4()
+  return JOINTS.map(([alpha, a, theta, d], i) => {
+    at.multiply(step.makeRotationX(THREE.MathUtils.degToRad(alpha)))
+    at.multiply(step.makeTranslation(a, 0, 0))
+    at.multiply(step.makeRotationZ(THREE.MathUtils.degToRad(theta + angles[i]!)))
+    at.multiply(step.makeTranslation(0, 0, d))
+    return at.clone()
+  })
+}
+
+export interface RobotObject {
+  object: THREE.Group
+  vial: VialObject
+  /** 0: the gripper closed; 1: open. */
+  grip: (open: number) => void
+  /** What it holds put at x, y, z of the scene. */
+  reach: (x: number, y: number, z: number) => void
+}
+
+/** The robot's links in its joints' frames, when the CAD's are not there. */
+function plainLinks (): { at: number, object: THREE.Object3D }[] {
+  const { white, dark, orange } = ROBOT_MATERIAL as Record<'white' | 'dark' | 'orange', THREE.Material>
+  const along = (axis: 'x' | 'z', radius: number, length: number, of: THREE.Material, x: number, y: number, z: number) => {
+    const link = cylinder(radius, length, of, x, y, z)
+    link.rotation[axis] = Math.PI / 2
+    return link
+  }
+  return [
+    { at: 0, object: box(0.17, 0.17, 0.05, dark, 0, 0, 0.025) },
+    { at: 0, object: along('x', 0.07, 0.17, white, 0, 0, 0.13) },
+    { at: 1, object: along('x', 0.06, 0.16, orange, 0, 0, -0.06) },
+    { at: 2, object: along('x', 0.05, 0.13, dark, 0, 0, 0) },
+    { at: 2, object: box(0.26, 0.075, 0.07, white, 0.13, 0, 0, 0.015) },
+    { at: 3, object: along('x', 0.045, 0.12, dark, 0, 0, 0) },
+    { at: 4, object: along('x', 0.036, 0.24, white, 0, 0, -0.14) },
+    { at: 5, object: along('x', 0.032, 0.075, orange, 0, 0, 0) },
+    { at: 6, object: along('x', 0.022, 0.06, dark, 0, 0, -0.03) },
+  ]
+}
+
+/** A robot whose base's x points along ``turned`` degrees of the table. */
+export function createRobot (turned: number): RobotObject {
+  const base = new THREE.Group()
+  base.rotation.set(-Math.PI / 2, 0, THREE.MathUtils.degToRad(turned))
+  const object = group(base)
+  const joints: THREE.Object3D[] = [base]
+  for (let i = 0; i < JOINTS.length; i++) {
+    const joint = new THREE.Group()
+    joint.matrixAutoUpdate = false
+    base.add(joint)
+    joints.push(joint)
+  }
+  const cad = parts.get('kr3')
+  if (cad) {
+    for (const { geometry, name } of cad) { // named by joint and colour: base-dark, j2-white
+      const [at = '', color = ''] = name.split('-')
+      joints[at === 'base' ? 0 : Number(at[1])]?.add(mesh(geometry, ROBOT_MATERIAL[color] ?? MATERIAL.slate))
+    }
+  } else {
+    for (const link of plainLinks()) {
+      joints[link.at]!.add(link.object)
+    }
+  }
+  const tool = new THREE.Group()
+  tool.rotation.x = -Math.PI / 2 // its y is up when the flange looks down
+  joints.at(-1)!.add(tool)
+  const fingers = [1, -1].map(side => ({ side, finger: box(0.008, 0.045, 0.016, MATERIAL.steel, 0, -0.0775, 0) }))
+  const vial = createVial()
+  vial.object.position.y = -GRIP
+  tool.add(cylinder(0.02, 0.012, MATERIAL.steel, 0, -0.006, 0), box(0.06, 0.044, 0.044, MATERIAL.dark, 0, -0.034, 0, 0.004), vial.object, ...fingers.map(({ finger }) => finger))
+  const grip = (open: number) => {
+    for (const { side, finger } of fingers) {
+      finger.position.x = side * (0.0125 + open * 0.004)
+    }
+  }
+  grip(0)
+  const target = new THREE.Vector3()
+  const reach = (x: number, y: number, z: number) => {
+    base.updateWorldMatrix(true, false)
+    base.worldToLocal(target.set(x, y, z))
+    for (const [i, frame] of robotFrames(robotAngles(target.x, target.y, target.z)).entries()) {
+      joints[i + 1]!.matrix.copy(frame)
+    }
+    object.updateMatrixWorld(true)
+  }
+  return { object, vial, grip, reach }
+}
+
+/** A rack of twelve vials, the first ``full`` places taken. */
+export function createNest (finished: boolean, full: number): THREE.Group {
+  const nest = group(box(0.13, 0.03, 0.1, MATERIAL.white, 0, 0.045, 0, 0.003), box(0.11, 0.03, 0.08, MATERIAL.slate, 0, 0.015, 0))
+  for (let i = 0; i < 12; i++) {
+    const x = -0.045 + (i % 4) * 0.03
+    const z = -0.03 + Math.floor(i / 4) * 0.03
+    if (i < full) {
+      const vial = createVial()
+      vial.set(finished ? 1 : 0, finished, finished)
+      vial.object.position.set(x, 0.052, z)
+      nest.add(vial.object)
+    } else {
+      nest.add(cylinder(0.0095, 0.0006, MATERIAL.dark, x, 0.0603, z))
+    }
+  }
+  return nest
+}
+
+export function createBin (): THREE.Group {
+  const size = 0.12
+  const wall = 0.004
+  return group(
+    box(size, wall, size, MATERIAL.red, 0, wall / 2, 0),
+    ...[1, -1].flatMap(side => [box(wall, 0.06, size, MATERIAL.red, side * size / 2, 0.03, 0), box(size, 0.06, wall, MATERIAL.red, 0, 0.03, side * size / 2)]),
+  )
+}

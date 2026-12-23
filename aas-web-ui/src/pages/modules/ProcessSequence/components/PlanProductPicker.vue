@@ -24,7 +24,14 @@
       />
     </div>
 
-    <v-alert v-if="error" class="mt-2" density="compact" type="warning">{{ error }}</v-alert>
+    <v-alert
+      v-if="error"
+      class="mt-2"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ error }}</v-alert>
+
     <p v-if="!loading && products.length === 0" class="text-body-small mt-2">No products with the supported Process Parameters semantic ID were found.</p>
   </div>
 </template>

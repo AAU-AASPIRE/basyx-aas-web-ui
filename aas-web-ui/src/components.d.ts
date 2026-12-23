@@ -110,6 +110,7 @@ declare module 'vue' {
     JSONPreview: typeof import('./components/Plugins/JSONPreview.vue')['default']
     LastSync: typeof import('./components/UIComponents/LastSync.vue')['default']
     LineChart: typeof import('./components/Widgets/LineChart.vue')['default']
+    LinePicture: typeof import('./components/LinePicture.vue')['default']
     ListForm: typeof import('./components/EditorComponents/SubmodelElements/ListForm.vue')['default']
     MainMenu: typeof import('./components/AppNavigation/MainMenu.vue')['default']
     MLPForm: typeof import('./components/EditorComponents/SubmodelElements/MLPForm.vue')['default']

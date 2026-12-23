@@ -331,6 +331,12 @@ export function coordinateRef (model: Model, meaning: string): Element {
   return { type: 'ModelReference', keys: [{ type: 'Submodel', value: found.sm.id }, ...found.path.map(value => ({ type: 'SubmodelElementCollection', value }))] }
 }
 export interface Pose { x: number, y: number, yaw: number }
+/** The switch port a module is plugged into, as the lab's registration last found it (its Variables' Registration,
+ * deploy/reconcile.py); empty when it is disconnected or nobody registers it. */
+export function registeredPort (model: Model): string {
+  const found = field(submodel(model, 'Variables'), 'Registration')
+  return String(field(found, 'Connected')?.value) === 'true' ? String(field(found, 'Port')?.value ?? '') : ''
+}
 export function pose (model: Model, table: Model): Pose | undefined {
   const found = coordinate(model, 'ModuleBase')
   if (!found) {

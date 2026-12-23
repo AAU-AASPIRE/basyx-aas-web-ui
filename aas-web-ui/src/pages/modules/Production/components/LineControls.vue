@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex align-center ga-3 flex-wrap">
-      <v-chip :color="stateColor(view?.state)" prepend-icon="mdi-state-machine" variant="flat">Line: {{ view?.state ?? 'unknown' }}</v-chip>
+      <v-chip :color="connected ? stateColor(view?.state) : 'grey'" prepend-icon="mdi-state-machine" variant="flat">Line: {{ connected ? view?.state ?? 'unknown' : (view ? `not connected (last ${view.state})` : 'not connected') }}</v-chip>
 
       <v-btn-group border density="comfortable" divided rounded="lg">
         <v-tooltip
@@ -64,17 +64,19 @@
     </div>
 
     <div v-if="connected && view" class="d-flex align-center ga-2 mt-2 flex-wrap text-body-small">
-      <v-icon :color="followed(view) ? 'success' : 'warning'" :icon="followed(view) ? 'mdi-check-circle-outline' : 'mdi-progress-clock'" size="small" />
-      <span class="text-medium-emphasis">Machines: {{ machinesSummary(view.machines ?? [], view.mode) }}</span>
+      <v-icon :color="behind.length === 0 ? 'success' : 'warning'" :icon="behind.length === 0 ? 'mdi-check-circle-outline' : 'mdi-progress-clock'" size="small" />
+      <span class="text-medium-emphasis">Machines: {{ machinesSummary(view.machines ?? [], view.mode) }}<template v-if="behind.length > 0">. Not yet with the line: {{ behind.map(machine => machine.agent).join(', ') }}</template></span>
 
       <v-chip
         v-for="machine in view.machines ?? []"
         :key="machine.agent"
-        :color="stateColor(machine.state ?? undefined)"
+        :color="machine.connected === false ? 'error' : (machine.waits_for_reset ? 'warning' : stateColor(machine.state ?? undefined))"
         size="x-small"
         variant="tonal"
-      >{{ machine.agent }} · {{ machine.state ?? '–' }}<template v-if="machine.mode && machine.mode !== 'Production'"> · {{ machine.mode }}</template></v-chip>
+      >{{ machine.agent }} · {{ machineState(machine) }}<template v-if="machine.mode && machine.mode !== 'Production'"> · {{ machine.mode }}</template></v-chip>
     </div>
+
+    <div v-if="connected && view && reason" class="mt-1 text-body-small" :class="view.state === 'Aborted' ? 'text-error' : 'text-medium-emphasis'">Last command: {{ reason }}</div>
 
     <v-alert
       v-if="answer"
@@ -118,11 +120,13 @@
 
 <script setup lang="ts">
   import type { CommandEntry, UnitMode } from '../gateway'
-  import { followed, machinesSummary } from '../gateway'
+  import { lastReason, machinesSummary, machineState, notFollowed } from '../gateway'
   import { stateColor } from '../health'
   import { useGateway } from '../useGateway'
 
   const { view, connected, error, sending, command, orchestrator } = useGateway()
+  const behind = computed(() => view.value ? notFollowed(view.value) : [])
+  const reason = computed(() => view.value ? lastReason(view.value) : '')
 
   // PackML on the line's level (plan-web-ui.md 4); the gateway says which it takes now.
   const commands = [

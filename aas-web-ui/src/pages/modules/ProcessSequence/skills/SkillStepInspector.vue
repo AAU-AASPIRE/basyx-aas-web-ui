@@ -1,6 +1,6 @@
 <template>
   <div class="pa-3">
-    <div class="text-subtitle-2 mb-2">Step</div>
+    <div class="text-title-small mb-2">Step</div>
 
     <v-select
       density="compact"
@@ -26,7 +26,7 @@
     />
 
     <template v-if="skill">
-      <div v-if="skill.inputs.length > 0" class="text-subtitle-2 mt-4 mb-1">What it is handed</div>
+      <div v-if="skill.inputs.length > 0" class="text-title-small mt-4 mb-1">What it is handed</div>
 
       <div v-for="input in skill.inputs" :key="input.idShort" class="d-flex ga-2 mb-2">
         <v-select
@@ -52,7 +52,7 @@
         />
       </div>
 
-      <div v-if="skill.outputs.length > 0 && owner.outputs.length > 0" class="text-subtitle-2 mt-4 mb-1">What it gives</div>
+      <div v-if="skill.outputs.length > 0 && owner.outputs.length > 0" class="text-title-small mt-4 mb-1">What it gives</div>
 
       <v-select
         v-for="output in owner.outputs.length > 0 ? skill.outputs : []"

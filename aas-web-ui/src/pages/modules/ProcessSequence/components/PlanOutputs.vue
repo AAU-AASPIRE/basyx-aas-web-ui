@@ -7,9 +7,15 @@
     :summary="`${node.outputs?.length ?? 0} results`"
     title="Operation outputs"
   >
-    <p class="text-caption mb-3">Results become available after this operation. Use a result on the diagram to add a decision; results are not automatically passed into the next operation.</p>
+    <p class="text-body-small mb-3">Results become available after this operation. Use a result on the diagram to add a decision; results are not automatically passed into the next operation.</p>
 
-    <v-alert v-if="error" class="mb-3" density="compact" type="warning">{{ error }}</v-alert>
+    <v-alert
+      v-if="error"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ error }}</v-alert>
 
     <div v-for="output in node.outputs ?? []" :key="output.id" class="mb-4">
       <div class="d-flex ga-1 mb-2">

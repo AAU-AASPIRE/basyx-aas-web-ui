@@ -396,8 +396,7 @@
   /** ``kind``: filling, stoppering, capping or inspection (how wide its arm is), see moduleKind; ``points``: where it
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
   export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, points?: [number, number][], state?: string, color?: string }
-  /** A robot on the plate at a corner of the table underneath. */
-  /** ``module``: the module the robot is (Loading), named with it; ``state``: that module's. */
+  /** A robot on the plate at a corner of the table underneath. ``module``: the module the robot is (Loading), named with it; ``state``: that module's. */
   export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }

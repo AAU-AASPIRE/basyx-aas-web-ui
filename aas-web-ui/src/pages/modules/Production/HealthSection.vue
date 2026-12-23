@@ -70,6 +70,7 @@
   import type { Node } from './network'
   import HealthCard from './components/HealthCard.vue'
   import NetworkTree from './components/NetworkTree.vue'
+  import { stateColor } from './health'
   import { byPort, deviceNode, ICONS, LAB_NETWORK, moduleNode } from './network'
   import { useHealth } from './useHealth'
   import { useLine } from './useLine'
@@ -79,7 +80,7 @@
   const { loading, error, refresh } = useLine()
   const { list } = useHealth()
   const { probes, now } = useNetwork()
-  const { message, connected, age } = useTable()
+  const { message, connected, age, fresh } = useTable()
   const selected = ref('')
 
   const device = (id: string) => LAB_NETWORK.find(item => item.id === id)!
@@ -91,11 +92,11 @@
     if (!message.value || age.value === undefined) {
       return { ...base, status: connected.value ? 'no data' : base.status, facts: [...(device('table').ip ? [] : ['PMC address to come']), connected.value ? 'the controller has not published' : 'no MQTT connection'] }
     }
-    const live = age.value <= 10
+    const live = fresh.value
     return {
       ...base,
       status: live ? message.value.table.state : 'quiet',
-      color: live ? 'success' : 'warning',
+      color: live ? stateColor(message.value.table.state) : 'warning',
       facts: [`${message.value.shuttles.length} shuttles`, `published ${Math.round(age.value)} s ago`, ...(device('table').ip ? [device('table').ip!] : ['PMC address to come'])],
     }
   })

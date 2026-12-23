@@ -56,6 +56,7 @@
         density="compact"
         :text="failure"
         type="error"
+        variant="tonal"
       />
 
       <v-alert
@@ -70,7 +71,7 @@
       <v-progress-linear v-if="!view && !failure" indeterminate />
 
       <template v-if="view">
-        <div class="text-subtitle-2 mb-1">The module's skills</div>
+        <div class="text-title-small mb-1">The module's skills</div>
 
         <p class="text-body-small text-medium-emphasis mb-2">
           Made of its components' skills; select one in the tree, or here, to edit it.
@@ -92,22 +93,22 @@
             <tr v-for="skill in view.composites" :key="skill.idShort">
               <td>
                 <a class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
-                <div class="text-caption text-medium-emphasis">{{ skill.description }}</div>
+                <div class="text-body-small text-medium-emphasis">{{ skill.description }}</div>
               </td>
 
-              <td class="text-caption">
+              <td class="text-body-small">
                 <div v-for="(steps, command) in skill.runs" :key="command">{{ command }}: {{ (steps ?? []).join(' → ') }}</div>
               </td>
 
-              <td class="text-caption">
+              <td class="text-body-small">
                 <div v-for="item in skill.inputs" :key="item.idShort">{{ parameterLine(item) }}</div>
               </td>
 
-              <td class="text-caption">
+              <td class="text-body-small">
                 <div v-for="item in skill.outputs" :key="item.idShort">{{ item.idShort }}{{ item.unit ? ` (${item.unit})` : '' }}</div>
               </td>
 
-              <td class="text-caption">
+              <td class="text-body-small">
                 <div v-for="offer in skill.offers" :key="offer.name">
                   {{ offer.name }}{{ offer.properties.length > 0 ? `: ${offer.properties.join(', ')}` : '' }}
                   <span v-if="offer.availability === 'AfterReconfiguration'" class="text-info">(after a reconfiguration)</span>
@@ -128,7 +129,7 @@
           </tbody>
         </v-table>
 
-        <div class="text-subtitle-2 mb-1">Building blocks: the components' skills</div>
+        <div class="text-title-small mb-1">Building blocks: the components' skills</div>
 
         <p class="text-body-small text-medium-emphasis mb-2">
           Block types of the module's program. A new one is a new FORTE build, not a change of the AAS.
@@ -138,7 +139,7 @@
           <v-expansion-panel v-for="component in view.components" :key="component.aasId">
             <v-expansion-panel-title>
               {{ component.name }}
-              <span class="text-caption text-medium-emphasis ms-2">{{ component.skills.map(skill => skill.idShort).join(', ') }}</span>
+              <span class="text-body-small text-medium-emphasis ms-2">{{ component.skills.map(skill => skill.idShort).join(', ') }}</span>
             </v-expansion-panel-title>
 
             <v-expansion-panel-text>
@@ -146,9 +147,9 @@
                 <tbody>
                   <tr v-for="skill in component.skills" :key="skill.idShort">
                     <td class="font-weight-medium">{{ skill.idShort }}</td>
-                    <td class="text-caption">{{ skill.inputs.map(parameterLine).join('; ') || 'no parameters' }}</td>
-                    <td class="text-caption">{{ skill.outputs.map(item => item.idShort).join(', ') }}</td>
-                    <td class="text-caption">{{ skill.usedBy.length > 0 ? `used by ${skill.usedBy.join(', ')}` : 'not used by a skill of the module' }}</td>
+                    <td class="text-body-small">{{ skill.inputs.map(parameterLine).join('; ') || 'no parameters' }}</td>
+                    <td class="text-body-small">{{ skill.outputs.map(item => item.idShort).join(', ') }}</td>
+                    <td class="text-body-small">{{ skill.usedBy.length > 0 ? `used by ${skill.usedBy.join(', ')}` : 'not used by a skill of the module' }}</td>
                   </tr>
                 </tbody>
               </v-table>
@@ -156,13 +157,13 @@
           </v-expansion-panel>
         </v-expansion-panels>
 
-        <div class="text-subtitle-2 mb-1">The module itself</div>
+        <div class="text-title-small mb-1">The module itself</div>
 
         <p class="text-body-small">
           <span v-for="(skill, index) in view.control" :key="skill.idShort">
             <a v-if="skill.flows.length > 0" class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
             <span v-else>{{ skill.idShort }}</span>
-            <span v-if="skill.runs.Start" class="text-caption text-medium-emphasis"> ({{ skill.runs.Start.join(' → ') }})</span>{{ index < view.control.length - 1 ? ', ' : '' }}
+            <span v-if="skill.runs.Start" class="text-body-small text-medium-emphasis"> ({{ skill.runs.Start.join(' → ') }})</span>{{ index < view.control.length - 1 ? ', ' : '' }}
           </span>
         </p>
       </template>
@@ -262,12 +263,13 @@
             density="compact"
             :text="planFailure"
             type="error"
+            variant="tonal"
           />
 
           <div v-if="planned" class="mt-3">
-            <div class="text-subtitle-2">Steps</div>
+            <div class="text-title-small">Steps</div>
 
-            <ol class="text-body-2 ms-5">
+            <ol class="text-body-medium ms-5">
               <li v-for="(step, index) in planned.steps" :key="index">{{ stepLine(step) }}</li>
             </ol>
           </div>

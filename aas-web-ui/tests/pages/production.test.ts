@@ -2,13 +2,14 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { followed, machinesSummary, stockCall, stockLabel, stockRows } from '../../src/pages/modules/Production/gateway'
+import { followed, lastReason, machinesSummary, machineState, notFollowed, shuttleRows, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
 import { describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from '../../src/pages/modules/Production/robots'
 import routes from '../../src/pages/modules/Production/routes'
 import { sections } from '../../src/pages/modules/Production/sections'
+import { sharedConnection } from '../../src/pages/modules/Production/shared'
 
 function module (idShort: string, endpoint?: string) {
   const interfaces = endpoint
@@ -271,10 +272,11 @@ describe('Production: the robots', () => {
   })
 
   it('places each robot\'s base frame in the table\'s frame, with the table\'s axes', () => {
-    const [kuka1, kuka4] = LAB_ROBOTS.map(robot => robotFrame(robot))
+    const [kuka1, kuka4, kuka5] = LAB_ROBOTS.map(robot => robotFrame(robot))
     expect(kuka1).toMatchObject({ id: 'kuka1#KUKA1_base', meaning: 'RobotBase', x: -125, y: -125, heading: 90, source: 'root' })
     expect(frameLabel(kuka1!)).toBe('KUKA1_base')
     expect(kuka4).toMatchObject({ x: 845, y: -125, heading: 90 })
+    expect(kuka5).toMatchObject({ x: 845, y: 1085, heading: -90 })
     // and from its module's base, the back right corner of the module's square in the table's corner
     expect(robotBase(LAB_ROBOTS[0]!, { x: 0, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[0]!.base)
     expect(robotBase(LAB_ROBOTS[1]!, { x: 960, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[1]!.base)
@@ -328,5 +330,108 @@ describe('Production: the modules\' stock', () => {
     expect(stockLabel(capping!.stock)).toBe('off: never runs out')
     expect(stockCall(stoppering!)).toBe('Low: refill stoppering\'s Stoppers')
     expect(stockCall(unloading!)).toBe('Full: take the full 12 vials, 18 mm away from unloading')
+  })
+})
+
+describe('Production: what the line has not followed, and why', () => {
+  const machines: Machine[] = [
+    { agent: 'filling', kind: 'resource', state: 'Execute', mode: 'Production' },
+    { agent: 'capping', kind: 'resource', state: 'Stopped', mode: 'Production' },
+    { agent: 'stoppering', kind: 'resource', state: 'Unreachable', connected: false },
+  ]
+  const view = { state: 'Stopping', mode: 'Production' as const, since: 0, orchestrator: 'mas' as const, commands: {}, machines }
+
+  it('names the machines still on their way while the line stops or resets, not the unplugged ones', () => {
+    expect(notFollowed(view).map(machine => machine.agent)).toEqual(['filling'])
+    expect(notFollowed({ ...view, state: 'Resetting' }).map(machine => machine.agent)).toEqual(['capping'])
+    expect(followed({ ...view, machines: machines.slice(1) })).toBe(true)
+  })
+
+  it('shows an unplugged machine and one that waits for a reset as such, whatever state it was in', () => {
+    expect(machineState({ state: 'Execute', connected: false })).toBe('disconnected')
+    expect(machineState({ state: 'Stopped', connected: true, waits_for_reset: true })).toBe('waits for a reset')
+    expect(machineState({ state: 'Execute', taken_out: true })).toBe('Execute, taken out')
+    expect(machineState({ state: 'Execute' })).toBe('Execute')
+  })
+
+  it('gives the reason the gateway kept for the state the line is in', () => {
+    const entry = { command: 'aborted', by: 'operator', why: 'the line did not reach Stopped: filling is Execute', time: 0, accepted: true, state: 'Aborted' }
+    const refused = { command: 'start', by: 'operator', why: 'again', time: 1, accepted: false, state: 'Aborted' }
+    expect(lastReason({ ...view, last: [entry, refused] })).toBe('aborted by operator: the line did not reach Stopped: filling is Execute')
+    expect(lastReason({ ...view, last: [{ ...entry, not_followed: ['capping: no answer'] }] })).toContain('Not followed by capping: no answer')
+    expect(lastReason(view)).toBe('')
+  })
+})
+
+describe('Production: a connection its sections share', () => {
+  const deferred = () => {
+    let done = () => {}
+    const promise = new Promise<void>(resolve => {
+      done = resolve
+    })
+    return { promise, done: () => done() }
+  }
+
+  it('leaves no second connection when a section leaves while it opens and another comes', async () => {
+    const opening = deferred()
+    const log: string[] = []
+    const shared = sharedConnection(() => log.push('failed'))
+    const open = async () => {
+      log.push('open')
+      await opening.promise
+      return () => log.push('close')
+    }
+    void shared.enter(open)
+    void shared.leave()
+    const last = shared.enter(open)
+    opening.done()
+    await last
+    expect(log).toEqual(['open'])
+    await shared.leave()
+    expect(log).toEqual(['open', 'close'])
+  })
+
+  it('opens again after a failure and after the connection was lost', async () => {
+    const failures: unknown[] = []
+    let tries = 0
+    const shared = sharedConnection(why => failures.push(why))
+    await shared.enter(async () => {
+      tries++
+      if (tries === 1) {
+        throw new Error('no router')
+      }
+      return () => {}
+    })
+    expect(failures).toHaveLength(1)
+    expect(shared.isOpen).toBe(false)
+    await shared.again(false)
+    expect(shared.isOpen).toBe(true)
+    await shared.again(false)
+    expect(tries).toBe(2)
+    await shared.again(true)
+    expect(tries).toBe(3)
+  })
+})
+
+describe('Production: the shuttles back in service', () => {
+  it('marks the shuttles the table\'s agent has out of service or resting, and lists one lifted off the table', () => {
+    const machines: Machine[] = [
+      { agent: 'filling', kind: 'resource', state: 'Execute' },
+      { agent: 'transport', kind: 'transport', state: 'Execute', shuttles: 3, out: [2, 3], resting: [1] },
+    ]
+    const table = tableMachine(machines)
+    expect(table?.agent).toBe('transport')
+    const rows = shuttleRows([
+      { id: 2, name: 'PlanarShuttle2', state: 'Aborted', x: 60, y: 180, rz: 90, xbot: 'OBSTACLE' },
+      { id: 1, name: 'PlanarShuttle1', state: 'Execute' },
+    ], table)
+    expect(rows.map(row => [row.id, row.state, row.out, row.resting])).toEqual([
+      [1, 'Hands off', false, true],
+      [2, 'Out of service', true, false],
+      [3, 'Out of service', true, false],
+    ])
+    expect(rows[1].where).toBe('60, 180 mm · 90° · OBSTACLE')
+    expect(rows[2].where).toBe('not on the table')
+    expect(shuttleRows([{ id: 1, name: 'PlanarShuttle1', state: 'Idle' }]).map(row => row.state)).toEqual(['Idle'])
   })
 })

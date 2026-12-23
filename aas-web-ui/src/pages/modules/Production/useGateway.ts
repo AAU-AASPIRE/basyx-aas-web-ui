@@ -4,6 +4,9 @@ import { BY } from './gateway'
 import { liveEndpoints } from './live'
 
 const PERIOD = 2000
+/** A reading that takes longer is given up; after ``MISSED`` in a row what was read last is not shown any more. */
+const TIMEOUT = 5000
+const MISSED = 3
 
 // One reading of the gateway for every view that shows the line; polled while any of them is open.
 const view = ref<LineView>()
@@ -11,6 +14,8 @@ const connected = ref(false)
 const error = ref('')
 const sending = ref('')
 let users = 0
+let missed = 0
+let reading: Promise<void> | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 
 /** The line's state, mode and machines from its gateway (``GET /line``), and its commands. */
@@ -18,23 +23,37 @@ export function useGateway () {
   const infrastructure = useInfrastructureStore()
   const url = computed(() => liveEndpoints(infrastructure.getAASRepoURL).gateway)
 
+  /** One reading at a time: a gateway slower than the period is not asked again meanwhile. */
+  function poll () {
+    reading ??= read().finally(() => {
+      reading = undefined
+    })
+  }
+
   async function read () {
     try {
-      const answer = await fetch(`${url.value}/line`)
+      const answer = await fetch(`${url.value}/line`, { signal: AbortSignal.timeout(TIMEOUT) })
       if (!answer.ok) {
         throw new Error(`${answer.status} ${answer.statusText}`)
       }
       view.value = await answer.json() as LineView
       connected.value = true
       error.value = ''
+      missed = 0
     } catch (error_) {
       connected.value = false
+      missed++
+      if (missed >= MISSED) {
+        view.value = undefined // how the line was, not how it is
+      }
       error.value = `The line's gateway (${url.value}) does not answer: ${String(error_)}`
     }
   }
 
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
-    const name = String(body.command ?? body.orchestrator ?? (body.agent ? `${body.action} ${body.agent}` : ''))
+    const name = String(body.command ?? body.orchestrator ?? (body.shuttle === undefined
+      ? (body.agent ? `${body.action} ${body.agent}` : '')
+      : `back in service ${body.shuttle}`))
     sending.value = name
     try {
       const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
@@ -63,11 +82,17 @@ export function useGateway () {
     return send('/line/stock', { agent, action, why, arguments: args })
   }
 
+  /** A shuttle out of service back in service: a person cleared it (the isolator, the vial on it) and says so; the
+   * table's transport agent's order, in any state of the line (it waits a few seconds for the person's hands). */
+  function shuttle (id: number, why: string) {
+    return send('/line/shuttle', { shuttle: id, why })
+  }
+
   onMounted(() => {
     users++
     if (users === 1) {
-      void read()
-      timer = setInterval(() => void read(), PERIOD)
+      poll()
+      timer = setInterval(poll, PERIOD)
     }
   })
   onUnmounted(() => {
@@ -78,5 +103,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock, shuttle }
 }
