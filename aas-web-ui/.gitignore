@@ -7,6 +7,9 @@ node_modules
 /public/wasm
 /public/worker.mjs
 
+# The lab's CAD parts for the simulation's 3D view (not ours to publish; without them it draws plain shapes)
+/public/line-parts
+
 
 # local env files
 .env.local
