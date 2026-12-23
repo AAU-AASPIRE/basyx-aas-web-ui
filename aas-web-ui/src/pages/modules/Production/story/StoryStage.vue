@@ -236,5 +236,5 @@ text { fill: rgb(var(--v-theme-on-surface)); font-size: 13px; }
 .band-key { text-anchor: middle; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
 .band-side { text-anchor: end; opacity: .7; }
 .pill { fill: #fff; text-anchor: middle; font-size: 12.5px; font-weight: 700; }
-.vial-name { font-size: 15px; font-weight: 700; fill: #252B2D; }
+.vial-name { font-size: 15px; font-weight: 700; fill: #FFFFFF; stroke: #2B3134; stroke-width: 3px; paint-order: stroke; }
 </style>

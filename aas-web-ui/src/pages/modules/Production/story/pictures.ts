@@ -14,13 +14,13 @@ import toolFilling from './stage/tool-filling.svg'
 import toolStoppering2 from './stage/tool-stoppering-2.svg'
 import toolStoppering from './stage/tool-stoppering.svg'
 
-export const STAGE = { width: 676, height: 676 }
-const SCALE = 0.4
+export const STAGE = { width: 894, height: 620 }
+const SCALE = 0.34
 const LENGTH = 960
 
 /** A point (x, y) mm of the table's frame on the stage. */
 export function onStage (x: number, y: number): [number, number] {
-  return [388 + SCALE * 0.866 * (x - LENGTH + y), 266 + SCALE * (x + LENGTH - y) / 2]
+  return [482 + SCALE * 0.866 * (x - LENGTH + y), 156 + SCALE * (x + LENGTH - y) / 2]
 }
 
 export const stages = { one: stageOne, choice: stageChoice }
@@ -30,23 +30,26 @@ export const shuttles = { none: shuttleNone, empty: shuttleEmpty, filled: shuttl
 
 export interface Tool { picture: string, width: number, height: number, x: number, y: number, travel: number }
 
+const TOOL = { width: 110, height: 200 }
+
 /** A station's tool, where it is at home; ``travel``: how far down it goes (px of the stage). */
 export function toolOf (agent: string, station: number[]): Tool | undefined {
   const [x, y] = station as [number, number]
   if (agent === 'filling') {
-    return { picture: toolFilling, width: 160, height: 240, ...from(onStage(x - 60, y), 90, 210), travel: 36 }
+    return { picture: toolFilling, ...TOOL, ...above(onStage(x - 60, y)), travel: 28 }
   }
   if (agent === 'stoppering') {
-    return { picture: toolStoppering, width: 120, height: 200, ...from(onStage(x - 60, y), 40, 170), travel: 38 }
+    return { picture: toolStoppering, ...TOOL, ...above(onStage(x - 60, y)), travel: 24 }
   }
   if (agent === 'stoppering-2') {
-    return { picture: toolStoppering2, width: 120, height: 200, ...from(onStage(x, y + 60), 60, 170), travel: 38 }
+    return { picture: toolStoppering2, ...TOOL, ...above(onStage(x, y + 60)), travel: 24 }
   }
   return undefined
 }
 
-function from ([x, y]: [number, number], dx: number, dy: number) {
-  return { x: x - dx, y: y - dy }
+/** Every tool's picture is as large, with the dock's point at (55, 180). */
+function above ([x, y]: [number, number]) {
+  return { x: x - 55, y: y - 180 }
 }
 
 export function pictureOf (agent: string): string {
