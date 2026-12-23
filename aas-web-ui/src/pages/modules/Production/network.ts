@@ -17,7 +17,7 @@ export const LAB_NETWORK: Device[] = [
   // The KUKA controllers (KR C4), each with the C3 Bridge (KRL variables, programs, files) on TCP 7001, KUKA5's on 7000.
   { id: 'kuka-infeed', name: 'KUKA1 infeed', kind: 'robot', ip: '172.20.100.15', parent: 'switch', model: 'KUKA KR3 R540 (loading), bottom left corner; C3 Bridge :7001' },
   { id: 'kuka-outfeed', name: 'KUKA4 outfeed', kind: 'robot', ip: '172.20.100.14', parent: 'switch', model: 'KUKA KR3 R540 (unloading), bottom right corner; C3 Bridge :7001' },
-  { id: 'kuka5', name: 'KUKA5', kind: 'robot', ip: '172.20.100.16', parent: 'switch', model: 'KUKA KR4 R600 (scrapping, later); C3 Bridge :7000' },
+  { id: 'kuka5', name: 'KUKA5', kind: 'robot', ip: '172.20.100.16', parent: 'switch', model: 'KUKA KR4 R600; C3 Bridge :7000' },
 ]
 
 export const ICONS: Record<DeviceKind, string> = { router: 'mdi-router-network', switch: 'mdi-switch', server: 'mdi-server', table: 'mdi-view-grid-outline', robot: 'mdi-robot-industrial', module: 'mdi-raspberry-pi' }
