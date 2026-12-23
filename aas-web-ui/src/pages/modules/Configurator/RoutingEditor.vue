@@ -259,6 +259,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
   import type { Model, Pose } from './model'
   import type { Frame, Lane, Point, Routing, Slot } from './routing'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
+  import { toClipboard } from './clipboard'
   import { clone, moduleCenter } from './model'
   import { emptyRouting, hasSlot, key, problems, readRouting, ROUTING, routingUrl, slotCenter, spotOf, trace, writeRouting } from './routing'
 
@@ -411,8 +412,9 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
     }
   }
   async function copy () {
-    if (url.value) await navigator.clipboard.writeText(`MODE=line\nLINE_LAYOUT=${url.value}`)
-    message.value = 'Copied.'
+    if (!url.value) return
+    const text = `MODE=line\nLINE_LAYOUT=${url.value}`
+    message.value = await toClipboard(text) ? 'Copied.' : `Not copied (the browser does not allow it here): ${text}`
   }
 </script>
 

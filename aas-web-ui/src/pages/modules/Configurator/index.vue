@@ -284,7 +284,32 @@
     } finally {
       if (ticket === generation) busy.value = false
     }
+    loadMissing()
   }
+  /** The section shown now may have been opened while another was loading. */
+  function loadMissing () {
+    const missing = kindsOf(tab.value).filter(name => !loadedKinds.has(name))
+    if (missing.length > 0 && !busy.value && !error.value) void more(missing)
+  }
+  /** The orders' statuses as the line's agents write them (in production, completed), while they are shown. */
+  async function followOrders () {
+    if (tab.value !== 'orders' || working.value || dirty.value || needsReload.value || document.hidden) return
+    const ticket = generation
+    try {
+      const result = await repository.catalog({ kinds: ['Order'] })
+      if (ticket !== generation || working.value || dirty.value) return
+      for (const model of result.models.filter(item => submodel(item, 'OrderInformation'))) {
+        const known = baselines.value.some(old => old.shell.id === model.shell.id)
+        models.value = known ? models.value.map(old => old.shell.id === model.shell.id ? clone(model) : old) : [...models.value, clone(model)]
+        baselines.value = [...baselines.value.filter(old => old.shell.id !== model.shell.id), model]
+      }
+    } catch {
+      // the server away for a moment: read again at the next turn
+    }
+  }
+  const ORDERS_MS = 5000
+  const ordersTimer = setInterval(() => void followOrders(), ORDERS_MS)
+  onBeforeUnmount(() => clearInterval(ordersTimer))
   async function refresh () {
     const ticket = ++generation
     busy.value = true
@@ -307,6 +332,7 @@
     } finally {
       if (ticket === generation) busy.value = false
     }
+    loadMissing()
   }
   function reload () {
     if (!dirty.value || window.confirm('Discard unsaved configurator changes?')) void refresh()

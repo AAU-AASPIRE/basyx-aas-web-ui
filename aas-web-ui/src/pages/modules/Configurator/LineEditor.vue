@@ -181,7 +181,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, asset, children, coordinate, entry, kind, label, moduleBase, moduleCenter, offers, place, pose, tableFrame, tableGeometry } from './model'
+  import { addMember, asset, children, coordinate, entry, kind, label, moduleBase, moduleCenter, offers, place, pose, registeredPort, tableFrame, tableGeometry } from './model'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
   const props = defineProps<{ system: Model, readonly: boolean }>()
@@ -302,7 +302,9 @@
       addMember(props.system, module)
       picked.value = id
       emit('change', [module.shell.id, props.system.shell.id])
+      const port = registeredPort(module)
       message.value = `Placed ${label(module.shell)} at ${next.x}, ${next.y} mm. Save to publish the AAS changes.`
+        + (port ? ` It is plugged in at ${port}: its registration puts it back there. To move it, plug it into another port.` : '')
     } catch (error) {
       message.value = String(error)
     }
