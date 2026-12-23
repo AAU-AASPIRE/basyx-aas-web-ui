@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import slice from './fillingSlice.fixture.json'
-import { columns, ganttOrder, layout, readProcessGraph, STRUCTURE } from './processGraph'
+import { columns, ganttOrder, layout, PROCESS_STRUCTURES, readProcessStructures, STRUCTURE } from './processGraph'
 
-// The filling slice as aas-model writes it (examples/aas/Vial2mLFillingSlice.json, its ProcessStructure).
+// The filling slice as aas-model writes it (examples/aas/Vial2mLFillingSlice.json, its ProcessStructures).
 
 describe('the flat ProcessStructure read for the view', () => {
-  const graph = readProcessGraph(slice)
+  const [main] = readProcessStructures(slice)
+  const graph = main!.graph
 
   it('has every process with its capability and the resource type that runs it', () => {
     expect(graph.processes).toHaveLength(14)
@@ -32,13 +33,13 @@ describe('the flat ProcessStructure read for the view', () => {
 
   it('marks a process that refines a product step as the product\'s', () => {
     const copy = structuredClone(slice) as any
-    const processes = copy.submodelElements.find((e: any) => e.idShort === 'Processes')
+    const processes = copy.submodelElements[0].value.find((e: any) => e.idShort === 'Processes')
     processes.value.find((p: any) => p.idShort === 'Filling').value.push({
       idShort: 'Refines', modelType: 'ReferenceElement',
       semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: `${STRUCTURE}/Refines/1/0` }] },
       value: { type: 'ModelReference', keys: [{ type: 'Submodel', value: 'urn:seq' }, { type: 'SubmodelElementCollection', value: 'Steps' }, { type: 'SubmodelElementCollection', value: 'Step_0000' }] },
     })
-    const filling = readProcessGraph(copy).processes.find(p => p.name === 'Filling')!
+    const filling = readProcessStructures(copy)[0]!.graph.processes.find(p => p.name === 'Filling')!
     expect(filling).toMatchObject({ origin: 'product', refines: 'Step_0000' })
   })
 
@@ -55,7 +56,14 @@ describe('the flat ProcessStructure read for the view', () => {
     expect(lanes.size).toBe(placed.length) // no two in one place
   })
 
-  it('refuses a submodel that is not the flat ProcessStructure', () => {
-    expect(() => readProcessGraph({ semanticId: { keys: [{ value: `${STRUCTURE}/1/0/Submodel` }] } })).toThrow('2.0')
+  it('reads every structure of the submodel, each by its name', () => {
+    const copy = structuredClone(slice) as any
+    copy.submodelElements.push({ ...copy.submodelElements[0], idShort: 'TwoFillers' })
+    expect(readProcessStructures(copy).map(s => [s.name, s.graph.processes.length])).toEqual([['Main', 14], ['TwoFillers', 14]])
+  })
+
+  it('refuses a submodel that is not a ProcessStructures or holds none', () => {
+    expect(() => readProcessStructures({ semanticId: { keys: [{ value: `${STRUCTURE}/2/0/Submodel` }] } })).toThrow('1.0')
+    expect(() => readProcessStructures({ semanticId: { keys: [{ value: PROCESS_STRUCTURES }] }, submodelElements: [] })).toThrow('no process structure')
   })
 })

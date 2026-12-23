@@ -19,6 +19,19 @@
       >{{ error }}</v-alert>
 
       <template v-else>
+        <div v-if="structures.length > 1" class="px-4 pb-2">
+          <v-select
+            v-model="chosen"
+            density="compact"
+            hide-details
+            item-title="title"
+            item-value="name"
+            :items="structures"
+            label="Way to make the product"
+            variant="outlined"
+          />
+        </div>
+
         <div class="d-flex flex-wrap ga-2 px-4 pb-2">
           <v-chip
             v-for="(lane, i) in graph.lanes"
@@ -120,17 +133,17 @@
   import { Background } from '@vue-flow/background'
   import { Controls } from '@vue-flow/controls'
   import { Handle, MarkerType, Position, useVueFlow, VueFlow } from '@vue-flow/core'
-  import { columns, laneColour, layout, PROCESS_STRUCTURE, type ProcessGraph, readProcessGraph } from './ProcessStructure/processGraph'
+  import { columns, laneColour, layout, PROCESS_STRUCTURES, type ProcessGraph, readProcessStructures, type StructureView } from './ProcessStructure/processGraph'
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'
   import '@vue-flow/controls/dist/style.css'
 
-  // The ProcessStructure 2.0 of a Process AAS (plan D54): its processes in lanes by the resource type that runs them,
+  // The ProcessStructures of a Process AAS (plan D54, D77), one shown at a time: its processes in lanes by the resource type that runs them,
   // marked by where they come from, with the guarded edges. Later part of the project's unified module page, with all
   // processes selectable (execution plan, D54 (4)).
   defineOptions({
-    name: 'ProcessStructure',
-    semanticId: PROCESS_STRUCTURE,
+    name: 'ProcessStructures',
+    semanticId: PROCESS_STRUCTURES,
   })
 
   const props = defineProps({
@@ -149,17 +162,28 @@
   const LANE_GAP = 6 // the space between two lanes' bands
   const { dimensions, fitView, setViewport, viewport } = useVueFlow({ id: flowId })
 
-  const reading = computed((): { graph: ProcessGraph, error: string } => {
+  const reading = computed((): { structures: StructureView[], error: string } => {
     try {
-      return { graph: readProcessGraph(props.submodelElementData ?? {}), error: '' }
+      return { structures: readProcessStructures(props.submodelElementData ?? {}), error: '' }
     } catch (error_) {
-      return { graph: { processes: [], edges: [], lanes: [] }, error: (error_ as Error).message }
+      return { structures: [], error: (error_ as Error).message }
     }
   })
-  const graph = computed(() => reading.value.graph)
+  const structures = computed(() => reading.value.structures)
+  const chosen = ref('') // the structure shown, by its name; the first until one is chosen
+  const graph = computed((): ProcessGraph =>
+    (structures.value.find(s => s.name === chosen.value) ?? structures.value[0])?.graph ?? { processes: [], edges: [], lanes: [] })
+  watch(structures, all => {
+    if (!all.some(s => s.name === chosen.value)) {
+      chosen.value = all[0]?.name ?? ''
+    }
+  }, { immediate: true })
   const error = computed(() => reading.value.error)
   const product = computed(() => graph.value.processes.filter(p => p.origin === 'product').length)
   const selected = ref('')
+  watch(chosen, () => {
+    selected.value = ''
+  })
   const full = ref(false)
   // The selected process and those its edges reach, one step each way.
   const near = computed(() => new Set([selected.value, ...graph.value.edges.flatMap(e =>

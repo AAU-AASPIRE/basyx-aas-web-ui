@@ -1,10 +1,12 @@
-// The flat ProcessStructure 2.0 (aas-model's execution model, section 17; plan D54) read for a view: its processes, where
+// The process structures of a Process AAS (aas-model's execution model, section 17; plan D54, D77) read for a view: one
+// ProcessStructures submodel with a flat ProcessStructure per way to make the product. Of each: its processes, where
 // each comes from (the product's Bill of Process where it refines a step, else what the resources need), the resource
 // type that runs it (its role's Type), and the edges with their guards. Laid out in lanes, one per resource type, and in
 // columns by the order.
 
 export const STRUCTURE = 'https://smartproductionlab.aau.dk/ProcessStructure'
-export const PROCESS_STRUCTURE = `${STRUCTURE}/2/0/Submodel`
+export const PROCESS_STRUCTURES = 'https://smartproductionlab.aau.dk/ProcessStructures/1/0/Submodel'
+export const PROCESS_STRUCTURE = `${STRUCTURE}/3/0` // one of them, a collection in the submodel
 
 export type Origin = 'product' | 'resource'
 
@@ -30,6 +32,12 @@ export interface ProcessGraph {
   processes: ProcessView[]
   edges: EdgeView[]
   lanes: string[] // resource types, as in a Gantt chart: by the column they start in, then the one they end in
+}
+
+export interface StructureView {
+  name: string // its idShort
+  title: string
+  graph: ProcessGraph
 }
 
 type Element = Record<string, any>
@@ -94,18 +102,27 @@ function readEdge (element: Element): EdgeView {
   }
 }
 
-/** The graph of a ProcessStructure 2.0 submodel (its JSON); throws for another submodel. */
-export function readProcessGraph (submodel: Element): ProcessGraph {
-  if (semanticId(submodel) !== PROCESS_STRUCTURE) {
-    throw new Error(`not a ProcessStructure 2.0 (flat): ${semanticId(submodel) || 'no semanticId'}`)
+/** The structures of a ProcessStructures 1.0 submodel (its JSON), in its order; throws for another submodel or an empty one. */
+export function readProcessStructures (submodel: Element): StructureView[] {
+  if (semanticId(submodel) !== PROCESS_STRUCTURES) {
+    throw new Error(`not a ProcessStructures 1.0: ${semanticId(submodel) || 'no semanticId'}`)
   }
+  const structures = children(submodel).filter(e => semanticId(e) === PROCESS_STRUCTURE)
+  if (structures.length === 0) {
+    throw new Error('it holds no process structure')
+  }
+  return structures.map(e => ({ name: e.idShort, title: title(e), graph: readProcessGraph(e) }))
+}
+
+/** The graph of one ProcessStructure. */
+export function readProcessGraph (structure: Element): ProcessGraph {
   const types = new Map<string, string>()
-  for (const role of children(child(submodel, `${STRUCTURE}/Roles/1/0`) ?? {})) {
+  for (const role of children(child(structure, `${STRUCTURE}/Roles/1/0`) ?? {})) {
     const type = keys(child(role, `${STRUCTURE}/Role/Type/1/0`)?.value)[0]
     types.set(role.idShort, type ? lastSegment(type) : role.idShort)
   }
-  const processes = children(child(submodel, `${STRUCTURE}/Processes/1/0`) ?? {}).map(e => readProcess(e, types))
-  const edges = children(child(submodel, `${STRUCTURE}/PrecedesSet/1/0`) ?? {})
+  const processes = children(child(structure, `${STRUCTURE}/Processes/1/0`) ?? {}).map(e => readProcess(e, types))
+  const edges = children(child(structure, `${STRUCTURE}/PrecedesSet/1/0`) ?? {})
     .filter(e => semanticId(e) === `${STRUCTURE}/Precedes/1/0`)
     .map(e => readEdge(e))
   const graph = { processes, edges, lanes: [...new Set(processes.map(p => p.resourceType))] }
