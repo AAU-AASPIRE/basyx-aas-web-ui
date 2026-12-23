@@ -2,9 +2,9 @@
   <v-container class="pa-0" fluid>
     <div class="d-flex align-center flex-wrap ga-2 px-3 py-2">
       <v-icon icon="mdi-vector-polyline" size="small" />
-      <span class="text-body-2">BPMN notation</span>
+      <span class="text-body-medium">BPMN notation</span>
       <v-spacer />
-      <span class="text-caption text-medium-emphasis">Skill editor:</span>
+      <span class="text-body-small text-medium-emphasis">Skill editor:</span>
 
       <v-btn-toggle
         density="compact"

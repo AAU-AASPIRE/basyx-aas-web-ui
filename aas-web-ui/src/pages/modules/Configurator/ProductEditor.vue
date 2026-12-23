@@ -1,7 +1,7 @@
 <template>
   <v-row>
     <v-col cols="12" md="3">
-      <v-card border flat>
+      <v-card border flat rounded="lg">
         <v-card-title class="d-flex align-center">Components<v-spacer /><v-btn :disabled="readonly" size="small" variant="text" @click="add">Add</v-btn></v-card-title>
 
         <ol aria-label="Assembly order" class="component-list">
@@ -44,7 +44,7 @@
       <p class="text-body-small mt-2">The assembly builds from bottom to top. Drag siblings to reorder the illustration. Recipe execution order stays in Process Sequence.</p>
     </v-col>
 
-    <v-col cols="12" md="9"><v-card border flat><v-card-subtitle class="pt-4">Assembly explorer · schematic, not to scale</v-card-subtitle><ProductAssembly :model="model" :readonly="readonly" @reorder="move" @select="edit" /></v-card></v-col>
+    <v-col cols="12" md="9"><v-card border flat rounded="lg"><v-card-subtitle class="pt-4">Assembly explorer · schematic, not to scale</v-card-subtitle><ProductAssembly :model="model" :readonly="readonly" @reorder="move" @select="edit" /></v-card></v-col>
 
     <v-col cols="12">
       <v-expansion-panels><v-expansion-panel title="Product and process parameters"><v-expansion-panel-text>
@@ -66,6 +66,7 @@
     class="my-3"
     closable
     type="warning"
+    variant="tonal"
     @click:close="error = ''"
   >{{ error }}</v-alert>
 

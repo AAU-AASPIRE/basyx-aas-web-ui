@@ -1,6 +1,12 @@
 <template>
   <div>
-    <v-alert v-if="parseError" class="mb-3" density="compact" type="warning">{{ parseError }} Drawing a new routing replaces it.</v-alert>
+    <v-alert
+      v-if="parseError"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ parseError }} Drawing a new routing replaces it.</v-alert>
 
     <div v-if="!routing" class="mb-3">
       <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table (the controller's free mode). Lay out lanes for line mode, so the way between two stations is always the same.</p>
@@ -163,7 +169,13 @@
         variant="tonal"
       >The controller takes this routing (checked as the controller checks it at its Reset).</v-alert>
 
-      <v-card class="mt-3" :title="`Lanes (${routing.lanes.length})`" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        :title="`Lanes (${routing.lanes.length})`"
+      >
         <v-card-text>
           <p v-if="routing.lanes.length === 0" class="text-body-small">None yet: choose Lane and click slot centres on the table.</p>
 
@@ -215,7 +227,13 @@
         </v-card-text>
       </v-card>
 
-      <v-card class="mt-3" title="Turn spots and idle area" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        title="Turn spots and idle area"
+      >
         <v-card-text>
           <p class="text-body-small mb-2">{{ routing.turnSpots.length === 0 ? 'No turn spots: the shuttles turn on any flyway centre.' : `${routing.turnSpots.length} turn spot(s): a shuttle turns only there, on the one nearest to it along the lanes, and waits for it while another turns there (a target turned off the axes still on its own spot).` }} A turn claims the square one flyway wide around the spot.</p>
           <p class="text-body-small mb-2">{{ idleSlots.length === 0 ? 'No idle area: a free shuttle waits where it was.' : `Idle area: ${idleSlots.length} slots, the loading queue in order (Load first).` }} Give it a slot for every shuttle.</p>
@@ -224,7 +242,13 @@
         </v-card-text>
       </v-card>
 
-      <v-card class="mt-3" title="For the planar controller" variant="tonal">
+      <v-card
+        border
+        class="mt-3"
+        flat
+        rounded="lg"
+        title="For the planar controller"
+      >
         <v-card-text>
           <p class="text-body-small mb-2">Review and save keeps the routing in this line's AAS, not the planar table's (the table's is rewritten from the controller): <strong>{{ system.shell.idShort ?? system.shell.id }} › Parameters › {{ ROUTING }}</strong>, a collection of its Lanes, TurnSpots and IdleArea. The controller reads its value at startup in line mode, and again at every Reset of the table (a changed routing is taken by pressing Reset); set in its <code>.env</code>:</p>
 
@@ -249,6 +273,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
       density="compact"
       role="status"
       type="info"
+      variant="tonal"
     >{{ message }}</v-alert>
 
     <p class="text-body-small mt-3">The flyways are what the planar table reports (its AAS, from the controller): they are shown, never written here.</p>

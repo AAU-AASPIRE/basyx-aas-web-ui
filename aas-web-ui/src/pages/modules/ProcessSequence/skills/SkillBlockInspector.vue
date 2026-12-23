@@ -1,6 +1,6 @@
 <template>
   <div class="pa-3">
-    <div class="text-subtitle-2 mb-2">{{ kindTitle[node.kind] ?? node.kind }}</div>
+    <div class="text-title-small mb-2">{{ kindTitle[node.kind] ?? node.kind }}</div>
 
     <v-text-field
       density="compact"
@@ -12,7 +12,7 @@
     />
 
     <template v-if="node.kind === 'parallel'">
-      <p class="text-body-2 mt-3 mb-2">
+      <p class="text-body-medium mt-3 mb-2">
         {{ node.branches.length }} branches run at once; the next step starts when all are done. Branches use different components.
       </p>
 
@@ -26,7 +26,7 @@
     </template>
 
     <template v-else-if="condition">
-      <p class="text-body-2 mt-3 mb-2">
+      <p class="text-body-medium mt-3 mb-2">
         {{ node.kind === 'decision' ? 'When the condition holds, Yes runs, else No.' : 'Its steps run only when the condition holds.' }}
         It is evaluated when the steps before it are done.
       </p>

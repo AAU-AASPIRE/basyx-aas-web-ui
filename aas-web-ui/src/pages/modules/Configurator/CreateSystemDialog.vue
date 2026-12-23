@@ -32,7 +32,7 @@
         </template>
 
         <p class="mt-4">The line references this table and the modules you add from the catalog. Existing resource identities and their coordinates are shared.</p>
-        <v-alert v-if="error" class="mt-3" type="warning">{{ error }}</v-alert>
+        <v-alert v-if="error" class="mt-3" type="warning" variant="tonal">{{ error }}</v-alert>
       </v-card-text>
 
       <v-card-actions><v-btn @click="open = false">Cancel</v-btn><v-spacer /><v-btn :disabled="!name.trim() || !id.trim() || (tables.length > 0 && !tableId)" @click="create">Create line draft</v-btn></v-card-actions>

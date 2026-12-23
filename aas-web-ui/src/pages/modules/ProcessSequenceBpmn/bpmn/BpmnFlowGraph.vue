@@ -175,7 +175,7 @@
           </template>
         </VueFlow>
 
-        <div v-if="!readonly && nodes.length === 0 && diagram.shapes.length <= 2" class="bpmn-canvas__hint text-body-2">
+        <div v-if="!readonly && nodes.length === 0 && diagram.shapes.length <= 2" class="bpmn-canvas__hint text-body-medium">
           <v-icon icon="mdi-gesture-tap-hold" size="20" />
           Drag {{ mode === 'plan' ? 'a process step' : 'a skill' }} from the catalog onto the arrow
         </div>
@@ -185,7 +185,7 @@
       <v-slide-x-transition>
         <aside v-if="showCatalog && !readonly" aria-label="Catalog" class="bpmn-catalog" :class="{ 'bpmn-catalog--dragging': dragging }">
           <div class="bpmn-catalog__head">
-            <span class="text-subtitle-2">Catalog</span>
+            <span class="text-title-small">Catalog</span>
 
             <v-btn
               aria-label="Close the catalog"
@@ -206,7 +206,7 @@
       <button
         v-for="issue in parsed.issues"
         :key="issue.text"
-        class="bpmn-status__issue text-body-2"
+        class="bpmn-status__issue text-body-medium"
         type="button"
         @click="show(issue.shapes)"
       >
@@ -215,7 +215,7 @@
         <v-icon class="ml-auto" icon="mdi-crosshairs-gps" size="14" />
       </button>
 
-      <p class="text-caption text-medium-emphasis mt-1">Until the drawing is a valid flow, the last valid one is kept and cannot be saved over.</p>
+      <p class="text-body-small text-medium-emphasis mt-1">Until the drawing is a valid flow, the last valid one is kept and cannot be saved over.</p>
     </div>
 
     <v-snackbar v-model="noticeShown" location="bottom" timeout="2500">{{ notice }}</v-snackbar>

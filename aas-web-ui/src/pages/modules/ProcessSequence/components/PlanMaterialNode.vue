@@ -4,9 +4,9 @@
     <Handle v-else id="material-source" :position="Position.Right" type="source" />
 
     <button :aria-label="`Material ${data.title} at ${data.operationName}`" class="material-button nodrag nopan" :class="{ 'material-workpiece': data.material?.role === 'workpiece' || data.material?.role === 'linked' }" @click="showDetails">
-      <span class="d-flex align-center ga-1 text-caption"><v-icon icon="mdi-package-variant-closed" size="14" />{{ data.subtitle }}</span>
+      <span class="d-flex align-center ga-1 text-body-small"><v-icon icon="mdi-package-variant-closed" size="14" />{{ data.subtitle }}</span>
       <span class="d-block text-body-small font-weight-medium text-truncate" :title="data.title">{{ data.title }}</span>
-      <span class="d-block text-caption">{{ data.material ? materialAmount(data.material) : '' }}</span>
+      <span class="d-block text-body-small">{{ data.material ? materialAmount(data.material) : '' }}</span>
     </button>
 
     <v-dialog v-model="open" max-width="520">
@@ -16,7 +16,14 @@
           <p v-if="data.material.role === 'workpiece'" class="text-body-small mb-3">This is the item being processed. It is not an additional component consumed at every step.</p>
           <p v-if="data.material.bomCount !== undefined" class="text-body-small mb-3">BoM: {{ data.material.bomCount }} pieces in this occurrence. This count belongs to its immediate assembly; it does not allocate components between steps.</p>
           <p v-if="!data.material.quantity && data.material.bomCount !== undefined" class="text-body-small mb-3">Quantity at this step has not been allocated.</p>
-          <v-alert v-if="data.material.warning" class="mb-3" density="compact" type="info">{{ data.material.warning }}</v-alert>
+
+          <v-alert
+            v-if="data.material.warning"
+            class="mb-3"
+            density="compact"
+            type="info"
+            variant="tonal"
+          >{{ data.material.warning }}</v-alert>
 
           <div v-if="data.material.reference" class="text-body-small text-break">
             <div class="font-weight-medium">BoM occurrence</div>

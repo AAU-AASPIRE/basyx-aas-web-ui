@@ -71,6 +71,7 @@
         density="compact"
         :text="failure"
         type="error"
+        variant="tonal"
       />
 
       <v-alert
@@ -122,11 +123,11 @@
       />
 
       <div v-if="owner && owner.kind === 'Primitive'" class="pa-3">
-        <p class="text-body-2 mb-2">{{ owner.description }}</p>
-        <p class="text-body-2 mb-1">Takes: {{ owner.inputs.map(parameterLine).join('; ') || 'nothing' }}</p>
-        <p class="text-body-2 mb-1">Gives: {{ owner.outputs.map(item => item.idShort).join(', ') || 'nothing' }}</p>
+        <p class="text-body-medium mb-2">{{ owner.description }}</p>
+        <p class="text-body-medium mb-1">Takes: {{ owner.inputs.map(parameterLine).join('; ') || 'nothing' }}</p>
+        <p class="text-body-medium mb-1">Gives: {{ owner.outputs.map(item => item.idShort).join(', ') || 'nothing' }}</p>
 
-        <p class="text-caption text-medium-emphasis">
+        <p class="text-body-small text-medium-emphasis">
           A building block: a block type of the module's program, run as a step of the module's skills. Changing it is a
           new FORTE build, not a change of the AAS.
         </p>
@@ -184,10 +185,10 @@
           />
 
           <div v-else class="pa-3">
-            <p class="text-body-2 mb-3">{{ owner.description }}</p>
+            <p class="text-body-medium mb-3">{{ owner.description }}</p>
 
             <div v-for="input in owner.inputs" :key="input.idShort" class="mb-3">
-              <div class="text-body-2 mb-1">{{ input.idShort }}{{ input.unit ? ` (${input.unit})` : '' }}</div>
+              <div class="text-body-medium mb-1">{{ input.idShort }}{{ input.unit ? ` (${input.unit})` : '' }}</div>
 
               <div class="d-flex ga-2">
                 <v-text-field
@@ -202,7 +203,7 @@
               </div>
             </div>
 
-            <p class="text-caption text-medium-emphasis">Select a step to say which skill of a component it runs and what it is handed.</p>
+            <p class="text-body-small text-medium-emphasis">Select a step to say which skill of a component it runs and what it is handed.</p>
           </div>
         </div>
       </div>

@@ -30,12 +30,12 @@
     </button>
 
     <template v-if="node?.kind === 'decision' || node?.kind === 'conditional'">
-      <div class="text-caption text-truncate px-3 pb-2" :title="data.details || data.subtitle">{{ data.subtitle }}</div>
+      <div class="text-body-small text-truncate px-3 pb-2" :title="data.details || data.subtitle">{{ data.subtitle }}</div>
       <Handle v-if="conditionLeaves(node.condition).some(rule => rule.kind === 'comparison' && rule.operand?.kind === 'output')" id="condition-input" :position="Position.Right" type="target" />
     </template>
 
     <div v-if="node?.kind === 'step' && node.outputs?.length" class="border-t pb-1">
-      <div class="text-caption text-medium-emphasis px-3" style="line-height: 20px">Results</div>
+      <div class="text-body-small text-medium-emphasis px-3" style="line-height: 20px">Results</div>
 
       <div v-for="output in node.outputs" :key="output.id" class="position-relative">
         <button :aria-label="`Use ${output.name} in decision`" class="result-button nodrag nopan nowheel text-truncate" :title="`${output.type}${output.unit ? ` (${output.unit})` : ''} - Add a decision using this result`" @click="emit('use-output', output.id)">

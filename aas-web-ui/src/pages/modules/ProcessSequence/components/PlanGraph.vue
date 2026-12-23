@@ -22,7 +22,7 @@
     </div>
 
     <div class="d-flex align-center flex-wrap ga-1 px-3 pb-2">
-      <span class="text-caption text-medium-emphasis flex-grow-1">{{ insertionLabel }}</span>
+      <span class="text-body-small text-medium-emphasis flex-grow-1">{{ insertionLabel }}</span>
 
       <template v-if="selected">
 
@@ -48,7 +48,7 @@
       </template>
     </div>
 
-    <p v-if="graph.edges.some(edge => edge.data?.kind === 'material' || edge.data?.kind === 'result')" class="text-caption px-3 pb-2">Solid: execution order | Dotted green: materials added or produced | Dotted gray: workpiece or linked material | Dashed purple: results</p>
+    <p v-if="graph.edges.some(edge => edge.data?.kind === 'material' || edge.data?.kind === 'result')" class="text-body-small px-3 pb-2">Solid: execution order | Dotted green: materials added or produced | Dotted gray: workpiece or linked material | Dashed purple: results</p>
 
     <div :aria-label="label" class="plan-canvas" role="region">
       <VueFlow

@@ -15,7 +15,14 @@
       type="number"
     />
 
-    <v-alert v-if="error" class="mb-3" density="compact" type="warning">{{ error }}</v-alert>
+    <v-alert
+      v-if="error"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ error }}</v-alert>
+
     <PlanPreviewInputs v-if="preview" v-model="values" :inputs="preview.inputs" />
 
     <v-list v-if="preview?.choices.length" aria-label="Flow choices" class="mb-3" density="compact">
@@ -26,7 +33,13 @@
       </v-list-item>
     </v-list>
 
-    <v-alert v-if="preview?.blocked" class="mb-3" density="compact" type="warning">Preview paused at an unresolved condition. Following operations are not included.</v-alert>
+    <v-alert
+      v-if="preview?.blocked"
+      class="mb-3"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >Preview paused at an unresolved condition. Following operations are not included.</v-alert>
 
     <v-table density="compact">
       <thead><tr><th>Step</th><th>Assembly / subprocess</th><th>Waits for</th></tr></thead>

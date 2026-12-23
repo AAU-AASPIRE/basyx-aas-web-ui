@@ -34,7 +34,7 @@
       </v-tooltip>
 
       <v-spacer />
-      <span v-if="!expanded && summary" class="text-caption text-medium-emphasis">{{ summary }}</span>
+      <span v-if="!expanded && summary" class="text-body-small text-medium-emphasis">{{ summary }}</span>
       <slot name="actions" />
     </div>
 

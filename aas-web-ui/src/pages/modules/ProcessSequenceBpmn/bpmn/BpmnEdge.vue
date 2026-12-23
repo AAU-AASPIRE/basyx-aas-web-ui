@@ -11,7 +11,7 @@
 
   <EdgeLabelRenderer v-if="data.label">
     <div
-      class="bpmn-flow__label text-caption"
+      class="bpmn-flow__label text-body-small"
       :class="{ 'bpmn-flow__label--otherwise': data.otherwise }"
       :style="{ transform: `translate(${data.labelX}px, ${data.labelY}px) translate(0, -100%)` }"
     >{{ data.label }}</div>

@@ -23,7 +23,7 @@
       <!-- BPMN's marker of a service task: the work is done by a system, here a skill. -->
       <v-icon v-if="data.kind === 'task'" class="bpmn-activity__marker" icon="mdi-cog-outline" size="14" />
       <span class="bpmn-activity__title font-weight-medium text-truncate">{{ data.title }}</span>
-      <span v-for="line in data.lines" :key="line" class="text-caption text-medium-emphasis text-truncate">{{ line }}</span>
+      <span v-for="line in data.lines" :key="line" class="text-body-small text-medium-emphasis text-truncate">{{ line }}</span>
       <!-- A call activity's marker: what it calls is a sequence of its own. -->
       <span v-if="data.kind === 'call'" class="bpmn-activity__collapsed">+</span>
     </div>
@@ -55,7 +55,7 @@
       size="18"
     />
 
-    <span v-if="data.title && data.kind !== 'task' && data.kind !== 'call'" class="bpmn-shape__label text-caption">{{ data.title }}</span>
+    <span v-if="data.title && data.kind !== 'task' && data.kind !== 'call'" class="bpmn-shape__label text-body-small">{{ data.title }}</span>
 
     <Handle
       v-if="data.kind !== 'end'"

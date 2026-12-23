@@ -1,7 +1,13 @@
 <template>
   <p class="mb-3">A Process AAS binds a product recipe to a line’s resources and skills. These assignments are separate from product geometry and line placement.</p>
 
-  <v-card class="mb-4" title="Write a Process AAS" variant="outlined">
+  <v-card
+    border
+    class="mb-4"
+    flat
+    rounded="lg"
+    title="Write a Process AAS"
+  >
     <v-card-text>
       <p class="text-body-small text-medium-emphasis mb-4">Choose a saved product and line to publish the assignments prepared in the Process Sequence editor.</p>
 
@@ -38,10 +44,12 @@
   <v-card
     v-for="process in processes"
     :key="process.shell.id"
+    border
     class="mb-3"
+    flat
+    rounded="lg"
     :subtitle="process.shell.id"
     :title="label(process.shell)"
-    variant="outlined"
   >
     <v-card-text><div v-for="reference in children(submodel(process, 'ProcessInformation')).filter(node => node.modelType === 'ReferenceElement')" :key="reference.idShort"><strong>{{ reference.idShort }}:</strong> {{ reference.value?.keys?.map((key: Element) => key.value).join(' / ') }}</div></v-card-text>
     <v-card-actions><v-btn @click="$emit('inspect', process)">Inspect assignments and validation</v-btn></v-card-actions>

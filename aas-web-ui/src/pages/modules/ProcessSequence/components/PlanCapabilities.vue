@@ -44,8 +44,22 @@
       <v-btn v-if="node.requiredCapabilities !== undefined" size="x-small" variant="text" @click="delete node.requiredCapabilities">Use process requirements</v-btn>
     </div>
 
-    <v-alert v-if="requirements.some(requirement => !resolved(requirement))" class="mt-2" density="compact" type="warning">Some requirements could not be resolved.</v-alert>
-    <v-alert v-if="error && !showMatches" class="mt-2" density="compact" type="warning">{{ error }}</v-alert>
+    <v-alert
+      v-if="requirements.some(requirement => !resolved(requirement))"
+      class="mt-2"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >Some requirements could not be resolved.</v-alert>
+
+    <v-alert
+      v-if="error && !showMatches"
+      class="mt-2"
+      density="compact"
+      type="warning"
+      variant="tonal"
+    >{{ error }}</v-alert>
+
     <v-btn v-if="error && !showMatches" size="small" variant="text" @click="refresh">Retry capability catalog</v-btn>
 
     <PlanResourceMatches
