@@ -1,9 +1,9 @@
 {
  "assetAdministrationShells": [
   {
-   "idShort": "FillingModuleAAS",
+   "idShort": "FillingModule",
    "modelType": "AssetAdministrationShell",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingModule",
    "derivedFrom": {
     "type": "ModelReference",
     "keys": [
@@ -24,7 +24,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/HierarchicalStructures"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/HierarchicalStructures"
       }
      ]
     },
@@ -33,7 +33,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/OperationalData"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/OperationalData"
       }
      ]
     },
@@ -42,7 +42,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
       }
      ]
     },
@@ -51,7 +51,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Nameplate"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Nameplate"
       }
      ]
     },
@@ -60,7 +60,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/CapabilityDescription"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/CapabilityDescription"
       }
      ]
     },
@@ -69,7 +69,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesMappingConfiguration"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesMappingConfiguration"
       }
      ]
     },
@@ -78,14 +78,14 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
       }
      ]
     }
    ]
   },
   {
-   "idShort": "FillingLinearAxisAAS",
+   "idShort": "FillingLinearAxis",
    "description": [
     {
      "language": "en",
@@ -93,7 +93,7 @@
     }
    ],
    "modelType": "AssetAdministrationShell",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis",
    "derivedFrom": {
     "type": "ModelReference",
     "keys": [
@@ -114,14 +114,14 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
       }
      ]
     }
    ]
   },
   {
-   "idShort": "FillingPumpAAS",
+   "idShort": "FillingPump",
    "description": [
     {
      "language": "en",
@@ -129,7 +129,7 @@
     }
    ],
    "modelType": "AssetAdministrationShell",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingPump",
    "derivedFrom": {
     "type": "ModelReference",
     "keys": [
@@ -150,14 +150,14 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
       }
      ]
     }
    ]
   },
   {
-   "idShort": "FillingScaleAAS",
+   "idShort": "FillingScale",
    "description": [
     {
      "language": "en",
@@ -165,7 +165,7 @@
     }
    ],
    "modelType": "AssetAdministrationShell",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingScale",
    "derivedFrom": {
     "type": "ModelReference",
     "keys": [
@@ -186,7 +186,7 @@
      "keys": [
       {
        "type": "Submodel",
-       "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+       "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
       }
      ]
     }
@@ -203,7 +203,7 @@
     }
    ],
    "modelType": "Submodel",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/HierarchicalStructures",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/HierarchicalStructures",
    "semanticId": {
     "type": "ExternalReference",
     "keys": [
@@ -336,7 +336,7 @@
     }
    ],
    "modelType": "Submodel",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills",
    "semanticId": {
     "type": "ExternalReference",
     "keys": [
@@ -425,7 +425,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -466,7 +466,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Dispensing_Start",
+           "value": "http://dmp:8080/operations/FillingModule/Dispensing_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -795,7 +795,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -907,7 +907,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -1071,7 +1071,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -1162,7 +1162,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -1206,7 +1206,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -1313,7 +1313,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -1477,7 +1477,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -1625,7 +1625,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -1779,7 +1779,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -1843,7 +1843,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -1884,7 +1884,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Dispensing_Stop",
+           "value": "http://dmp:8080/operations/FillingModule/Dispensing_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -2123,7 +2123,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -2171,7 +2171,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -2212,7 +2212,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Dispensing_Abort",
+           "value": "http://dmp:8080/operations/FillingModule/Dispensing_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -2330,7 +2330,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -2371,7 +2371,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Dispensing_Reset",
+           "value": "http://dmp:8080/operations/FillingModule/Dispensing_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -2536,7 +2536,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -2577,7 +2577,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Checked_Start",
+           "value": "http://dmp:8080/operations/FillingModule/Checked_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -2906,7 +2906,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -3018,7 +3018,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -3182,7 +3182,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -3273,7 +3273,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -3317,7 +3317,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -3424,7 +3424,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -3588,7 +3588,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -3742,7 +3742,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -4066,7 +4066,7 @@
                       "keys": [
                        {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                        "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                        },
                        {
                         "type": "SubmodelElementCollection",
@@ -4178,7 +4178,7 @@
                           "keys": [
                            {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                            },
                            {
                             "type": "SubmodelElementCollection",
@@ -4285,7 +4285,7 @@
                           "keys": [
                            {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills"
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills"
                            },
                            {
                             "type": "SubmodelElementCollection",
@@ -4554,7 +4554,7 @@
                       "keys": [
                        {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                        "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                        },
                        {
                         "type": "SubmodelElementCollection",
@@ -5042,7 +5042,7 @@
                   "keys": [
                    {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                    },
                    {
                     "type": "SubmodelElementCollection",
@@ -5509,7 +5509,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -5557,7 +5557,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -5598,7 +5598,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Checked_Stop",
+           "value": "http://dmp:8080/operations/FillingModule/Checked_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -5837,7 +5837,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -5885,7 +5885,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -5926,7 +5926,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Checked_Abort",
+           "value": "http://dmp:8080/operations/FillingModule/Checked_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -6044,7 +6044,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -6085,7 +6085,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Checked_Reset",
+           "value": "http://dmp:8080/operations/FillingModule/Checked_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -6250,7 +6250,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -6291,7 +6291,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Ready_Start",
+           "value": "http://dmp:8080/operations/FillingModule/Ready_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -6690,7 +6690,7 @@
                       "keys": [
                        {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                        "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                        },
                        {
                         "type": "SubmodelElementCollection",
@@ -6943,7 +6943,7 @@
                       "keys": [
                        {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                        "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                        },
                        {
                         "type": "SubmodelElementCollection",
@@ -7062,7 +7062,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -7103,7 +7103,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Ready_Stop",
+           "value": "http://dmp:8080/operations/FillingModule/Ready_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -7221,7 +7221,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -7262,7 +7262,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Ready_Abort",
+           "value": "http://dmp:8080/operations/FillingModule/Ready_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -7380,7 +7380,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -7421,7 +7421,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Ready_Reset",
+           "value": "http://dmp:8080/operations/FillingModule/Ready_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -7580,7 +7580,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -7621,7 +7621,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Occupation_Occupy",
+           "value": "http://dmp:8080/operations/FillingModule/Occupation_Occupy",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -7780,7 +7780,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -7821,7 +7821,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Occupation_Release",
+           "value": "http://dmp:8080/operations/FillingModule/Occupation_Release",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -7980,7 +7980,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -8021,7 +8021,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Module_Reset",
+           "value": "http://dmp:8080/operations/FillingModule/Module_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -8260,7 +8260,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -8408,7 +8408,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -8497,7 +8497,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -8538,7 +8538,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Module_Start",
+           "value": "http://dmp:8080/operations/FillingModule/Module_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -8697,7 +8697,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -8738,7 +8738,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Module_Stop",
+           "value": "http://dmp:8080/operations/FillingModule/Module_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -8977,7 +8977,7 @@
               "keys": [
                {
                 "type": "Submodel",
-                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills"
+                "value": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills"
                },
                {
                 "type": "SubmodelElementCollection",
@@ -9066,7 +9066,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -9107,7 +9107,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Module_Abort",
+           "value": "http://dmp:8080/operations/FillingModule/Module_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -9266,7 +9266,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -9307,7 +9307,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingModuleAAS/Module_Clear",
+           "value": "http://dmp:8080/operations/FillingModule/Module_Clear",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -9471,7 +9471,7 @@
     }
    ],
    "modelType": "Submodel",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingLinearAxisAAS/submodels/Skills",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis/submodels/Skills",
    "semanticId": {
     "type": "ExternalReference",
     "keys": [
@@ -9554,7 +9554,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -9595,7 +9595,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/Home_Start",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/Home_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -9713,7 +9713,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -9754,7 +9754,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/Home_Stop",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/Home_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -9872,7 +9872,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -9913,7 +9913,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/Home_Abort",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/Home_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -10031,7 +10031,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -10072,7 +10072,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/Home_Reset",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/Home_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -10255,7 +10255,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -10296,7 +10296,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/MoveAxis_Start",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/MoveAxis_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -10474,7 +10474,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -10515,7 +10515,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/MoveAxis_Stop",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/MoveAxis_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -10633,7 +10633,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -10674,7 +10674,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/MoveAxis_Abort",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/MoveAxis_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -10792,7 +10792,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -10833,7 +10833,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingLinearAxisAAS/MoveAxis_Reset",
+           "value": "http://dmp:8080/operations/FillingLinearAxis/MoveAxis_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -11021,7 +11021,7 @@
     }
    ],
    "modelType": "Submodel",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingPumpAAS/submodels/Skills",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingPump/submodels/Skills",
    "semanticId": {
     "type": "ExternalReference",
     "keys": [
@@ -11104,7 +11104,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -11145,7 +11145,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingPumpAAS/Dispense_Start",
+           "value": "http://dmp:8080/operations/FillingPump/Dispense_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -11383,7 +11383,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -11424,7 +11424,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingPumpAAS/Dispense_Stop",
+           "value": "http://dmp:8080/operations/FillingPump/Dispense_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -11542,7 +11542,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -11583,7 +11583,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingPumpAAS/Dispense_Abort",
+           "value": "http://dmp:8080/operations/FillingPump/Dispense_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -11701,7 +11701,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -11742,7 +11742,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingPumpAAS/Dispense_Reset",
+           "value": "http://dmp:8080/operations/FillingPump/Dispense_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -11918,7 +11918,7 @@
     }
    ],
    "modelType": "Submodel",
-   "id": "https://smartproductionlab.aau.dk/aas/FillingScaleAAS/submodels/Skills",
+   "id": "https://smartproductionlab.aau.dk/aas/FillingScale/submodels/Skills",
    "semanticId": {
     "type": "ExternalReference",
     "keys": [
@@ -12001,7 +12001,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12042,7 +12042,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Tare_Start",
+           "value": "http://dmp:8080/operations/FillingScale/Tare_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -12160,7 +12160,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12201,7 +12201,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Tare_Stop",
+           "value": "http://dmp:8080/operations/FillingScale/Tare_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -12319,7 +12319,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12360,7 +12360,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Tare_Abort",
+           "value": "http://dmp:8080/operations/FillingScale/Tare_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -12478,7 +12478,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12519,7 +12519,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Tare_Reset",
+           "value": "http://dmp:8080/operations/FillingScale/Tare_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -12696,7 +12696,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12737,7 +12737,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Weigh_Start",
+           "value": "http://dmp:8080/operations/FillingScale/Weigh_Start",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -12885,7 +12885,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -12926,7 +12926,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Weigh_Stop",
+           "value": "http://dmp:8080/operations/FillingScale/Weigh_Stop",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -13044,7 +13044,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -13085,7 +13085,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Weigh_Abort",
+           "value": "http://dmp:8080/operations/FillingScale/Weigh_Abort",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"
@@ -13203,7 +13203,7 @@
           "keys": [
            {
             "type": "Submodel",
-            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/AssetInterfacesDescription"
+            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/AssetInterfacesDescription"
            },
            {
             "type": "SubmodelElementCollection",
@@ -13244,7 +13244,7 @@
          },
          "qualifiers": [
           {
-           "value": "http://dmp:8080/operations/FillingScaleAAS/Weigh_Reset",
+           "value": "http://dmp:8080/operations/FillingScale/Weigh_Reset",
            "kind": "ConceptQualifier",
            "valueType": "xs:string",
            "type": "invocationDelegation"

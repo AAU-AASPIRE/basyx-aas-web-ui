@@ -196,7 +196,7 @@ export function useRepository () {
   }
   async function writeSubmodel (model: Model, sm: Parameters<typeof putSubmodel>[0], created: boolean, baseline?: Model): Promise<boolean> {
     // Coordinates share Variables with live data. Never replace that entire submodel.
-    const base = !created && coordinate(model, 'ModuleBase')
+    const base = !created && (coordinate(model, 'ModuleBase') ?? coordinate(model, 'ServicePoint'))
     if (base && base.sm.id === sm.id) {
       const element = jsonization.submodelElementFromJsonable(base.node as never)
       const endpoint = `${getSmEndpointById(sm.id, model.shell.id)}/submodel-elements/${base.path.map(segment => encodeURIComponent(segment)).join('.')}`

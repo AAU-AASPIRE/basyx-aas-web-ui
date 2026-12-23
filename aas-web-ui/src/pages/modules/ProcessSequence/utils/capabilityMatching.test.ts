@@ -5,8 +5,8 @@ import { matchResources } from './capabilityMatching'
 
 const service = 'http://service'
 const LAB = 'https://smartproductionlab.aau.dk/semantics'
-const product = 'https://smartproductionlab.aau.dk/aas/Vial2mLAAS'
-const module = 'https://smartproductionlab.aau.dk/aas/FillingModuleAAS'
+const product = 'https://smartproductionlab.aau.dk/aas/Vial2mL'
+const module = 'https://smartproductionlab.aau.dk/aas/FillingModule'
 const requirement: CapabilityRequirement = { name: 'Filling', reference: { type: 'ModelReference', keys: [
   { type: 'Submodel', value: `${product}/submodels/CapabilityDescription` }, { type: 'SubmodelElementCollection', value: 'RequiredCapabilities' },
   { type: 'SubmodelElementCollection', value: 'Filling' }, { type: 'Capability', value: 'Capability' }] } }

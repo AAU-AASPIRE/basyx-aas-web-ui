@@ -19,7 +19,7 @@ const copy = JSON.parse(JSON.stringify(fixture)
   .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}/aas/`)
   .replaceAll('https://smartproductionlab.aau.dk/assets/', `${prefix}/assets/`)) as typeof fixture
 const encode = (value: string) => Buffer.from(value).toString('base64url')
-const moduleId = `${prefix}/aas/FillingModuleAAS`
+const moduleId = `${prefix}/aas/FillingModule`
 const skillsId = `${moduleId}/submodels/Skills`
 
 test.use({ channel: process.env.IT_BROWSER_CHANNEL || undefined, video: 'off' })
@@ -63,10 +63,10 @@ test('the Skills submodel opens on the overview, a skill in the editor', async (
   await page.goto(`/aasviewer?aas=${encodeURIComponent(`${repository}/shells/${encode(moduleId)}`)}&path=${encodeURIComponent(`${repository}/submodels/${encode(skillsId)}`)}`)
   // Plugins show in the Visualization tab.
   await page.getByText('Visualization', { exact: true }).click()
-  await expect(page.getByText('Skills of FillingModuleAAS')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText('Skills of FillingModule')).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('Start: NeedleDown → Dispense → Home → Weigh')).toBeVisible()
   await expect(page.getByText('Building blocks: the components\' skills')).toBeVisible()
-  await expect(page.getByText('FillingPumpAAS', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('FillingPump', { exact: false }).first()).toBeVisible()
   if (shots) {
     await page.screenshot({ path: `${shots}/skills-overview.png`, fullPage: true })
   }
@@ -110,7 +110,7 @@ test('a skill with decisions shows them, and a decision its condition', async ({
   const flows = JSON.parse(JSON.stringify(flowFixture)
     .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}-flows/aas/`)
     .replaceAll('https://smartproductionlab.aau.dk/assets/', `${prefix}-flows/assets/`)) as typeof flowFixture
-  const shellId = `${prefix}-flows/aas/FillingModuleAAS`
+  const shellId = `${prefix}-flows/aas/FillingModule`
   for (const [collection, models] of [['submodels', flows.submodels], ['shells', flows.assetAdministrationShells]] as const) {
     for (const data of models) {
       const response = await request.post(`${repository}/${collection}`, { data })

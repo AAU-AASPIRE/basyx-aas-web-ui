@@ -275,6 +275,12 @@ export function useContactInformation_v1_0Utils () {
       'POBox',
       'ZipCodeOfPOBox',
       'Country',
+      // Digital Nameplate 4.0's names
+      'StreetName',
+      'StreetNo',
+      'PostalCode',
+      'CityName',
+      'CountryCode',
     ]
     const addressValues = {} as any
 
@@ -291,12 +297,14 @@ export function useContactInformation_v1_0Utils () {
       }
     }
 
-    const countryName = getCountryName(addressValues?.nationalCode)
+    const street = addressValues.street
+      ?? [addressValues.streetName, addressValues.streetNo].filter(Boolean).join(' ')
+    const countryName = getCountryName(addressValues.nationalCode ?? addressValues.countryCode)
 
     return addressTemplate(
-      addressValues?.street,
-      addressValues?.zipcode,
-      addressValues?.cityTown,
+      street,
+      addressValues.zipcode ?? addressValues.postalCode,
+      addressValues.cityTown ?? addressValues.cityName,
       addressValues?.stateCounty,
       countryName || addressValues?.country,
       addressValues?.pOBox,

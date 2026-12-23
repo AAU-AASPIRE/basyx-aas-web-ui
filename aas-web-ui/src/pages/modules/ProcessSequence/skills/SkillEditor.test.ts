@@ -18,7 +18,7 @@ vi.mock('vue-router', () => ({ onBeforeRouteLeave: () => {}, useRoute: () => ({ 
 vi.mock('./useSkillRepository', () => ({
   useSkillRepository: () => ({
     loadSkills: async (id: string) => structuredClone((fixture.submodels as AasElement[]).find(item => item.id === id)!),
-    loadComponentSkills: async () => ['FillingLinearAxisAAS', 'FillingPumpAAS', 'FillingScaleAAS'].flatMap(shell => readSkills(model(shell), `${base}/${shell}`)),
+    loadComponentSkills: async () => ['FillingLinearAxis', 'FillingPump', 'FillingScale'].flatMap(shell => readSkills(model(shell), `${base}/${shell}`)),
     saveSkill: async (submodel: AasElement, skill: string, _aasId: string, created = false) => {
       saved.push({ submodel: structuredClone(submodel), skill, created })
     },
@@ -64,7 +64,7 @@ const path = `http://repo/submodels/abc/submodel-elements/Dispensing`
 function mounted (skill: string) {
   return mount(SkillEditor, {
     attachTo: document.body,
-    props: { aasId: `${base}/FillingModuleAAS`, submodelId: `${base}/FillingModuleAAS/submodels/Skills`, skill, path },
+    props: { aasId: `${base}/FillingModule`, submodelId: `${base}/FillingModule/submodels/Skills`, skill, path },
     global: { plugins: [createVuetify()] },
   })
 }
@@ -98,7 +98,7 @@ describe('skill editor', () => {
     expect(saved.map(item => [item.skill, item.created])).toEqual([['Dispensing', false]])
     const flow = readFlow(saved[0]!.submodel, 'Dispensing', 'Start') as any[]
     expect(flow[1].bindings.map((binding: { name: string, value: string }) => [binding.name, binding.value])).toEqual([['Volume', ''], ['FlowRate', '2.0']])
-    expect(derived).toEqual([`${base}/FillingModuleAAS`])
+    expect(derived).toEqual([`${base}/FillingModule`])
     expect(state.offered).toBe('The module offers: Filling (Dispensing); Filling_DoubleDose (DoubleDose), after a reconfiguration.')
     expect(state.pending).toBe(false)
 
@@ -115,7 +115,7 @@ describe('skill editor', () => {
     const state = wrapper.vm as any
     await state.inspect()
     await flushPromises()
-    expect(checked.map(item => [item.shell, item.skill.idShort])).toEqual([[`${base}/FillingModuleAAS`, 'Dispensing']])
+    expect(checked.map(item => [item.shell, item.skill.idShort])).toEqual([[`${base}/FillingModule`, 'Dispensing']])
     expect(state.checked).toEqual([])
     expect(wrapper.text()).toContain('conditions hold, and so does the end')
 
@@ -162,7 +162,7 @@ describe('skill editor', () => {
 
   it('shows a building block without editing it', async () => {
     const wrapper = mount(SkillEditor, {
-      props: { aasId: `${base}/FillingPumpAAS`, submodelId: `${base}/FillingPumpAAS/submodels/Skills`, skill: 'Dispense' },
+      props: { aasId: `${base}/FillingPump`, submodelId: `${base}/FillingPump/submodels/Skills`, skill: 'Dispense' },
       global: { plugins: [createVuetify()] },
     })
     await flushPromises()

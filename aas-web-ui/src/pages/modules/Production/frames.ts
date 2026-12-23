@@ -183,7 +183,7 @@ export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' 
 /** A frame's name as the line knows it: a module's one point (POINT_MEANINGS) is its station, ``<module>_p``
  * (stoppering_p), its base ``<module>_base``; others their own. */
 export function frameLabel (frame: Pick<Frame, 'owner' | 'name' | 'meaning'>): string {
-  const module = frame.owner.replace(/(Module)?AAS$/, '').toLowerCase()
+  const module = frame.owner.replace(/(Module)?(AAS)?$/, '').toLowerCase()
   if (POINT_MEANINGS.includes(frame.meaning)) {
     return `${module}_p`
   }

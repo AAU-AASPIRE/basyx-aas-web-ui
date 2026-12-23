@@ -120,6 +120,6 @@ describe('Match and plan', () => {
 
   it('names a planned skill after the capability and the product', () => {
     expect(plannedName('BottomUpFilling', 'Prefilled syringe 1 mL')).toBe('BottomUpFillingForPrefilledsyringe1mL')
-    expect(plannedName('BottomUpFilling', 'PrefilledSyringe1mLAAS')).toBe('BottomUpFillingForPrefilledSyringe1mL')
+    expect(plannedName('BottomUpFilling', 'PrefilledSyringe1mL')).toBe('BottomUpFillingForPrefilledSyringe1mL')
   })
 })

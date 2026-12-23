@@ -65,7 +65,20 @@
         @change="$emit('change', $event)"
       />
 
-      <p v-if="view === 'modules'" class="mb-3">Drag a module onto a perimeter zone, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
+      <p v-if="view === 'modules'" class="mb-3">Drag a module onto a zone around the table, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
+
+      <div v-if="view === 'modules' && geometry && service" class="d-flex align-center ga-3 mb-3 flex-wrap">
+        <v-btn
+          :color="movingService ? 'primary' : undefined"
+          :disabled="readonly"
+          prepend-icon="mdi-account-wrench-outline"
+          size="small"
+          variant="tonal"
+          @click="movingService = !movingService"
+        >{{ movingService ? 'Click a slot on the table' : 'Move the service point' }}</v-btn>
+
+        <span class="text-body-small">Service point: {{ service.x }}, {{ service.y }} mm. Shuttles enter the line and are emptied or taken out there.</span>
+      </div>
 
       <div
         v-if="view === 'modules' && geometry && table"
@@ -98,6 +111,17 @@
             :x="cell.x - geometry.pitch / 2"
             :y="geometry.height - cell.y - geometry.pitch / 2"
           />
+
+          <g v-if="service" class="service-point">
+            <rect
+              :height="geometry.pitch / 2 - 12"
+              :width="geometry.pitch / 2 - 12"
+              :x="service.x - geometry.pitch / 4 + 6"
+              :y="geometry.height - service.y - geometry.pitch / 4 + 6"
+            />
+
+            <text :x="service.x" :y="geometry.height - service.y">Service</text>
+          </g>
         </svg>
 
         <button
@@ -106,11 +130,11 @@
           :aria-disabled="readonly || !picked"
           :aria-label="`Place selected module in ${zone.name}`"
           class="drop-zone"
-          :class="{ 'zone-active': over === zone.id, 'zone-blocked': over === zone.id && blocked(zone.pose, picked) }"
+          :class="{ 'zone-active': over === zone.id, 'zone-blocked': over === zone.id && (blocked(zone.pose, picked) || misplaced(zone, picked)) }"
           :style="box(zone.pose)"
-          @click.stop="applyPlacement(zone.pose, picked)"
+          @click.stop="movingService ? (message = 'Click a slot on the table.') : placeIn(zone, picked)"
         >
-          <span>{{ zone.name }}</span><v-icon v-if="picked && !blocked(zone.pose, picked)" icon="mdi-plus" size="small" />
+          <span>{{ zone.name }}</span><v-icon v-if="picked && !blocked(zone.pose, picked) && !misplaced(zone, picked)" icon="mdi-plus" size="small" />
         </button>
 
         <button
@@ -178,7 +202,7 @@
 
       <v-expansion-panels class="mt-4"><v-expansion-panel :title="`Composition (${members.length} assets)`"><v-expansion-panel-text>
         <v-list-item v-for="member in members" :key="member.idShort" :subtitle="member.globalAssetId" :title="label(member)">
-          <template #append><v-chip size="small">{{ models.some(model => asset(model) === member.globalAssetId) ? 'Resolved' : 'Unresolved · preserved' }}</v-chip></template>
+          <template #append><v-chip size="small">{{ models.some(model => isAsset(member, model)) ? 'Resolved' : 'Unresolved · preserved' }}</v-chip></template>
         </v-list-item>
       </v-expansion-panel-text></v-expansion-panel></v-expansion-panels>
 
@@ -189,7 +213,8 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, asset, children, coordinate, entry, kind, label, moduleBase, moduleCenter, offers, place, pose, registeredPort, tableFrame, tableGeometry } from './model'
+  import { addMember, children, coordinate, cornerBase, cornerModule, entry, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, tableFrame, tableGeometry } from './model'
+  import { hasSlot, slotCenter } from './routing'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
   const props = defineProps<{ system: Model, readonly: boolean }>()
@@ -202,7 +227,7 @@
   const over = ref('')
   const board = ref<HTMLElement>()
   const members = computed(() => children(entry(props.system)).filter(node => node.modelType === 'Entity'))
-  const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase') && members.value.some(member => member.globalAssetId === asset(model))))
+  const tables = computed(() => models.value.filter(model => coordinate(model, 'TableBase') && members.value.some(member => isAsset(member, model))))
   const table = computed(() => tables.value.find(model => model.shell.id === tableId.value) ?? tables.value[0])
   const geometry = computed(() => table.value ? tableGeometry(table.value) : undefined)
   const frame = computed(() => table.value ? tableFrame(table.value) : undefined)
@@ -228,9 +253,36 @@
   const placed = computed(() => table.value
     ? modules.value.flatMap(model => {
       const position = pose(model, table.value!)
-      return position && members.value.some(member => member.globalAssetId === asset(model)) ? [{ model, pose: position }] : []
+      return position && members.value.some(member => isAsset(member, model)) ? [{ model, pose: position }] : []
     })
     : [])
+  const service = computed(() => table.value && servicePoint(props.system, table.value))
+  const movingService = ref(false)
+  /** Whether a shuttle standing at (x, y) would be in the way of one at the module's process. */
+  function inTheWay (module: Model, base: Pose, x: number, y: number) {
+    const slot = frame.value?.slot ?? 0
+    return processingPoints(module, base).some(p => Math.abs(p.x - x) < slot - 0.01 && Math.abs(p.y - y) < slot - 0.01)
+  }
+  /** The service point moved to the slot at (x, y), unless a shuttle standing there would be in the way of a station. */
+  function applyService (x: number, y: number) {
+    const f = frame.value
+    if (props.readonly || !f) return
+    const slot: [number, number] = [Math.floor(x / f.slot), Math.floor(y / f.slot)]
+    if (!hasSlot(f, slot)) {
+      message.value = 'Click a slot on a flyway.'
+      return
+    }
+    const [sx, sy] = slotCenter(f, slot)
+    const station = placed.value.find(item => inTheWay(item.model, item.pose, sx, sy))
+    if (station) {
+      message.value = `A shuttle there would block ${label(station.model.shell)}.`
+      return
+    }
+    moveServicePoint(props.system, sx, sy)
+    movingService.value = false
+    emit('change', [props.system.shell.id])
+    message.value = `The service point is at ${sx}, ${sy} mm. Save to publish the AAS change.`
+  }
   function start (event: DragEvent, model: Model) {
     picked.value = model.shell.id
     event.dataTransfer?.setData(dragType, model.shell.id)
@@ -244,7 +296,7 @@
   const zones = computed(() => {
     const g = geometry.value
     if (!g) return []
-    const result: { id: string, name: string, pose: Pose }[] = []
+    const result: { id: string, name: string, pose: Pose, corner?: boolean }[] = []
     // A zone's pose is the base of a module there (its back right corner, X towards the table), from where its front meets the edge.
     const at = (front: Pose) => moduleBase(front, g.pitch)
     for (let x = g.pitch / 2, i = 1; x < g.width; x += g.pitch, i++) {
@@ -253,13 +305,24 @@
     for (let y = g.pitch / 2, i = 1; y < g.height; y += g.pitch, i++) {
       result.push({ id: `west-${i}`, name: `West ${i}`, pose: at({ x: 0, y, yaw: -90 }) }, { id: `east-${i}`, name: `East ${i}`, pose: at({ x: g.width, y, yaw: 90 }) })
     }
+    // In a corner a module stands the way its point is on the table (a robot's module).
+    for (const [id, name] of [['southwest', 'South west'], ['southeast', 'South east'], ['northwest', 'North west'], ['northeast', 'North east']] as const) {
+      result.push({ id, name, corner: true, pose: cornerBase(active.value, id, g.width, g.height, g.pitch) })
+    }
     return result
   })
-  function zoneAt (event: MouseEvent | DragEvent) {
+  /** Where on the table's frame the pointer is, in mm. */
+  function pointAt (event: MouseEvent | DragEvent) {
     if (!geometry.value || !board.value) return
     const g = geometry.value, rect = board.value.getBoundingClientRect()
     const x = (event.clientX - rect.left) / rect.width * (g.width + 2 * g.pitch) - g.pitch
     const y = g.height + g.pitch - (event.clientY - rect.top) / rect.height * (g.height + 2 * g.pitch)
+    return { x, y }
+  }
+  function zoneAt (event: MouseEvent | DragEvent) {
+    const at = pointAt(event)
+    if (!geometry.value || !at) return
+    const g = geometry.value, { x, y } = at
     return zones.value.find(zone => {
       const center = moduleCenter(zone.pose, g.pitch)
       return Math.abs(center.x - x) <= g.pitch / 2 && Math.abs(center.y - y) <= g.pitch / 2
@@ -270,7 +333,7 @@
     event.preventDefault()
     const zone = zoneAt(event)
     over.value = zone?.id ?? ''
-    event.dataTransfer.dropEffect = zone && !blocked(zone.pose, picked.value) ? 'move' : 'none'
+    event.dataTransfer.dropEffect = zone && !blocked(zone.pose, picked.value) && !misplaced(zone, picked.value) ? 'move' : 'none'
   }
   function leaveBoard (event: DragEvent) {
     if (!board.value?.contains(event.relatedTarget as Node | null)) over.value = ''
@@ -283,6 +346,12 @@
       return Math.abs(other.x - center.x) < pitch - 0.01 && Math.abs(other.y - center.y) < pitch - 0.01
     }).map(item => label(item.model.shell)).join(', ')
   }
+  /** Why a module cannot stand in a zone: a corner is for one that reaches the table sideways, an edge for the others. */
+  function misplaced (zone: { corner?: boolean }, id: string): string {
+    const module = modules.value.find(item => item.shell.id === id)
+    if (!module || !geometry.value || cornerModule(module, geometry.value.pitch) === Boolean(zone.corner)) return ''
+    return zone.corner ? `${label(module.shell)} stands along an edge of the table, not in a corner.` : `${label(module.shell)} reaches the table from a corner: choose a corner zone.`
+  }
   function blocked (position: Pose, id: string) {
     const pitch = geometry.value?.pitch ?? 0
     const center = moduleCenter(position, pitch)
@@ -292,10 +361,20 @@
     })
   }
   function dropAt (event: MouseEvent | DragEvent, id: string) {
+    const at = movingService.value && event.type === 'click' ? pointAt(event) : undefined
+    if (at) {
+      applyService(at.x, at.y)
+      return
+    }
     const zone = zoneAt(event)
     over.value = ''
-    if (zone) applyPlacement(zone.pose, id)
+    if (zone) placeIn(zone, id)
     else message.value = 'Choose an empty perimeter zone.'
+  }
+  function placeIn (zone: { pose: Pose, corner?: boolean }, id: string) {
+    const why = misplaced(zone, id)
+    if (why) message.value = why
+    else applyPlacement(zone.pose, id)
   }
   function applyPlacement (next: Pose, id: string) {
     if (props.readonly || !table.value) return
@@ -303,6 +382,10 @@
     if (!module) return
     if (blocked(next, id)) {
       message.value = 'That zone overlaps another module.'
+      return
+    }
+    if (service.value && inTheWay(module, next, service.value.x, service.value.y)) {
+      message.value = `A shuttle at the service point would block ${label(module.shell)} there. Move the service point first.`
       return
     }
     try {
@@ -319,7 +402,7 @@
   }
   function remove (module: Model) {
     const root = entry(props.system)
-    if (root) root.statements = children(root).filter(node => node.globalAssetId !== asset(module))
+    if (root) root.statements = children(root).filter(node => !isAsset(node, module))
     emit('change', [props.system.shell.id])
     message.value = 'Removed from this line. The resource AAS is retained.'
   }
@@ -335,6 +418,8 @@
 .line-board { position: relative; width: 100%; background: rgb(var(--v-theme-surface-variant)); border: 2px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 6px; }
 .table-surface { position: absolute; width: 100%; height: 100%; pointer-events: none; }
 .magnet-cell { fill: #202221; stroke: #737878; }
+.service-point rect { fill: rgba(255, 179, 0, .2); stroke: #ffb300; stroke-width: 3; }
+.service-point text { fill: #ffb300; font-size: 22px; text-anchor: middle; dominant-baseline: middle; }
 .table-frame { fill: rgba(var(--v-theme-on-surface), .04); stroke: rgba(var(--v-theme-on-surface), .25); stroke-dasharray: 8 6; }
 .drop-zone, .placed-module { position: absolute; border: 1px solid rgba(var(--v-border-color), .35); border-radius: 3px; padding: 6px; overflow: hidden; font-size: clamp(10px, 1vw, 14px); }
 .drop-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgb(var(--v-theme-surface)); color: rgba(var(--v-theme-on-surface), .6); border-style: dashed; }

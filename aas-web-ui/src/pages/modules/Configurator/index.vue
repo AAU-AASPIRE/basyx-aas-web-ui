@@ -176,7 +176,7 @@
   import { processLine, writeProcess } from '../ProcessSequence/skills/skillService'
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
-  import { asset, children, clone, coordinate, entry, families, isProduct, kind, label, newProduct, submodel } from './model'
+  import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
   import { orderDetails, releaseOrder } from './orders'
   import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
@@ -352,7 +352,7 @@
   function create () {
     try {
       if (models.value.some(model => model.shell.id === newId.value.trim())) throw new Error('That AAS identifier already exists.')
-      const referenceName = { vial: 'Vial2mLAAS', syringe: 'PrefilledSyringe1mLAAS', cartridge: 'Cartridge3mLAAS' }[family.value]
+      const referenceName = { vial: 'Vial2mL', syringe: 'PrefilledSyringe1mL', cartridge: 'Cartridge3mL' }[family.value]
       const reference = baselines.value.find(item => item.shell.idShort === referenceName && isProduct(item))
       const model = newProduct(family.value, newName.value, newId.value.trim(), reference)
       models.value.push(model)
@@ -407,8 +407,8 @@
     error.value = ''
     notice.value = ''
     try {
-      const assets = new Set(children(entry(system.value)).map(node => node.globalAssetId))
-      const count = await repository.recordCoordinates(models.value.filter(model => assets.has(asset(model))))
+      const nodes = children(entry(system.value))
+      const count = await repository.recordCoordinates(models.value.filter(model => nodes.some(node => isAsset(node, model))))
       if (ticket !== generation) return
       await refresh()
       notice.value = `Recorded ${count} coordinate points in InfluxDB.`

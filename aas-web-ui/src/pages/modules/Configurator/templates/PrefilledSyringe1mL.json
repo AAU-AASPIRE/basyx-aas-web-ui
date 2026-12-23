@@ -8,7 +8,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
               }
             ]
           },
@@ -129,7 +129,7 @@
           }
         }
       ],
-      "idShort": "PrefilledSyringe1mLAAS",
+      "idShort": "PrefilledSyringe1mL",
       "displayName": [
         {
           "language": "en",
@@ -143,7 +143,7 @@
         }
       ],
       "modelType": "AssetAdministrationShell",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL",
       "assetInformation": {
         "assetKind": "Type",
         "globalAssetId": "https://smartproductionlab.aau.dk/assets/PrefilledSyringe1mL",
@@ -155,7 +155,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
             }
           ]
         },
@@ -164,7 +164,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
             }
           ]
         },
@@ -173,7 +173,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
             }
           ]
         },
@@ -191,7 +191,7 @@
           "keys": [
             {
               "type": "Submodel",
-              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate"
+              "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/Nameplate"
             }
           ]
         }
@@ -200,449 +200,6 @@
   ],
   "submodels": [
     {
-      "embeddedDataSpecifications": [
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "class"
-              }
-            ],
-            "value": "Nameplate"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "URIOfTheProduct"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "URIOfTheProduct"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "ManufacturerName"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ManufacturerName"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "ManufacturerProductDesignation"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ManufacturerProductDesignation"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "AddressInformation"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "AddressInformation"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "04f6ca6f123e429eb9d7be17f6e088a6"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ManufacturerProductRoot"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "474294d9c23142ab95a1c394bd94fe4d"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ManufacturerProductFamily"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "32398532bd9c4e69ba7803a92be9a2a6"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ManufacturerProductType"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "OrderCodeOfManufacturer"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "OrderCodeOfManufacturer"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "27fccd8ec4e14a1fa7281e5abda4a933"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "ProductArticleNumberOfManufacturer"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "6f4237723f9e48349479710c3b961088"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "SerialNumber"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "YearOfConstruction"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "YearOfConstruction"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "dac226aa62bf456eb48305fd026f663b"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "DateOfManufacture"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "5b7419b5fbb94ea8933b16a6d4dc268a"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "HardwareVersion"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "dd67d641509f4d4a9f60393c8aca8b14"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "FirmwareVersion"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "81be2ed857064ff99a247cb0890fe6bd"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "SoftwareVersion"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "CountryOfOrigin"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "CountryOfOrigin"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "0ab047faff154ef4a18112615d93da2b"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "UniqueFacilityIdentifier"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "8449158eb52646f0991efb2d9134de67"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "CompanyLogo"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "f158d7bae75e47b59447c0a2feb5a3f6"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "Markings"
-          }
-        },
-        {
-          "dataSpecification": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "1dbd851197264a1b82384b93dfb6fa03"
-              }
-            ]
-          },
-          "dataSpecificationContent": {
-            "modelType": "DataSpecificationIec61360",
-            "preferredName": [
-              {
-                "language": "en",
-                "text": "attribute"
-              }
-            ],
-            "value": "AssetSpecificProperties"
-          }
-        }
-      ],
       "idShort": "Nameplate",
       "description": [
         {
@@ -651,66 +208,56 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/Nameplate",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/Nameplate",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
           {
             "type": "GlobalReference",
-            "value": "https://admin-shell.io/idta/nameplate/3/0/Nameplate"
+            "value": "https://admin-shell.io/idta/cds/nameplate/4"
           }
         ]
       },
       "submodelElements": [
         {
-          "idShort": "URIOfTheProduct",
+          "idShort": "ProductTypeId",
+          "description": [
+            {
+              "language": "en",
+              "text": "unique global identification of a product type using an uniform resource identifier (URI)"
+            }
+          ],
           "modelType": "Property",
           "semanticId": {
             "type": "ExternalReference",
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "0112/2///61987#ABN590#002"
+                "value": "0112//2///61360_7#CBA057#001"
               }
             ]
           },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-ABH173#003"
-                }
-              ]
-            }
-          ],
           "value": "https://smartproductionlab.aau.dk/assets/PrefilledSyringe1mL",
           "valueType": "xs:anyURI"
         },
         {
           "idShort": "ManufacturerName",
+          "description": [
+            {
+              "language": "en",
+              "text": "designation of the entity, company or organization responsible for the manufacturing of the product"
+            }
+          ],
           "modelType": "MultiLanguageProperty",
           "semanticId": {
             "type": "ExternalReference",
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "0112/2///61987#ABA565#009"
+                "value": "0112//2///61360_7#CBA031#001"
               }
             ]
           },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAO677#004"
-                }
-              ]
-            }
-          ],
           "value": [
             {
               "language": "en",
@@ -719,169 +266,11 @@
           ]
         },
         {
-          "idShort": "ManufacturerProductDesignation",
-          "modelType": "MultiLanguageProperty",
-          "semanticId": {
-            "type": "ExternalReference",
-            "keys": [
-              {
-                "type": "GlobalReference",
-                "value": "0112/2///61987#ABA567#009"
-              }
-            ]
-          },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAW338#003"
-                }
-              ]
-            }
-          ],
-          "value": [
-            {
-              "language": "en",
-              "text": "Prefilled syringe 1 mL"
-            }
-          ]
-        },
-        {
-          "embeddedDataSpecifications": [
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "AddressInformation"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "class"
-                  }
-                ],
-                "value": "AddressInformation"
-              }
-            },
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "Street"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "attribute"
-                  }
-                ],
-                "value": "Street"
-              }
-            },
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "Zipcode"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "attribute"
-                  }
-                ],
-                "value": "Zipcode"
-              }
-            },
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "CityTown"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "attribute"
-                  }
-                ],
-                "value": "CityTown"
-              }
-            },
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "NationalCode"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "attribute"
-                  }
-                ],
-                "value": "NationalCode"
-              }
-            },
-            {
-              "dataSpecification": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "fe22dab476154a64873ed2827c695c36"
-                  }
-                ]
-              },
-              "dataSpecificationContent": {
-                "modelType": "DataSpecificationIec61360",
-                "preferredName": [
-                  {
-                    "language": "en",
-                    "text": "attribute"
-                  }
-                ],
-                "value": "AddressOfAdditionalLink"
-              }
-            }
-          ],
           "idShort": "AddressInformation",
           "description": [
             {
               "language": "en",
-              "text": "Note: this set of information is defined by SMT drop-in \"Address Information\""
+              "text": "properties providing the manufacturer contact information\n\nNOTE: The manufacturer contact information of the type plate, if defined by regulations."
             }
           ],
           "modelType": "SubmodelElementCollection",
@@ -890,168 +279,170 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://admin-shell.io/zvei/nameplate/1/0/ContactInformations/AddressInformation"
+                "value": "0112//2///61360_7#AAS002#002"
               }
             ]
           },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "https://admin-shell.io/smt-dropin/smt-dropin-use/1/0"
-                }
-              ]
-            },
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0112/2///61360_7#AAS002#001"
-                }
-              ]
-            },
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAQ837#008/0173-1#01-ADR448#008"
-                }
-              ]
-            }
-          ],
           "value": [
             {
-              "idShort": "Street",
+              "idShort": "StreetName",
+              "description": [
+                {
+                  "language": "en",
+                  "text": "street name of the building where an organization is located"
+                }
+              ],
               "modelType": "MultiLanguageProperty",
               "semanticId": {
                 "type": "ExternalReference",
                 "keys": [
                   {
                     "type": "GlobalReference",
-                    "value": "0173-1#02-AAO128#002"
+                    "value": "0112//2///61360_7#CBA072#001"
                   }
                 ]
               },
               "value": [
                 {
                   "language": "en",
-                  "text": "Fibigerstr\u00e6de 14"
+                  "text": "Fibigerstræde"
                 }
               ]
             },
             {
-              "idShort": "Zipcode",
+              "idShort": "StreetNo",
+              "description": [
+                {
+                  "language": "en",
+                  "text": "identification number of an entrance to a building related to a domain defined by the street as issued by the local authorities\n\nsynonym: house number"
+                }
+              ],
+              "modelType": "Property",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0112//2///61360_7#CBA093#001"
+                  }
+                ]
+              },
+              "value": "14",
+              "valueType": "xs:string"
+            },
+            {
+              "idShort": "PostalCode",
+              "description": [
+                {
+                  "language": "en",
+                  "text": "zip/postal code of the area in which an organization is located"
+                }
+              ],
+              "modelType": "Property",
+              "semanticId": {
+                "type": "ExternalReference",
+                "keys": [
+                  {
+                    "type": "GlobalReference",
+                    "value": "0112//2///61360_7#CBA073#001"
+                  }
+                ]
+              },
+              "value": "9220",
+              "valueType": "xs:string"
+            },
+            {
+              "idShort": "CityName",
+              "description": [
+                {
+                  "language": "en",
+                  "text": "city or town where the company or organization is located"
+                }
+              ],
               "modelType": "MultiLanguageProperty",
               "semanticId": {
                 "type": "ExternalReference",
                 "keys": [
                   {
                     "type": "GlobalReference",
-                    "value": "0173-1#02-AAO129#002"
+                    "value": "0112//2///61360_7#CBA076#001"
                   }
                 ]
               },
               "value": [
                 {
                   "language": "en",
-                  "text": "9220"
+                  "text": "Aalborg Øst"
                 }
               ]
             },
             {
-              "idShort": "CityTown",
-              "modelType": "MultiLanguageProperty",
+              "idShort": "CountryCode",
+              "description": [
+                {
+                  "language": "en",
+                  "text": "two-letter country code (ISO 3166-1 alpha-2 code)\n\nNOTE: a value list with all country codes is available in IEC CDD, IRDI 0112//2///61360_7#CEA008#001"
+                }
+              ],
+              "modelType": "Property",
               "semanticId": {
                 "type": "ExternalReference",
                 "keys": [
                   {
                     "type": "GlobalReference",
-                    "value": "0173-1#02-AAO132#002"
+                    "value": "0112//2///61360_7#CBA015#001"
                   }
                 ]
               },
-              "value": [
-                {
-                  "language": "en",
-                  "text": "Aalborg \u00d8st"
-                }
-              ]
-            },
-            {
-              "idShort": "NationalCode",
-              "modelType": "MultiLanguageProperty",
-              "semanticId": {
-                "type": "ExternalReference",
-                "keys": [
-                  {
-                    "type": "GlobalReference",
-                    "value": "0173-1#02-AAO134#002"
-                  }
-                ]
-              },
-              "value": [
-                {
-                  "language": "en",
-                  "text": "DK"
-                }
-              ]
+              "value": "DK",
+              "valueType": "xs:string"
             }
           ]
         },
         {
-          "idShort": "OrderCodeOfManufacturer",
-          "modelType": "Property",
+          "idShort": "ModelNameOfProduct",
+          "description": [
+            {
+              "language": "en",
+              "text": "third level of a product description hierarchy as defined by the manufacturer, being the article or product designation under which the article or product is marketed\n\nNOTE: If there are more or fewer levels in the product description hierarchy, this property is used for the lowest level.\n\nsynonym: ManufacturerProductDesignation"
+            }
+          ],
+          "modelType": "MultiLanguageProperty",
           "semanticId": {
             "type": "ExternalReference",
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "0112/2///61987#ABA950#008"
+                "value": "0112//2///61360_7#CBA039#001"
               }
             ]
           },
-          "supplementalSemanticIds": [
+          "value": [
             {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAO227#004"
-                }
-              ]
+              "language": "en",
+              "text": "Prefilled syringe 1 mL"
             }
-          ],
-          "value": "PFS-1ML",
-          "valueType": "xs:string"
+          ]
         },
         {
-          "idShort": "YearOfConstruction",
+          "idShort": "OrderCodeOfProduct",
+          "description": [
+            {
+              "language": "en",
+              "text": "unique combination of numbers and letters used to configure and order the product instance\n\nsynonym: OrderCodeOfManufacturer, config ID"
+            }
+          ],
           "modelType": "Property",
           "semanticId": {
             "type": "ExternalReference",
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "0112/2///61987#ABP000#002"
+                "value": "0112//2///61360_7#CBA041#001"
               }
             ]
           },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAP906#003"
-                }
-              ]
-            }
-          ],
-          "value": "2026",
+          "value": "PFS-1ML",
           "valueType": "xs:string"
         },
         {
@@ -1059,7 +450,7 @@
           "description": [
             {
               "language": "en",
-              "text": "Note: Country codes defined accord. to DIN EN ISO 3166-1 alpha-2 codes"
+              "text": "country where the product was manufactured\n\nNOTE: two-letter country code in accordance with ISO 3166-1 (alpha-2 code) to be used; a value list with all country codes is available in IEC CDD, IRDI 0112//2///61360_7#CEA008#001"
             }
           ],
           "modelType": "Property",
@@ -1068,21 +459,10 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "0112/2///61987#ABP462#001"
+                "value": "0112//2///61360_7#CBA034#001"
               }
             ]
           },
-          "supplementalSemanticIds": [
-            {
-              "type": "ExternalReference",
-              "keys": [
-                {
-                  "type": "GlobalReference",
-                  "value": "0173-1#02-AAO259#007"
-                }
-              ]
-            }
-          ],
           "value": "DK",
           "valueType": "xs:string"
         }
@@ -1096,7 +476,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
               }
             ]
           },
@@ -1183,7 +563,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -1382,7 +762,7 @@
           "description": [
             {
               "language": "en",
-              "text": "ArcheType of the Submodel, there are three allowed enumeration entries: 1. \u201cFull\u201d, 2. \u201cOneDown\u201d and 3. \u201cOneUp\u201d. "
+              "text": "ArcheType of the Submodel, there are three allowed enumeration entries: 1. “Full”, 2. “OneDown” and 3. “OneUp”. "
             }
           ],
           "modelType": "Property",
@@ -1408,7 +788,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
               }
             ]
           },
@@ -1453,7 +833,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -2290,7 +1670,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2538,7 +1918,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -2595,7 +1975,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                               },
                               {
                                 "type": "SubmodelElementCollection",
@@ -2643,7 +2023,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -3446,7 +2826,7 @@
                             "keys": [
                               {
                                 "type": "Submodel",
-                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/HierarchicalStructures"
+                                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/HierarchicalStructures"
                               },
                               {
                                 "type": "Entity",
@@ -3549,7 +2929,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -4174,7 +3554,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -4205,7 +3585,7 @@
             "keys": [
               {
                 "type": "GlobalReference",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
               }
             ]
           },
@@ -4229,7 +3609,7 @@
         }
       ],
       "modelType": "Submodel",
-      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription",
+      "id": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription",
       "semanticId": {
         "type": "ExternalReference",
         "keys": [
@@ -4930,7 +4310,7 @@
                             "keys": [
                               {
                                 "type": "GlobalReference",
-                                "value": "https://admin-shell.io/idta/CapabilityPropertyEnumType/Range/1/0"
+                                "value": "https://admin-shell.io/idta/CapabilityPropertyType/Range/1/0"
                               }
                             ]
                           },
@@ -6436,7 +5816,7 @@
             "keys": [
               {
                 "type": "AssetAdministrationShell",
-                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
               }
             ]
           }
@@ -7010,7 +6390,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -7038,7 +6418,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -7116,7 +6496,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -7664,7 +7044,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -7692,7 +7072,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -7770,7 +7150,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -8318,7 +7698,7 @@
                     "keys": [
                       {
                         "type": "AssetAdministrationShell",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL"
                       }
                     ]
                   }
@@ -8346,7 +7726,7 @@
                     "keys": [
                       {
                         "type": "Submodel",
-                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/ProcessParameters"
+                        "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/ProcessParameters"
                       },
                       {
                         "type": "SubmodelElementCollection",
@@ -8424,7 +7804,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mLAAS/submodels/CapabilityDescription"
+                            "value": "https://smartproductionlab.aau.dk/aas/PrefilledSyringe1mL/submodels/CapabilityDescription"
                           },
                           {
                             "type": "SubmodelElementCollection",
