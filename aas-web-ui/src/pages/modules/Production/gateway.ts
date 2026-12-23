@@ -1,0 +1,126 @@
+/** The line's gateway (aaspire-mas ``aaspire_mas.gateway``): the line's PackML state and unit mode, its
+ * commands, and the state and mode of each machine below it (a module's agent, the table's). */
+
+/** PackML's unit modes (ISA-TR88.00.02), as the line and every module take them. */
+export const UNIT_MODES = ['Production', 'Maintenance', 'Manual'] as const
+export type UnitMode = typeof UNIT_MODES[number]
+
+/** A machine below the line, as its agent publishes it (``resource/<agent>/state``). */
+export interface Machine {
+  agent: string
+  kind: string
+  state?: string | null
+  mode?: string | null
+  /** It takes work: not taken out, in Execute, the line in Production. */
+  available?: boolean
+  /** Taken out of the line by a person's order: the operator's, not followed by the line. */
+  taken_out?: boolean
+  /** What its skills use up or fill, by name (aaspire-mas ``protocols/stock.py``). */
+  stock?: Record<string, Stock>
+}
+
+/** A module's stock: a supply that runs out (stoppers, the infeed nest) or a collection that fills up (the
+ * outfeed nest). Capacity 0: off, never runs out. */
+export interface Stock {
+  name: string
+  capacity: number
+  level: number
+  low: number
+  collect: boolean
+  nest?: string | null
+  /** Units left in a supply, slots free in a collection. */
+  left: number
+  empty: boolean
+  /** The call to refill or empty it is out. */
+  calling: boolean
+  call: 'Replenish' | 'TakeAway'
+  slot?: number
+  nest_name?: string
+}
+
+/** The nests the robots pick from and place in, by the name a stock gives (``NESTS``). */
+export const NESTS: Record<string, string> = {
+  'vial-18': '12 vials, 18 mm',
+  'vial-10': '21 vials, 10 mm',
+  'syringe': '21 prefilled syringes',
+  'cartridge': '21 cartridges',
+}
+
+/** One stock of one machine, as the stock card lists it. */
+export interface StockRow { agent: string, stock: Stock }
+
+/** Every machine's stocks: the ones calling first (empty before low), then by machine and name. */
+export function stockRows (machines: Machine[]): StockRow[] {
+  const rank = (stock: Stock) => stock.empty ? 0 : (stock.calling ? 1 : 2)
+  return machines.flatMap(machine => Object.values(machine.stock ?? {}).map(stock => ({ agent: machine.agent, stock })))
+    .toSorted((a, b) => rank(a.stock) - rank(b.stock) || a.agent.localeCompare(b.agent) || a.stock.name.localeCompare(b.stock.name))
+}
+
+/** How much is left or free: "3 of 7 left", "4 of 21 slots free", "off". */
+export function stockLabel (stock: Stock): string {
+  if (stock.capacity === 0) {
+    return 'off: never runs out'
+  }
+  return stock.collect ? `${stock.left} of ${stock.capacity} ${stock.nest ? 'slots ' : ''}free` : `${stock.left} of ${stock.capacity} left`
+}
+
+/** Its call, for an operator or a robot: what to do and where. */
+export function stockCall (row: StockRow): string {
+  const { agent, stock } = row
+  const what = stock.collect ? `take the full ${stock.nest_name ?? stock.name} away from ${agent}` : `refill ${agent}'s ${stock.name}`
+  return `${stock.empty ? (stock.collect ? 'Full' : 'Empty') : 'Low'}: ${what}`
+}
+
+export interface CommandEntry {
+  command: string
+  by: string
+  why: string
+  time: number
+  accepted: boolean
+  state: string
+  mode?: string
+  refused?: string
+  not_followed?: string[]
+}
+
+/** What ``GET /line`` answers. */
+export interface LineView {
+  state: string
+  mode?: UnitMode
+  since: number
+  orchestrator: 'mas' | 'bt'
+  /** Each command: whether the line takes it now. */
+  commands: Record<string, boolean>
+  machines?: Machine[]
+  last?: CommandEntry[]
+}
+
+/** Who gives the commands from here (the gateway journals it with each). */
+export const BY = 'operator (web UI)'
+
+/** The machines by state, for a line of chips: "3 Stopped, 1 Execute" (and the modes when not all the line's). */
+export function machinesSummary (machines: Machine[], mode?: string): string {
+  if (machines.length === 0) {
+    return 'no machine has reported'
+  }
+  const counts = new Map<string, number>()
+  for (const machine of machines) {
+    const state = machine.state ?? 'no state'
+    counts.set(state, (counts.get(state) ?? 0) + 1)
+  }
+  const states = [...counts].map(([state, count]) => `${count} ${state}`).join(', ')
+  const astray = machines.filter(machine => machine.mode && mode && machine.mode !== mode)
+  return astray.length > 0 ? `${states}; not in ${mode}: ${astray.map(machine => `${machine.agent} (${machine.mode})`).join(', ')}` : states
+}
+
+/** Whether every machine has followed the line: in its state's resting counterpart and its mode. */
+export function followed (view: LineView): boolean {
+  const resting: Record<string, string[]> = { Stopped: ['Stopped'], Aborted: ['Aborted', 'Stopped'], Execute: ['Execute'], Idle: ['Execute'], Held: ['Execute'] } // (Stopping, Resetting: under way)
+  const wanted = resting[view.state]
+  return (view.machines ?? []).every(machine => {
+    if (machine.taken_out) {
+      return true // its operator's: the line does not wait for it
+    }
+    return (!wanted || !machine.state || wanted.includes(machine.state)) && (!machine.mode || !view.mode || machine.mode === view.mode)
+  })
+}

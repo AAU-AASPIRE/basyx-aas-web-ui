@@ -24,7 +24,7 @@
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="refresh">Read the AAS server again</v-btn>
     </div>
 
-    <LineControls class="mb-4" :connected="false" />
+    <LineControls class="mb-4" />
 
     <div class="d-flex align-center ga-2 mb-3 text-body-small flex-wrap">
       <v-icon :color="stream.color" icon="mdi-circle" size="x-small" />
@@ -91,6 +91,8 @@
 
           <v-card-text v-if="board.listed.length === 0">No module is placed on this table yet.</v-card-text>
         </v-card>
+
+        <StockCard class="mt-4" />
 
         <v-card
           border
@@ -168,6 +170,7 @@
   import type { AasRobot, Robot } from './robots'
   import { asset, children, entry, kind, label, TABLE_AAS } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
+  import StockCard from './components/StockCard.vue'
   import TableBoard from './components/TableBoard.vue'
   import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
   import { stateColor } from './health'
