@@ -68,7 +68,8 @@ export function newProduct (family: string, name: string, id: string, reference?
   if (root) {
     root.displayName = clone(model.shell.displayName)
   }
-  const designation = field(submodel(model, 'Nameplate'), 'ManufacturerProductDesignation')
+  const nameplate = submodel(model, 'Nameplate')
+  const designation = field(nameplate, 'ModelNameOfProduct') ?? field(nameplate, 'ManufacturerProductDesignation') // 4.0, 3.0
   if (designation) {
     designation.value = clone(model.shell.displayName)
   }

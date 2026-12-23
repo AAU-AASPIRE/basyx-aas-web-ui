@@ -2,7 +2,7 @@
   <v-card border rounded="lg">
     <v-card-title class="d-flex flex-column flex-sm-row align-start align-sm-center ga-2 px-4 py-3">
       <span class="text-h6">General Product Passport Information</span>
-      <v-chip color="primary" size="small" variant="tonal">Digital Nameplate v3.0</v-chip>
+      <v-chip color="primary" size="small" variant="tonal">Digital Nameplate</v-chip>
     </v-card-title>
 
     <v-card-text class="pt-0 px-0 px-sm-4 pb-4">
@@ -23,7 +23,7 @@
         v-else-if="!hasNameplateSubmodel"
         class="mx-4"
         icon="mdi-alert-outline"
-        text="No Digital Nameplate v3.0 submodel was found for the selected AAS."
+        text="No Digital Nameplate (v3.0 or v4.0) submodel was found for the selected AAS."
         type="warning"
         variant="tonal"
       />
@@ -87,7 +87,10 @@
     submodelElements?: Array<Record<string, unknown>>
   }
 
-  const semanticIdDigitalNameplate = 'https://admin-shell.io/idta/nameplate/3/0/Nameplate'
+  const semanticIdsDigitalNameplate = [
+    'https://admin-shell.io/idta/cds/nameplate/4',
+    'https://admin-shell.io/idta/nameplate/3/0/Nameplate',
+  ]
 
   const aasStore = useAASStore()
   const { resolveSubmodelBySemanticId } = useDppSubmodelResolver()
@@ -130,10 +133,11 @@
       return
     }
 
-    const resolvedNameplate = (await resolveSubmodelBySemanticId(
-      selectedAas.value,
-      semanticIdDigitalNameplate,
-    )) as SubmodelWithPath
+    let resolvedNameplate = {} as SubmodelWithPath
+    for (const semanticId of semanticIdsDigitalNameplate) {
+      resolvedNameplate = (await resolveSubmodelBySemanticId(selectedAas.value, semanticId)) as SubmodelWithPath
+      if (resolvedNameplate && Object.keys(resolvedNameplate).length > 0) break
+    }
 
     if (!resolvedNameplate || Object.keys(resolvedNameplate).length === 0) {
       isLoading.value = false
@@ -159,6 +163,15 @@
     }
 
     const productPropertyIdShorts = [
+      'UniqueProductIdentifier',
+      'ProductBatchOrLotId',
+      'ProductTypeId',
+      'ModelNameOfProduct',
+      'TypeNameOfProduct',
+      'FamilyNameOfProduct',
+      'CodeOfProduct',
+      'OrderCodeOfProduct',
+      'ArticleNumber',
       'URIOfTheProduct',
       'ManufacturerProductDesignation',
       'ManufacturerProductRoot',
@@ -175,7 +188,7 @@
       'CountryOfOrigin',
     ]
 
-    const manufacturerPropertyIdShorts = ['ManufacturerName', 'UniqueFacilityIdentifier', 'CompanyLogo']
+    const manufacturerPropertyIdShorts = ['ManufacturerName', 'ManufacturerId', 'UniqueFacilityIdentifier', 'FacilityId', 'CompanyLogo']
 
     for (const sme of nameplateSubmodel.value.submodelElements) {
       for (const idShort of productPropertyIdShorts) {
