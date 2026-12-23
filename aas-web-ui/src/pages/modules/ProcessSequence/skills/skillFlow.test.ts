@@ -11,8 +11,8 @@ import { assignSkill, flowIssues, handedParameter, readFlow, readSkills, withFlo
 /** The filling module as iec61499-mgmt-py's modreg describes it (ARSO 0.9): its Skills submodel and those of its components. */
 const base = 'https://smartproductionlab.aau.dk/aas'
 const submodel = (shell: string) => structuredClone((fixture.submodels as AasElement[]).find(model => model.id === `${base}/${shell}/submodels/Skills`)!)
-const moduleSkills = submodel('FillingModuleAAS')
-const catalog = ['FillingModuleAAS', 'FillingLinearAxisAAS', 'FillingPumpAAS', 'FillingScaleAAS'].flatMap(shell => readSkills(submodel(shell), `${base}/${shell}`))
+const moduleSkills = submodel('FillingModule')
+const catalog = ['FillingModule', 'FillingLinearAxis', 'FillingPump', 'FillingScale'].flatMap(shell => readSkills(submodel(shell), `${base}/${shell}`))
 const dispensing = catalog.find(skill => skill.idShort === 'Dispensing')!
 const child = (element: AasElement, ...path: string[]) => path.reduce((found, idShort) => members(found).find(item => item.idShort === idShort)!, element)
 /** What a reader of the AAS sees of an element: no descriptions, which only the vendor's tool writes. */
@@ -33,7 +33,7 @@ describe('skills of a resource as flows', () => {
     expect(catalog.filter(skill => skill.kind === 'Composite').map(skill => skill.idShort)).toEqual(['Dispensing'])
     expect(catalog.filter(skill => skill.kind === 'ModuleControl').map(skill => skill.idShort)).toEqual(['Occupy', 'Release', 'Reset', 'Start', 'Stop', 'Abort', 'Clear'])
     expect(catalog.filter(skill => skill.kind === 'Primitive').map(skill => `${skill.aasId.split('/').at(-1)}.${skill.idShort}`)).toEqual([
-      'FillingLinearAxisAAS.Home', 'FillingLinearAxisAAS.MoveAxis', 'FillingPumpAAS.Dispense', 'FillingScaleAAS.Tare', 'FillingScaleAAS.Weigh'])
+      'FillingLinearAxis.Home', 'FillingLinearAxis.MoveAxis', 'FillingPump.Dispense', 'FillingScale.Tare', 'FillingScale.Weigh'])
     expect(dispensing.inputs).toMatchObject([{ idShort: 'Volume', unit: 'mL', minValue: 0.5, maxValue: 10, defaultValue: '1.0' }])
     expect(dispensing.outputs.map(output => [output.idShort, output.unit])).toEqual([['Weight', 'g']])
     expect(dispensing.flows).toEqual(['Start', 'Stop'])
@@ -43,8 +43,8 @@ describe('skills of a resource as flows', () => {
   it('reads the steps of a command as editor nodes', () => {
     const steps = readFlow(moduleSkills, 'Dispensing', 'Start') as StepNode[]
     expect(steps.map(step => [step.id, step.kind, step.skillId, step.resourceAasId.split('/').at(-1)])).toEqual([
-      ['NeedleDown', 'step', 'MoveAxis', 'FillingLinearAxisAAS'], ['Dispense', 'step', 'Dispense', 'FillingPumpAAS'],
-      ['Home', 'step', 'Home', 'FillingLinearAxisAAS'], ['Weigh', 'step', 'Weigh', 'FillingScaleAAS']])
+      ['NeedleDown', 'step', 'MoveAxis', 'FillingLinearAxis'], ['Dispense', 'step', 'Dispense', 'FillingPump'],
+      ['Home', 'step', 'Home', 'FillingLinearAxis'], ['Weigh', 'step', 'Weigh', 'FillingScale']])
     expect(steps[0]!.bindings).toMatchObject([{ name: 'Position', value: '40.0', source: null }])
     expect(steps[1]!.bindings.map(binding => [binding.name, binding.value, handedParameter(binding)])).toEqual([['Volume', '', 'Volume'], ['FlowRate', '1.0', '']])
     expect(steps[3]!.outputs).toMatchObject([{ id: 'Weight', name: 'Weight', type: 'number', unit: 'g' }])

@@ -1,0 +1,3910 @@
+{
+ "description": [
+  {
+   "language": "en",
+   "text": "The ways the product can be made on the line, each a graph a unit may go through."
+  }
+ ],
+ "id": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures",
+ "idShort": "ProcessStructures",
+ "modelType": "Submodel",
+ "semanticId": {
+  "keys": [
+   {
+    "type": "GlobalReference",
+    "value": "https://smartproductionlab.aau.dk/ProcessStructures/1/0/Submodel"
+   }
+  ],
+  "type": "ExternalReference"
+ },
+ "submodelElements": [
+  {
+   "description": [
+    {
+     "language": "en",
+     "text": "A graph a unit may go through: its roles, its processes, their order and their guards."
+    }
+   ],
+   "idShort": "Main",
+   "modelType": "SubmodelElementCollection",
+   "semanticId": {
+    "keys": [
+     {
+      "type": "GlobalReference",
+      "value": "https://smartproductionlab.aau.dk/ProcessStructure/3/0"
+     }
+    ],
+    "type": "ExternalReference"
+   },
+   "value": [
+    {
+     "description": [
+      {
+       "language": "en",
+       "text": "The resources the process needs, one Role each."
+      }
+     ],
+     "idShort": "Roles",
+     "modelType": "SubmodelElementCollection",
+     "semanticId": {
+      "keys": [
+       {
+        "type": "GlobalReference",
+        "value": "https://smartproductionlab.aau.dk/ProcessStructure/Roles/1/0"
+       }
+      ],
+      "type": "ExternalReference"
+     },
+     "value": [
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A resource the process needs: its type; filled per unit by one instance, which every leaf referencing it runs on."
+        }
+       ],
+       "idShort": "Shuttle",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#ResourceRole"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The type AAS the role's instances are derived from (derivedFrom); its candidates are the line's instances of it."
+          }
+         ],
+         "idShort": "Type",
+         "modelType": "ReferenceElement",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/Type/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#roleType"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "value": {
+          "keys": [
+           {
+            "type": "AssetAdministrationShell",
+            "value": "https://smartproductionlab.aau.dk/aas/types/PlanarShuttle"
+           }
+          ],
+          "type": "ModelReference"
+         }
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A resource the process needs: its type; filled per unit by one instance, which every leaf referencing it runs on."
+        }
+       ],
+       "idShort": "FillingModule",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#ResourceRole"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The type AAS the role's instances are derived from (derivedFrom); its candidates are the line's instances of it."
+          }
+         ],
+         "idShort": "Type",
+         "modelType": "ReferenceElement",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/Type/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#roleType"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "value": {
+          "keys": [
+           {
+            "type": "AssetAdministrationShell",
+            "value": "https://smartproductionlab.aau.dk/aas/types/Module"
+           }
+          ],
+          "type": "ModelReference"
+         }
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A resource the process needs: its type; filled per unit by one instance, which every leaf referencing it runs on."
+        }
+       ],
+       "idShort": "UnloadingModule",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#ResourceRole"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The type AAS the role's instances are derived from (derivedFrom); its candidates are the line's instances of it."
+          }
+         ],
+         "idShort": "Type",
+         "modelType": "ReferenceElement",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/Type/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#roleType"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "value": {
+          "keys": [
+           {
+            "type": "AssetAdministrationShell",
+            "value": "https://smartproductionlab.aau.dk/aas/types/UnloadingModule"
+           }
+          ],
+          "type": "ModelReference"
+         }
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A resource the process needs: its type; filled per unit by one instance, which every leaf referencing it runs on."
+        }
+       ],
+       "idShort": "RejectionStation",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#ResourceRole"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The instances the role is restricted to (e.g. those qualified for the product); without it, every instance of its Type."
+          }
+         ],
+         "idShort": "Only",
+         "modelType": "SubmodelElementList",
+         "orderRelevant": true,
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/Only/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#restrictedTo"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "typeValueListElement": "ReferenceElement",
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "An AAS (a model reference to it)."
+            }
+           ],
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Role/Instance/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "value": {
+            "keys": [
+             {
+              "type": "AssetAdministrationShell",
+              "value": "https://smartproductionlab.aau.dk/aas/RejectionStation"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": [
+      {
+       "language": "en",
+       "text": "The processes a unit goes through, every one a leaf."
+      }
+     ],
+     "idShort": "Processes",
+     "modelType": "SubmodelElementCollection",
+     "semanticId": {
+      "keys": [
+       {
+        "type": "GlobalReference",
+        "value": "https://smartproductionlab.aau.dk/ProcessStructure/Processes/1/0"
+       }
+      ],
+      "type": "ExternalReference"
+     },
+     "value": [
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Occupy a shuttle"
+        }
+       ],
+       "idShort": "OccupyShuttle",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Occupying"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Shuttle"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "MoveToPosition (to the module)"
+        }
+       ],
+       "idShort": "MoveToModule",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Transporting"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Shuttle"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Occupy the filling module"
+        }
+       ],
+       "idShort": "OccupyModule",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Occupying"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "FillingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Filling"
+        }
+       ],
+       "idShort": "Filling",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Filling"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "FillingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Release the filling module"
+        }
+       ],
+       "idShort": "ReleaseModule",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Releasing"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "FillingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "MoveToPosition (to unloading)"
+        }
+       ],
+       "idShort": "MoveToUnloading",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Transporting"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Shuttle"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Occupy the unloading station"
+        }
+       ],
+       "idShort": "OccupyUnloading",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Occupying"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "UnloadingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Unloading"
+        }
+       ],
+       "idShort": "Unloading",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Unloading"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "UnloadingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Release the unloading station"
+        }
+       ],
+       "idShort": "ReleaseUnloading",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Releasing"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "UnloadingModule"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "MoveToPosition (to rejection)"
+        }
+       ],
+       "idShort": "MoveToRejection",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Transporting"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Shuttle"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Occupy the rejection station"
+        }
+       ],
+       "idShort": "OccupyRejection",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Occupying"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "RejectionStation"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Rejecting"
+        }
+       ],
+       "idShort": "Rejecting",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Rejecting"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "RejectionStation"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Release the rejection station"
+        }
+       ],
+       "idShort": "ReleaseRejection",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Releasing"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "RejectionStation"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "A process: requires one capability, run by a role; realises a product step where it refines one."
+        }
+       ],
+       "displayName": [
+        {
+         "language": "en",
+         "text": "Release the shuttle"
+        }
+       ],
+       "idShort": "ReleaseShuttle",
+       "modelType": "SubmodelElementCollection",
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Process/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "http://www.w3id.org/hsu-aut/css#Process"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ],
+       "value": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "A Container for one capability and all its additional descriptive elements."
+          }
+         ],
+         "idShort": "RequiredCapability",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityContainer/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "idShort": "Capability",
+           "modelType": "Capability",
+           "qualifiers": [
+            {
+             "kind": "ConceptQualifier",
+             "semanticId": {
+              "keys": [
+               {
+                "type": "GlobalReference",
+                "value": "https://admin-shell.io/idta/CapabilityDescription/CapabilityRoleQualifier/Required/1/0"
+               }
+              ],
+              "type": "ExternalReference"
+             },
+             "type": "CapabilityRoleQualifier/Required",
+             "value": "true",
+             "valueType": "xs:boolean"
+            }
+           ],
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://admin-shell.io/idta/CapabilityDescription/Capability/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://smartproductionlab.aau.dk/semantics/Releasing"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "Who runs the leaf (a role) and with what (its subjects, its inputs)."
+          }
+         ],
+         "idShort": "Binding",
+         "modelType": "SubmodelElementCollection",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "value": [
+          {
+           "description": [
+            {
+             "language": "en",
+             "text": "The role whose instance runs the leaf."
+            }
+           ],
+           "idShort": "Resource",
+           "modelType": "ReferenceElement",
+           "semanticId": {
+            "keys": [
+             {
+              "type": "GlobalReference",
+              "value": "https://smartproductionlab.aau.dk/ProcessStructure/Binding/Resource/1/0"
+             }
+            ],
+            "type": "ExternalReference"
+           },
+           "supplementalSemanticIds": [
+            {
+             "keys": [
+              {
+               "type": "GlobalReference",
+               "value": "https://w3id.org/2025/pprl#executedByRole"
+              }
+             ],
+             "type": "ExternalReference"
+            }
+           ],
+           "value": {
+            "keys": [
+             {
+              "type": "Submodel",
+              "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Main"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Roles"
+             },
+             {
+              "type": "SubmodelElementCollection",
+              "value": "Shuttle"
+             }
+            ],
+            "type": "ModelReference"
+           }
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "description": [
+      {
+       "language": "en",
+       "text": "The order of the processes: plain edges, and guarded ones."
+      }
+     ],
+     "idShort": "Precedes",
+     "modelType": "SubmodelElementCollection",
+     "semanticId": {
+      "keys": [
+       {
+        "type": "GlobalReference",
+        "value": "https://smartproductionlab.aau.dk/ProcessStructure/PrecedesSet/1/0"
+       }
+      ],
+      "type": "ExternalReference"
+     },
+     "value": [
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyShuttle"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "OccupyShuttle_MoveToModule",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToModule"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToModule"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "MoveToModule_Filling",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Filling"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyModule"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "OccupyModule_Filling",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Filling"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Filling"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Filling_ReleaseModule",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "ReleaseModule"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToUnloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "MoveToUnloading_OccupyUnloading",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyUnloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyUnloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "OccupyUnloading_Unloading",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Unloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Unloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Unloading_ReleaseUnloading",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "ReleaseUnloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Unloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Unloading_ReleaseShuttle",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "ReleaseShuttle"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToRejection"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "MoveToRejection_OccupyRejection",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyRejection"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "OccupyRejection"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "OccupyRejection_Rejecting",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Rejecting"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Rejecting"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Rejecting_ReleaseRejection",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "ReleaseRejection"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Rejecting"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Rejecting_ReleaseShuttle",
+       "modelType": "RelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "ReleaseShuttle"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "annotations": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The guard: the meaning of an Outcome of first's capability (an ExternalReference)."
+          }
+         ],
+         "idShort": "Outcome",
+         "modelType": "ReferenceElement",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/Outcome/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#whenOutcome"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "value": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/semantics/InTolerance"
+           }
+          ],
+          "type": "ExternalReference"
+         }
+        }
+       ],
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts; second runs only if the guard held then."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Filling"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Filling_MoveToUnloading",
+       "modelType": "AnnotatedRelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToUnloading"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      },
+      {
+       "annotations": [
+        {
+         "description": [
+          {
+           "language": "en",
+           "text": "The guard: the meaning of an Outcome of first's capability (an ExternalReference)."
+          }
+         ],
+         "idShort": "Outcome",
+         "modelType": "ReferenceElement",
+         "semanticId": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/Outcome/1/0"
+           }
+          ],
+          "type": "ExternalReference"
+         },
+         "supplementalSemanticIds": [
+          {
+           "keys": [
+            {
+             "type": "GlobalReference",
+             "value": "https://w3id.org/2025/pprl#whenOutcome"
+            }
+           ],
+           "type": "ExternalReference"
+          }
+         ],
+         "value": {
+          "keys": [
+           {
+            "type": "GlobalReference",
+            "value": "https://smartproductionlab.aau.dk/semantics/OutOfTolerance"
+           }
+          ],
+          "type": "ExternalReference"
+         }
+        }
+       ],
+       "description": [
+        {
+         "language": "en",
+         "text": "First ends before second starts; second runs only if the guard held then."
+        }
+       ],
+       "first": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Filling"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "idShort": "Filling_MoveToRejection",
+       "modelType": "AnnotatedRelationshipElement",
+       "second": {
+        "keys": [
+         {
+          "type": "Submodel",
+          "value": "https://smartproductionlab.aau.dk/aas/Vial2mLFillingSlice/submodels/ProcessStructures"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Main"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "Processes"
+         },
+         {
+          "type": "SubmodelElementCollection",
+          "value": "MoveToRejection"
+         }
+        ],
+        "type": "ModelReference"
+       },
+       "semanticId": {
+        "keys": [
+         {
+          "type": "GlobalReference",
+          "value": "https://smartproductionlab.aau.dk/ProcessStructure/Precedes/1/0"
+         }
+        ],
+        "type": "ExternalReference"
+       },
+       "supplementalSemanticIds": [
+        {
+         "keys": [
+          {
+           "type": "GlobalReference",
+           "value": "https://w3id.org/2025/pprl#directlyPrecedes"
+          }
+         ],
+         "type": "ExternalReference"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

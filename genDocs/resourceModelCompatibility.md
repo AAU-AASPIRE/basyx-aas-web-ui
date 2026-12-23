@@ -16,7 +16,7 @@ outside this authoring module. See the module README for the current behavior.
 
 ## Conclusion
 
-Keep CappingModuleAAS, FillingModuleAAS, InspectionModuleAAS and StopperingModuleAAS
+Keep CappingModule, FillingModule, InspectionModule and StopperingModule
 as the resource contracts. Their capability descriptions are readable and their
 skill links resolve. Production Sequence can already retain their assignments.
 The UI needs an adapter for their operation-based skill structure, semantic
@@ -34,7 +34,7 @@ identifiers also need a deliberate migration.
   RelationshipElements resolved, including operation-variable targets.
 - Each resource yielded one offered capability, but zero skills through the
   current UI skill reader.
-- All four corresponding process requirements in `Vial2mLAAS` matched their
+- All four corresponding process requirements in `Vial2mL` matched their
   respective resource. Its saved sequence loads, and an in-memory conversion
   to the current sequence format preserved all four resource/skill assignments
   and the `Volume -> FillVolume` binding. The converted sequence passed AAS
@@ -48,10 +48,10 @@ All four declare `ContainerType = vial` and a grasp diameter of 6–30 mm.
 
 | Resource | Capability / linked skill | Additional offer | Start recipe inputs | Start domain outputs |
 | --- | --- | --- | --- | --- |
-| CappingModuleAAS | Capping / Capping | Cap diameter 13–20 mm | None | None |
-| FillingModuleAAS | Filling / Dispensing | Volume 0.5–10 mL; absolute fill error 0.05 mL | Volume | Weight (g) |
-| InspectionModuleAAS | Inspection / Inspection | Inspection method: vision | None | TopPassed, SidePassed |
-| StopperingModuleAAS | Stoppering / Stoppering | Stopper diameter 6–20 mm | None | None |
+| CappingModule | Capping / Capping | Cap diameter 13–20 mm | None | None |
+| FillingModule | Filling / Dispensing | Volume 0.5–10 mL; absolute fill error 0.05 mL | Volume | Weight (g) |
+| InspectionModule | Inspection / Inspection | Inspection method: vision | None | TopPassed, SidePassed |
+| StopperingModule | Stoppering / Stoppering | Stopper diameter 6–20 mm | None | None |
 
 Every Start operation additionally takes Session and returns Accepted/ErrorID.
 These are control-protocol fields. Accepted is not an inspection result or proof
@@ -97,7 +97,7 @@ In an in-memory vocabulary-alignment experiment:
   offered error 0.05 mL.
 
 The latter failures describe the declared resource envelope, not a UI parser bug.
-`Vial2mLAAS` already uses the shared vocabulary and matches without this alignment.
+`Vial2mL` already uses the shared vocabulary and matches without this alignment.
 It currently has no required AbsoluteFillError property, so its successful match
 does not check a product accuracy requirement.
 
@@ -107,7 +107,7 @@ does not check a product accuracy requirement.
 compares the referenced CapabilityDescription properties. It does not receive
 the operation's effective Process Parameters or sequence overrides.
 
-Reproduced with an in-memory Vial2mLAAS change: setting FillVolume to 12 mL still
+Reproduced with an in-memory Vial2mL change: setting FillVolume to 12 mL still
 reported a match against the station's 0.5–10 mL range, because its required
 capability still said 2 mL. Explicit semantic associations between effective
 process parameters and capability constraints are needed. Independent tolerance
@@ -122,7 +122,7 @@ supplemental on the skill input), but the UI's automatic assignment currently
 compares only names. A reader adapter alone could therefore leave Volume at its
 1 mL default for a 2 mL recipe.
 
-The existing Vial2mLAAS sequence already has a correct explicit binding and keeps
+The existing Vial2mL sequence already has a correct explicit binding and keeps
 it on round trip. Extend the parameter types/readers to retain semantic IDs, match
 unambiguous compatible meanings and units, and retain explicit source/target
 references. Session should be provided by execution context, not a recipe field.

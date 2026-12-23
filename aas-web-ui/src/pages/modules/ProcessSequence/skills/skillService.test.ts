@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkSkill, findingLine, planSkill, processLine, writeProcess } from './skillService'
 
 const service = 'http://service'
-const shell = 'https://smartproductionlab.aau.dk/aas/FillingModuleAAS'
+const shell = 'https://smartproductionlab.aau.dk/aas/FillingModule'
 
 /** A fetch that records the request and answers with ``status`` and ``body``. */
 function answering (status: number, body: unknown) {
@@ -36,14 +36,14 @@ describe('skill service', () => {
   })
 
   it('has a product\'s process AAS written on a line, and says whether the recipe fits it', async () => {
-    const product = 'https://smartproductionlab.aau.dk/aas/Vial2mLAAS'
-    const line = 'https://smartproductionlab.aau.dk/aas/FillingLineAAS'
-    const { sent, fetcher } = answering(200, { product, process: 'urn:process', idShort: 'Vial2mLOnFillingLineAAS', result: 'Fits', findings: [] })
+    const product = 'https://smartproductionlab.aau.dk/aas/Vial2mL'
+    const line = 'https://smartproductionlab.aau.dk/aas/FillingLine'
+    const { sent, fetcher } = answering(200, { product, process: 'urn:process', idShort: 'Vial2mLOnFillingLine', result: 'Fits', findings: [] })
     const written = await writeProcess(product, { line }, service, fetcher)
     expect(sent[0]!.url).toBe(`${service}/process/${encodeURIComponent(product)}`)
     expect(JSON.parse(sent[0]!.init.body as string)).toEqual({ line })
-    expect(processLine(written)).toBe('Its process AAS Vial2mLOnFillingLineAAS is written: the recipe fits the line.')
+    expect(processLine(written)).toBe('Its process AAS Vial2mLOnFillingLine is written: the recipe fits the line.')
     expect(processLine({ ...written, result: 'DoesNotFit', findings: ['Inspection: not bound'] }))
-      .toBe('Its process AAS Vial2mLOnFillingLineAAS is written, but the recipe does not fit the line: Inspection: not bound.')
+      .toBe('Its process AAS Vial2mLOnFillingLine is written, but the recipe does not fit the line: Inspection: not bound.')
   })
 })

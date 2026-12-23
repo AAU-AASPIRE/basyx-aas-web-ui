@@ -11,7 +11,7 @@ import { children, field } from './sequenceModel'
 import { addSkillResults, assignSkill, clearSkill, inputSource } from './skillAssignment'
 
 const fixture = buildArsoFixture()
-const product = `${ARSO_FIXTURE_BASE}/Vial2mLAAS`
+const product = `${ARSO_FIXTURE_BASE}/Vial2mL`
 const processes = fixture.submodels.flatMap(model => readPlanProcesses(model, product))
 const skills = fixture.submodels.flatMap(model => readSkillCatalog(model).skills)
 const dispensing = skills.find(skill => skill.idShort === 'Dispensing')!

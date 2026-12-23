@@ -35,7 +35,7 @@ export function moduleServices (models: Model[], endpoints: Record<string, strin
     const host = hostOf(endpoints[model.shell.id]) ?? endpointHost(model)
     // A loopback host is a planned endpoint, not a Pi on the network.
     if (host && !LOOPBACK.test(host)) {
-      byHost.set(host, (byHost.get(host) ?? new Map()).set(model.shell.id, label(model.shell).replace(/(Module)?AAS$/, '')))
+      byHost.set(host, (byHost.get(host) ?? new Map()).set(model.shell.id, label(model.shell).replace(/(Module)?(AAS)?$/, '')))
     }
   }
   return [...byHost].flatMap(([host, modules]) => [...modules].map(([id, name]) =>

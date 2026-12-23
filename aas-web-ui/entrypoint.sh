@@ -48,6 +48,7 @@
 : "${CX_EDC_BFF_ENABLED:=false}"
 : "${CX_EDC_BFF_PORT:=3001}"
 : "${DMP_STATUS_URL:=}"
+: "${ORDER_MANAGER_URL:=}"
 : "${INFLUXDB_PROXY_ORIGIN:=}"
 : "${INFLUXDB_PROXY_TOKEN:=}"
 
@@ -66,13 +67,14 @@ export BASE_PATH_NGINX_PREFIX
 export CX_EDC_BFF_UPSTREAM_URL
 export CX_EDC_BFF_PORT
 export DMP_STATUS_URL
+export ORDER_MANAGER_URL
 # The per-AIMC details live beside the status: .../management/status -> .../management/mappings.
 DMP_MAPPINGS_URL=""
 [ -n "$DMP_STATUS_URL" ] && DMP_MAPPINGS_URL="${DMP_STATUS_URL%/status}/mappings"
 export DMP_MAPPINGS_URL
 export INFLUXDB_PROXY_ORIGIN
 export INFLUXDB_PROXY_TOKEN
-envsubst '${BASE_PATH_NGINX_PREFIX} ${CX_EDC_BFF_UPSTREAM_URL} ${DMP_STATUS_URL} ${DMP_MAPPINGS_URL} ${INFLUXDB_PROXY_ORIGIN} ${INFLUXDB_PROXY_TOKEN}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+envsubst '${BASE_PATH_NGINX_PREFIX} ${CX_EDC_BFF_UPSTREAM_URL} ${DMP_STATUS_URL} ${DMP_MAPPINGS_URL} ${ORDER_MANAGER_URL} ${INFLUXDB_PROXY_ORIGIN} ${INFLUXDB_PROXY_TOKEN}' < /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
 # Add a trailing slash to BASE_PATH for the replacement in files
 BASE_PATH_WITH_SLASH=$(echo "$BASE_PATH" | sed 's|/*$|/|')
@@ -210,6 +212,7 @@ printf "%-38s %s\n" "Catena-X EDC BFF upstream:" "$CX_EDC_BFF_UPSTREAM_URL"
 printf "%-38s %s\n" "DMP status upstream:" "${DMP_STATUS_URL:-(disabled)}"
 printf "%-38s %s\n" "DMP mapping details upstream:" "${DMP_MAPPINGS_URL:-(disabled)}"
 printf "%-38s %s\n" "InfluxDB query proxy:" "${INFLUXDB_PROXY_ORIGIN:-(disabled)}"
+printf "%-38s %s\n" "Order manager:" "${ORDER_MANAGER_URL:-(disabled)}"
 echo "-------------------------------------------------------------------------------------------------------------------------"
 
 # Finish discovery before sed -i replaces directory entries. On older Btrfs
@@ -274,12 +277,20 @@ rm -rf "$PLACEHOLDER_WORK_DIR"
 trap - EXIT
 
 COORDINATES_PID=""
+TRACE_PID=""
+WORKLIST_PID=""
 BFF_PID=""
 NGINX_PID=""
 
 stop_processes() {
     if [ -n "$COORDINATES_PID" ]; then
         kill "$COORDINATES_PID" 2>/dev/null || true
+    fi
+    if [ -n "$TRACE_PID" ]; then
+        kill "$TRACE_PID" 2>/dev/null || true
+    fi
+    if [ -n "$WORKLIST_PID" ]; then
+        kill "$WORKLIST_PID" 2>/dev/null || true
     fi
     if [ -n "$NGINX_PID" ]; then
         kill "$NGINX_PID" 2>/dev/null || true
@@ -301,6 +312,14 @@ fi
 node /usr/src/app/dist-bff/configurator/server.js &
 COORDINATES_PID="$!"
 
+# The execution trace's analysis (read-only; the same InfluxDB credentials, bucket execution).
+node /usr/src/app/dist-bff/trace/server.js &
+TRACE_PID="$!"
+
+# The operators' work list: port 3004 for the DMP, which calls the operators' skills; people answer through nginx.
+node /usr/src/app/dist-bff/worklist/server.js &
+WORKLIST_PID="$!"
+
 # Start Nginx
 nginx -g 'daemon off;' &
 NGINX_PID="$!"
@@ -308,6 +327,18 @@ NGINX_PID="$!"
 while :; do
     if ! kill -0 "$COORDINATES_PID" 2>/dev/null; then
         wait "$COORDINATES_PID"
+        EXIT_CODE="$?"
+        stop_processes
+        break
+    fi
+    if ! kill -0 "$TRACE_PID" 2>/dev/null; then
+        wait "$TRACE_PID"
+        EXIT_CODE="$?"
+        stop_processes
+        break
+    fi
+    if ! kill -0 "$WORKLIST_PID" 2>/dev/null; then
+        wait "$WORKLIST_PID"
         EXIT_CODE="$?"
         stop_processes
         break

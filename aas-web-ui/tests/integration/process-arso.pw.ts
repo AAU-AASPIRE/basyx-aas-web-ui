@@ -11,7 +11,7 @@ import { cleanSequenceDocuments, readStoredSequence } from './processSequence'
 const repository = process.env.PS_REPO_URL
 const prefix = `urn:arso:test:${Date.now()}`
 const fixture = JSON.parse(JSON.stringify(buildArsoFixture()).replaceAll(ARSO_FIXTURE_BASE, prefix)) as ReturnType<typeof buildArsoFixture>
-const owner = `${prefix}/Vial2mLAAS`
+const owner = `${prefix}/Vial2mL`
 const encode = (value: string) => Buffer.from(value).toString('base64url')
 const processes = fixture.submodels.flatMap(model => readPlanProcesses(model, owner))
 const plan = newPlan(owner, 'ARSO vial')
@@ -59,8 +59,8 @@ test('assigns ARSO skills, binds recipe inputs, links results and rechecks chang
   await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/processsequence'))
   const picker = page.getByRole('combobox', { name: 'Product to plan', exact: true })
   await expect(picker).toBeEnabled({ timeout: 60_000 })
-  await picker.fill('Vial2mLAAS')
-  await page.getByRole('option', { name: 'Vial2mLAAS', exact: true }).click()
+  await picker.fill('Vial2mL')
+  await page.getByRole('option', { name: 'Vial2mL', exact: true }).click()
   for (const operation of ['Capping', 'Stoppering', 'Filling', 'Inspection']) {
     await page.getByRole('button', { name: operation, exact: true }).click()
     await page.getByRole('button', { name: 'Match resources', exact: true }).click()
@@ -140,9 +140,9 @@ test('assigns ARSO skills, binds recipe inputs, links results and rechecks chang
   await page.getByRole('button', { name: 'Reload plans', exact: true }).click()
   await page.getByRole('button', { name: 'Filling', exact: true }).click()
   await page.getByRole('button', { name: 'Match resources', exact: true }).click()
-  const comparison = page.getByLabel('FillingModuleAAS', { exact: true })
+  const comparison = page.getByLabel('FillingModule', { exact: true })
   await expect(comparison.getByText('Outside requirements', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Use FillingModuleAAS', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Use FillingModule', exact: true })).toHaveCount(0)
   await comparison.getByRole('button', { name: 'Comparison details', exact: true }).click()
   await expect(page.getByText(/FillVolume: required 12/)).toBeVisible()
 })

@@ -43,8 +43,8 @@
                     </td>
 
                     <td>
-                      <!-- URIOfTheProduct -->
-                      <template v-if="checkIdShort(productProperty, 'URIOfTheProduct')">
+                      <!-- URIOfTheProduct (4.0: the ids of the product, its batch and its type) -->
+                      <template v-if="productUris.some(idShort => checkIdShort(productProperty, idShort))">
                         <a
                           v-if="valueToDisplay(productProperty).startsWith('http')"
                           class="text-body-small text-primary"
@@ -368,7 +368,10 @@
   // Options
   defineOptions({
     name: 'DigitalNameplate',
-    semanticId: 'https://admin-shell.io/idta/nameplate/3/0/Nameplate',
+    semanticId: [
+      'https://admin-shell.io/idta/nameplate/3/0/Nameplate',
+      'https://admin-shell.io/idta/cds/nameplate/4', // Version 4.0: other names for the same properties
+    ],
   })
 
   // Stores
@@ -390,6 +393,8 @@
       default: {} as any,
     },
   })
+
+  const productUris = ['URIOfTheProduct', 'UniqueProductIdentifier', 'ProductBatchOrLotId', 'ProductTypeId']
 
   // Data
   const isLoading = ref(false)
@@ -433,7 +438,13 @@
 
   function extractProductProperties (digitalNameplateData: any): void {
     const productPropertyIdShorts = [
-      'URIOfTheProduct',
+      ...productUris,
+      'ModelNameOfProduct',
+      'TypeNameOfProduct',
+      'FamilyNameOfProduct',
+      'CodeOfProduct',
+      'OrderCodeOfProduct',
+      'ArticleNumber',
       'ManufacturerProductDesignation',
       'ManufacturerProductRoot',
       'ManufacturerProductFamily',
@@ -469,7 +480,7 @@
   }
 
   async function extractManufacturerProperties (digitalNameplateData: any): Promise<void> {
-    const manufacturerPropertyIdShorts = ['ManufacturerName', 'CompanyLogo', 'UniqueFacilityIdentifier']
+    const manufacturerPropertyIdShorts = ['ManufacturerName', 'ManufacturerId', 'CompanyLogo', 'UniqueFacilityIdentifier', 'FacilityId']
 
     for (const sme of digitalNameplateData.submodelElements) {
       for (const idShort of manufacturerPropertyIdShorts) {
@@ -567,7 +578,9 @@
         const formattedMarkings = await Promise.all(
           markingSMCs.map(async (markingSMC: any) => {
             const markingFile = getSubmodelElementByIdShort('MarkingFile', markingSMC)
-            const markingName = getSubmodelElementByIdShort('MarkingName', markingSMC)
+            const markingName = ['MarkingName', 'TypeOfConformityRegulation']
+              .map(idShort => getSubmodelElementByIdShort(idShort, markingSMC))
+              .find(sme => hasValue(sme))
 
             if (hasValue(markingName) && hasValue(markingFile)) {
               return {

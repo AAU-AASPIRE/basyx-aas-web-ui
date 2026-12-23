@@ -45,7 +45,7 @@ export function useLine () {
       return []
     }
     return models.value.flatMap(model => {
-      const at = kind(model) === 'Module' && (!line.value || members.value.has(asset(model))) ? pose(model, table.value!) : undefined
+      const at = kind(model) === 'Module' && (!line.value || members.value.has(asset(model)) || members.value.has(model.shell.id)) ? pose(model, table.value!) : undefined
       return at ? [{ id: model.shell.id, name: label(model.shell), pose: at, model }] : []
     })
   })

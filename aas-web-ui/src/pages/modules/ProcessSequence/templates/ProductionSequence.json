@@ -505,7 +505,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -899,7 +899,7 @@
                 "keys": [
                   {
                     "type": "AssetAdministrationShell",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModule"
                   }
                 ]
               },
@@ -938,7 +938,7 @@
                 "keys": [
                   {
                     "type": "Submodel",
-                    "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                    "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
                   },
                   {
                     "type": "SubmodelElementCollection",
@@ -1165,7 +1165,7 @@
                         "keys": [
                           {
                             "type": "Submodel",
-                            "value": "https://smartproductionlab.aau.dk/aas/FillingModuleAAS/submodels/Skills"
+                            "value": "https://smartproductionlab.aau.dk/aas/FillingModule/submodels/Skills"
                           },
                           {
                             "type": "SubmodelElementCollection",

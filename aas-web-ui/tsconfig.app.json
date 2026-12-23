@@ -3,7 +3,9 @@
   "include": [
     "env.d.ts",
     "src/**/*",
-    "src/**/*.vue"
+    "src/**/*.vue",
+    "server/trace/analysis.ts",
+    "server/worklist/worklist.ts"
   ],
   "exclude": [
     "src/**/__tests__/*"

@@ -10,9 +10,9 @@ import { overview, parameterLine } from './skillOverview'
 import SkillsOverview from './SkillsOverview.vue'
 
 const base = 'https://smartproductionlab.aau.dk/aas'
-const module = `${base}/FillingModuleAAS`
+const module = `${base}/FillingModule`
 const model = (shell: string) => structuredClone((fixture.submodels as AasElement[]).find(item => item.id === `${base}/${shell}/submodels/Skills`)!)
-const components = () => ['FillingLinearAxisAAS', 'FillingPumpAAS', 'FillingScaleAAS'].flatMap(shell => readSkills(model(shell), `${base}/${shell}`))
+const components = () => ['FillingLinearAxis', 'FillingPump', 'FillingScale'].flatMap(shell => readSkills(model(shell), `${base}/${shell}`))
 const filling: CapabilityDescription = {
   name: 'Filling', aasId: module, role: 'Offered', availability: 'Now', semanticIds: [], hasConstraints: false,
   reference: { type: 'ModelReference', keys: [{ type: 'Submodel', value: `${module}/submodels/CapabilityDescription` }] },
@@ -30,7 +30,7 @@ vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () =>
 vi.mock('./useSkillRepository', () => ({
   useSkillRepository: () => ({
     loadSkills: async () => {
-      const found = model('FillingModuleAAS')
+      const found = model('FillingModule')
       if (described) {
         found.submodelElements.push({ ...structuredClone(skillOf(found, 'Dispensing')), idShort: 'FillTwo' })
       }
@@ -85,7 +85,7 @@ beforeEach(() => {
 
 describe('skills overview', () => {
   it('summarises the module skills, the building blocks and the module itself', () => {
-    const found = overview(model('FillingModuleAAS'), module, components(), [filling])
+    const found = overview(model('FillingModule'), module, components(), [filling])
     const [dispensing] = found.composites
     expect(found.composites.map(skill => skill.idShort)).toEqual(['Dispensing'])
     expect(dispensing!.runs).toEqual({ Start: ['NeedleDown', 'Dispense', 'Home', 'Weigh'], Stop: ['Home'] })
@@ -93,7 +93,7 @@ describe('skills overview', () => {
     expect(dispensing!.offers).toEqual([{ name: 'Filling', availability: 'Now', properties: ['FillVolume 0.5–10.0 mL', 'ContainerType vial or syringe'] }])
     expect(dispensing!.deployment).toBe('Built')
     expect(found.components.map(component => [component.name, component.skills.map(skill => skill.idShort)])).toEqual([
-      ['FillingLinearAxisAAS', ['Home', 'MoveAxis']], ['FillingPumpAAS', ['Dispense']], ['FillingScaleAAS', ['Tare', 'Weigh']]])
+      ['FillingLinearAxis', ['Home', 'MoveAxis']], ['FillingPump', ['Dispense']], ['FillingScale', ['Tare', 'Weigh']]])
     // Which skill of the module runs a building block as a step; Reset runs Home and Tare.
     const used = Object.fromEntries(found.components.flatMap(component => component.skills).map(skill => [skill.idShort, skill.usedBy]))
     expect(used).toEqual({ Home: ['Dispensing', 'Reset', 'Stop'], MoveAxis: ['Dispensing'], Dispense: ['Dispensing'], Tare: ['Reset'], Weigh: ['Dispensing'] })
@@ -107,7 +107,7 @@ describe('skills overview', () => {
     })
     await flushPromises()
     const state = wrapper.vm as any
-    expect(wrapper.text()).toContain('Skills of FillingModuleAAS')
+    expect(wrapper.text()).toContain('Skills of FillingModule')
     expect(wrapper.text()).toContain('NeedleDown → Dispense → Home → Weigh')
     expect(wrapper.text()).toContain('FillVolume 0.5–10.0 mL')
     state.open('Dispensing')

@@ -53,7 +53,7 @@ function capability (owner: string, name: string, operation: string, role: 'Requ
       supplementalSemanticIds: [sem(vocabulary(operation))], qualifiers: [{ type: role, kind: 'ValueQualifier', valueType: 'xs:boolean', value: 'true', semanticId: sem(cap(`CapabilityRoleQualifier/${role}`)) }] },
     collection('Properties', limits.map(limit => collection(limit.name, [{
       ...(limit.value === undefined
-        ? { modelType: 'Range', idShort: 'Value', valueType: 'xs:double', min: String(limit.min), max: String(limit.max), semanticId: sem('https://admin-shell.io/idta/CapabilityPropertyEnumType/Range/1/0') }
+        ? { modelType: 'Range', idShort: 'Value', valueType: 'xs:double', min: String(limit.min), max: String(limit.max), semanticId: sem('https://admin-shell.io/idta/CapabilityPropertyType/Range/1/0') }
         : property('Value', limit.value, 'https://admin-shell.io/idta/CapabilityPropertyType/Property/1/0')),
       displayName: [{ language: 'en', text: limit.name }], supplementalSemanticIds: [sem(vocabulary(limit.name))], ...unitDefinition(limit.name, limit.unit),
     }], cap('PropertyContainer'))), cap('PropertySet')),

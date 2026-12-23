@@ -86,6 +86,15 @@ describe('Shuttle routing for the controller\'s line mode', () => {
     expect(readRouting(line)).toEqual({})
     expect(routingUrl(line, 'http://localhost:8081')).toBeUndefined()
   })
+  it('keeps a waiting area without lanes, and takes an emptied routing for free routing', () => {
+    const line = newSystem('Line', 'urn:line', table())
+    const waiting: Routing = { lanes: [], turnSpots: [], idleArea: [[300, 60], [420, 60]] }
+    writeRouting(line, waiting)
+    expect(readRouting(line)).toEqual({ routing: waiting })
+    writeRouting(line, { lanes: [], turnSpots: [], idleArea: [] })
+    expect(readRouting(line)).toEqual({})
+    expect(routingUrl(line, 'http://aas:8081')).toContain(ROUTING)
+  })
   it('takes back the first form, the controller\'s JSON in a Value', () => {
     const line = newSystem('Line', 'urn:line', table())
     writeRouting(line, LOOP)
@@ -118,7 +127,10 @@ describe('Shuttle routing for the controller\'s line mode', () => {
   it('checks a routing as the controller does at its Reset', () => {
     expect(problems(LOOP, frame)).toEqual([])
     expect(problems({ ...LOOP, lanes: [{ name: 'dead end', points: [[60, 60], [900, 60]], oneWay: true }], turnSpots: [] }, frame)[0]).toContain('do not lead from every lane slot to every other')
-    expect(problems({ ...LOOP, lanes: [] }, frame)).toContain('Draw at least one lane.')
+    expect(problems({ lanes: [], turnSpots: [], idleArea: [] }, frame)).toEqual(['Draw at least one lane or an idle area.'])
+    expect(problems({ lanes: [], turnSpots: [], idleArea: LOOP.idleArea }, frame, 4)).toEqual([])
+    expect(problems({ ...LOOP, lanes: [] }, frame)).toEqual(['Turn spots need lanes; without lanes the shuttles turn on any flyway centre.'])
+    expect(problems({ lanes: [], turnSpots: [], idleArea: LOOP.idleArea }, frame, 6)[0]).toContain('wait where they are')
     expect(problems({ ...LOOP, turnSpots: [[1200, 60]] }, frame)[0]).toContain('neither a flyway\'s centre nor where four flyways meet')
     expect(problems({ ...LOOP, turnSpots: [[240, 120]] }, frame)[0]).toContain('neither')
     expect(problems({ ...LOOP, turnSpots: [[720, 480]] }, frame)).toEqual([])

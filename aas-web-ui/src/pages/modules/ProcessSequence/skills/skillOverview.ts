@@ -23,7 +23,7 @@ export type SkillSummary = ResourceSkill & {
 export type ComponentSummary = { aasId: string, name: string, skills: SkillSummary[] }
 export type SkillsOverview = { ruleSet: string, composites: SkillSummary[], control: SkillSummary[], components: ComponentSummary[] }
 
-/** The idShort-like last part of an AAS id (``.../aas/FillingPumpAAS``). */
+/** The idShort-like last part of an AAS id (``.../aas/FillingPump``). */
 export const shellName = (aasId: string): string => aasId.split('/').findLast(Boolean) ?? aasId
 
 /** A parameter as one line: its name, its range and unit, its default. */

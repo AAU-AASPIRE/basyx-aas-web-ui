@@ -54,6 +54,16 @@ describe('Reading the catalog by part and by kind', () => {
     expect(shellKind({ assetInformation: { assetType: 'ProductionOrder' } })).toBe('Order')
   })
 
+  it('takes a kind below Module or System for that kind, and a resource\'s Type AAS for none', () => {
+    const shell = (assetType: string, assetKind = 'Instance') => ({ assetInformation: { assetType, assetKind } })
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Resource/Module/CappingModule'))).toBe('Module')
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Resource/System/FillingLine'))).toBe('System')
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Resource/Component/Shuttle/PlanarShuttle'))).toBe('Component')
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Resource/Module/CappingModule', 'Type'))).toBe('Other')
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Resource/ModuleLike'))).toBe('Other')
+    expect(shellKind(shell('https://smartproductionlab.aau.dk/Product/VialProduct', 'Type'))).toBe('Product')
+  })
+
   it('reads whole submodels once for all AASs by their semanticId and of the Variables only the coordinates', async () => {
     asked.length = 0
     const { models, interfaces, failures } = await useRepository().overview({ HierarchicalStructures: '', Variables: 'Measurements.Coordinates' })

@@ -12,6 +12,12 @@ export const smts = [
     version: '3.0',
   },
   {
+    name: 'Digital Nameplate for Technical Assets',
+    idShort: 'Nameplate',
+    semanticId: 'https://admin-shell.io/idta/cds/nameplate/4',
+    version: '4.0',
+  },
+  {
     name: 'Carbon Footprint',
     idShort: 'CarbonFootprint',
     semanticId: 'https://admin-shell.io/idta/CarbonFootprint/CarbonFootprint/0/9',

@@ -56,7 +56,7 @@ Selection details show product, process and resource parameters as branches in a
 
 ## ARSO resource skills
 
-The resource adapter supports `https://smartproductionlab.aau.dk/ARSO/Skills/1/0/Submodel`, including CappingModuleAAS, FillingModuleAAS, InspectionModuleAAS and StopperingModuleAAS. CapabilityRealizedBy selects the skill collection. Recipe inputs come from its Start operation's inputVariables; domain results come from outputVariables. Session, Accepted and ErrorID belong to the control protocol and are excluded from recipe fields. Composite internals stay in the resource model. The older application Skills catalog remains supported.
+The resource adapter supports `https://smartproductionlab.aau.dk/ARSO/Skills/1/0/Submodel`, including CappingModule, FillingModule, InspectionModule and StopperingModule. CapabilityRealizedBy selects the skill collection. Recipe inputs come from its Start operation's inputVariables; domain results come from outputVariables. Session, Accepted and ErrorID belong to the control protocol and are excluded from recipe fields. Composite internals stay in the resource model. The older application Skills catalog remains supported.
 
 Both **Match resources** and manual skill selection bind inputs by unambiguous semantic meaning, compatible datatype and matching units. This binds the resource input Volume to the product's FillVolume despite different labels. The old catalog without semantic input identifiers retains exact-name matching. Unmatched inputs show their declared default as an editable constant. No unit conversion is inferred. New bindings store an InputReference to the actual operation variable as well as their source or constant value.
 
