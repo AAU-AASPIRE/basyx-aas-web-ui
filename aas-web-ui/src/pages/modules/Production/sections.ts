@@ -9,6 +9,7 @@ export const sections: Section[] = [
   { path: 'configure/products', title: 'Products', icon: 'mdi-package-variant-closed', group: 'configure' },
   { path: 'process', title: 'Process sequence', icon: 'mdi-source-branch', group: 'configure' },
   { path: 'configure/lines', title: 'Production line', icon: 'mdi-floor-plan', group: 'configure' },
+  { path: 'simulation', title: 'Simulation', icon: 'mdi-chart-timeline', group: 'configure' },
   { path: 'configure/processes', title: 'Process AASs', icon: 'mdi-link-variant', group: 'configure' },
   { path: 'configure/orders', title: 'Orders', icon: 'mdi-clipboard-text-outline', group: 'configure' },
 ]
