@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+  import type { ResourceState } from './useAgents'
+  import { machineState } from './gateway'
   import { stateColor } from './health'
   import { useAgents } from './useAgents'
 
@@ -74,11 +76,32 @@
   const resourceList = computed(() => Object.values(resources.value)
     .map(state => ({
       resource: state.resource,
-      chip: state.module ?? (state.busy ? 'busy' : (state.available ? 'available' : 'unavailable')),
-      color: state.module ? stateColor(state.module) : (state.available ? 'success' : 'grey'),
+      chip: chipText(state),
+      color: connected.value ? chipColor(state) : 'grey',
       subtitle: `${state.bookings?.length ?? 0} bookings${state.holds?.length ? ` · holds ${state.holds.join(', ')}` : ''}`,
     }))
     .toSorted((a, b) => a.resource.localeCompare(b.resource)))
+
+  function chipText (state: ResourceState): string {
+    if (state.module || state.connected === false) {
+      return machineState({ ...state, state: state.module })
+    }
+    if (state.busy) {
+      return 'busy'
+    }
+    return state.available ? 'available' : 'unavailable'
+  }
+
+  /** Unplugged red, waiting for a reset amber, else its module's state. */
+  function chipColor (state: ResourceState): string {
+    if (state.connected === false) {
+      return 'error'
+    }
+    if (state.waits_for_reset) {
+      return 'warning'
+    }
+    return state.module ? stateColor(state.module) : (state.available ? 'success' : 'grey')
+  }
 
   const shown = computed(() => {
     const needle = filter.value?.toLowerCase() ?? ''

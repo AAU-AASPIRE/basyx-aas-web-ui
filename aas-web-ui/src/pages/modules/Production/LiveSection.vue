@@ -167,8 +167,9 @@
 
   const { models, loading, error, lineId, lines, line, members, table, geometry, refresh } = useLine()
   const { list } = useHealth()
-  const { message, layout, connected, error: streamError, broker, age } = useTable()
-  const shuttles = computed(() => boardShuttles(message.value))
+  const { message, layout, connected, error: streamError, broker, age, fresh } = useTable()
+  /** Grey once the stream is lost or quiet: where they were last seen. */
+  const shuttles = computed(() => fresh.value ? boardShuttles(message.value) : boardShuttles(message.value).map(item => ({ ...item, color: '#9e9e9e' })))
   /** How the table's stream is: live, quiet (the controller stopped publishing) or not connected. */
   const stream = computed(() => {
     if (!connected.value) {
@@ -177,10 +178,10 @@
     if (age.value === undefined) {
       return { color: 'warning', text: `Connected to ${broker.value}; the planar controller has not published` }
     }
-    if (age.value > 10) {
-      return { color: 'warning', text: `The planar controller last published ${Math.round(age.value)} s ago` }
+    if (!fresh.value) {
+      return { color: 'warning', text: `The planar controller last published ${Math.round(age.value)} s ago: the shuttles (grey) are where they were then` }
     }
-    return { color: 'success', text: `Live from the planar controller: ${message.value!.table.name} ${message.value!.table.state}, ${shuttles.value.length} shuttles` }
+    return { color: message.value!.table.state === 'Aborted' ? 'error' : 'success', text: `Live from the planar controller: ${message.value!.table.name} ${message.value!.table.state}, ${shuttles.value.length} shuttles` }
   })
 
   const selected = ref('')

@@ -15,6 +15,10 @@ export interface Machine {
   available?: boolean
   /** Taken out of the line by a person's order: the operator's, not followed by the line. */
   taken_out?: boolean
+  /** As the registration found it: false once it was unplugged (absent: nobody registers it). */
+  connected?: boolean
+  /** Back on the line (or new to it): brought up by a person's reset. */
+  waits_for_reset?: boolean
   /** What its skills use up or fill, by name (aaspire-mas ``protocols/stock.py``). */
   stock?: Record<string, Stock>
   /** The table's (its transport agent's): how many shuttles it has, those out of service (a fault, lifted off:
@@ -155,14 +159,39 @@ export function machinesSummary (machines: Machine[], mode?: string): string {
   return astray.length > 0 ? `${states}; not in ${mode}: ${astray.map(machine => `${machine.agent} (${machine.mode})`).join(', ')}` : states
 }
 
-/** Whether every machine has followed the line: in its state's resting counterpart and its mode. */
-export function followed (view: LineView): boolean {
-  const resting: Record<string, string[]> = { Stopped: ['Stopped'], Aborted: ['Aborted', 'Stopped'], Execute: ['Execute'], Idle: ['Execute'], Held: ['Execute'] } // (Stopping, Resetting: under way)
+/** The state a machine is shown in: that of its module, but unplugged or back and not yet reset says so. */
+export function machineState (machine: Pick<Machine, 'state' | 'connected' | 'waits_for_reset' | 'taken_out'>): string {
+  if (machine.connected === false) {
+    return 'disconnected'
+  }
+  if (machine.taken_out) {
+    return `${machine.state ?? 'no state'}, taken out`
+  }
+  return machine.waits_for_reset ? 'waits for a reset' : (machine.state ?? 'no state')
+}
+
+/** The machines that have not followed the line: not in its state's resting counterpart, or not in its mode. While
+ * the line is Stopping or Resetting, those that are not there yet. Not the ones the line does not wait for: taken
+ * out (their operator's) or unplugged. */
+export function notFollowed (view: LineView): Machine[] {
+  const resting: Record<string, string[]> = { Stopping: ['Stopped'], Stopped: ['Stopped'], Aborted: ['Aborted', 'Stopped'], Resetting: ['Execute'], Execute: ['Execute'], Idle: ['Execute'], Held: ['Execute'] }
   const wanted = resting[view.state]
-  return (view.machines ?? []).every(machine => {
-    if (machine.taken_out) {
-      return true // its operator's: the line does not wait for it
-    }
-    return (!wanted || !machine.state || wanted.includes(machine.state)) && (!machine.mode || !view.mode || machine.mode === view.mode)
-  })
+  return (view.machines ?? []).filter(machine => !machine.taken_out && machine.connected !== false
+    && ((wanted && machine.state && !wanted.includes(machine.state)) || (machine.mode && view.mode && machine.mode !== view.mode)))
+}
+
+/** Whether every machine has followed the line. */
+export function followed (view: LineView): boolean {
+  return notFollowed(view).length === 0
+}
+
+/** Why the line is as it is: the last command taken (the gateway's own, too: "stopped", "aborted" by a machine that
+ * did not stop), who gave it, why, and who did not follow it. Empty when the gateway kept none. */
+export function lastReason (view: LineView): string {
+  const entry = view.last?.findLast(item => item.accepted)
+  if (!entry) {
+    return ''
+  }
+  const missed = entry.not_followed?.length ? `. Not followed by ${entry.not_followed.join('; ')}` : ''
+  return `${entry.command} by ${entry.by}: ${entry.why}${missed}`
 }

@@ -4,6 +4,9 @@ import { BY } from './gateway'
 import { liveEndpoints } from './live'
 
 const PERIOD = 2000
+/** A reading that takes longer is given up; after ``MISSED`` in a row what was read last is not shown any more. */
+const TIMEOUT = 5000
+const MISSED = 3
 
 // One reading of the gateway for every view that shows the line; polled while any of them is open.
 const view = ref<LineView>()
@@ -11,6 +14,8 @@ const connected = ref(false)
 const error = ref('')
 const sending = ref('')
 let users = 0
+let missed = 0
+let reading: Promise<void> | undefined
 let timer: ReturnType<typeof setInterval> | undefined
 
 /** The line's state, mode and machines from its gateway (``GET /line``), and its commands. */
@@ -18,17 +23,29 @@ export function useGateway () {
   const infrastructure = useInfrastructureStore()
   const url = computed(() => liveEndpoints(infrastructure.getAASRepoURL).gateway)
 
+  /** One reading at a time: a gateway slower than the period is not asked again meanwhile. */
+  function poll () {
+    reading ??= read().finally(() => {
+      reading = undefined
+    })
+  }
+
   async function read () {
     try {
-      const answer = await fetch(`${url.value}/line`)
+      const answer = await fetch(`${url.value}/line`, { signal: AbortSignal.timeout(TIMEOUT) })
       if (!answer.ok) {
         throw new Error(`${answer.status} ${answer.statusText}`)
       }
       view.value = await answer.json() as LineView
       connected.value = true
       error.value = ''
+      missed = 0
     } catch (error_) {
       connected.value = false
+      missed++
+      if (missed >= MISSED) {
+        view.value = undefined // how the line was, not how it is
+      }
       error.value = `The line's gateway (${url.value}) does not answer: ${String(error_)}`
     }
   }
@@ -74,8 +91,8 @@ export function useGateway () {
   onMounted(() => {
     users++
     if (users === 1) {
-      void read()
-      timer = setInterval(() => void read(), PERIOD)
+      poll()
+      timer = setInterval(poll, PERIOD)
     }
   })
   onUnmounted(() => {
