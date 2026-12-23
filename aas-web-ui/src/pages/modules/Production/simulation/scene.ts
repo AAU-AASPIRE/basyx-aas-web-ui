@@ -64,7 +64,10 @@ async function readParts (base: string): Promise<boolean> {
     return toCreasedNormals(geometry, 0.6)
   }
   const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
-  await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false)])
+  await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
+  for (const { material: own } of parts.get('ebox') ?? []) {
+    own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
+  }
   plateTexture = await texture
   plateTexture.colorSpace = THREE.SRGBColorSpace
   plateTexture.anisotropy = 16
@@ -82,7 +85,8 @@ const MATERIAL = {
   dark: material('#2c3134', 0.2, 0.5),
   steel: material('#b9c0c5', 0.7, 0.32),
   white: material('#eef0f1', 0.05, 0.5),
-  door: material('#a9d6e2', 0.1, 0.1, { transparent: true, opacity: 0.35 }),
+  shell: material('#d3d9dc', 0, 0.6),
+  door: material('#cfe0e8', 0, 0.3, { transparent: true, opacity: 0.28, depthWrite: false }),
   glass: material('#cfe4f0', 0.1, 0.08, { transparent: true, opacity: 0.42 }),
   liquid: material('#3f97e0', 0, 0.25),
   rubber: material('#5d5050', 0, 0.8),
@@ -218,17 +222,34 @@ function createHead (kind: Kind): { head: THREE.Group, stopper?: THREE.Object3D 
   return { head, stopper }
 }
 
+/** The electrical box at a module's back, behind its clear door, and below it the network socket and the power inlet. */
+function createElectrics (): Solid {
+  const found = parts.get('ebox')
+  if (found) {
+    return group(...found.map(({ geometry, material: own }) => mesh(geometry, own!)))
+  }
+  return group(
+    box(0.196, 0.297, 0.012, MATERIAL.shell, 0, 0.248, -0.212, 0.004),
+    box(0.184, 0.285, 0.032, MATERIAL.door, 0, 0.248, -0.234, 0.004),
+    box(0.034, 0.1, 0.02, MATERIAL.dark, 0.057, 0.32, -0.224),
+    box(0.056, 0.085, 0.02, MATERIAL.cap, -0.045, 0.32, -0.224),
+    box(0.088, 0.09, 0.02, MATERIAL.slate, 0.029, 0.188, -0.224),
+    box(0.018, 0.085, 0.02, MATERIAL.white, -0.066, 0.188, -0.224),
+    box(0.022, 0.022, 0.004, MATERIAL.steel, 0.028, 0.056, -0.206),
+    box(0.05, 0.023, 0.006, MATERIAL.dark, -0.024, 0.056, -0.206),
+  )
+}
+
 export function createModule (kind: Kind): ModuleObject {
   const { head, stopper } = createHead(kind)
   const down = (distance: number) => {
     head.position.y = HOME - PLATE - distance
   }
   down(0)
-  const door = group(box(0.176, 0.27, 0.005, MATERIAL.door, 0, 0.255, -0.2095), box(0.008, 0.05, 0.012, MATERIAL.dark, -0.078, 0.25, -0.217, 0.002))
   const object = group(
     part('case-bottom', () => box(0.206, 0.1, 0.206, MATERIAL.case, 0, 0.05, -0.105, 0.004)),
     part('case-top', () => box(0.206, 0.318, 0.206, MATERIAL.dark, 0, 0.261, -0.105, 0.004)),
-    door,
+    createElectrics(),
     head,
   )
   return { kind, object, down, stopper }
