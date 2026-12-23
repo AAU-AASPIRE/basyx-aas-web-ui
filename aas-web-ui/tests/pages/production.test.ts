@@ -81,7 +81,7 @@ describe('Production: the modules\' services', () => {
 
 describe('Production: the live data', () => {
   it('finds the brokers on the AAS repository\'s host unless the browser sets them', () => {
-    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', gateway: 'http://172.20.100.172:8096', topic: 'aaspire/lab/table' })
+    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', gateway: 'http://172.20.100.172:8096', simulation: 'http://172.20.100.172:8097', topic: 'aaspire/lab/table' })
     expect(liveEndpoints('', key => key === 'production.mqtt' ? 'ws://localhost:9001' : null).mqtt).toBe('ws://localhost:9001')
   })
 
