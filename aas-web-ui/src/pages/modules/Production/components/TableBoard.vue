@@ -178,7 +178,7 @@
     >
       <polyline v-if="shuttle.route && shuttle.route.length > 0" class="route" :points="routePoints(shuttle)" :style="{ stroke: tone(shuttle) }" />
 
-      <g class="turn" :style="{ transform: `rotate(${-shuttle.rz}deg)` }">
+      <g class="turn" :style="{ transform: `rotate(${-(turned.get(shuttle.id) ?? shuttle.rz)}deg)` }">
         <rect
           class="shuttle-body"
           :height="xbot"
@@ -391,7 +391,7 @@
   import type { Frame } from '../frames'
   import type { Geometry } from '../useLine'
   import { moduleCenter, moduleSide } from '../../Configurator/model'
-  import { frameLabel } from '../frames'
+  import { frameLabel, nearestTurn } from '../frames'
 
   /** ``kind``: filling, stoppering, capping or inspection (how wide its arm is), see moduleKind; ``points``: where it
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
@@ -427,6 +427,10 @@
   // a robot that is a module's has a second line under its name: room for it
   const margin = computed(() => band.value + p.value * 0.22 + ((props.robots ?? []).some(robot => robot.module) ? 34 : 0))
   const xbot = computed(() => props.geometry.pitch / 2 - 6)
+
+  /** Each shuttle's angle as it is drawn: each reading's nearest to the one before, since the turn between them is animated. */
+  const turned = computed<Map<string, number>>(before => new Map((props.shuttles ?? []).map(shuttle =>
+    [shuttle.id, nearestTurn(before?.get(shuttle.id) ?? shuttle.rz, shuttle.rz)])))
 
   /** A slot for a module at every flyway on every side (W1 the west side's first from the bottom, S1 the
    * south side's first from the left), on the screen; its name outside, at the table's edge. */
