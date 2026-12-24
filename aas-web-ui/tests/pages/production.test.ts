@@ -2,7 +2,7 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { followed, lastReason, machinesSummary, machineState, notFollowed, shuttleRows, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
+import { followed, inspectionMachine, lastReason, machinesSummary, machineState, notFollowed, shuttleRows, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -427,6 +427,15 @@ describe('Production: a connection its sections share', () => {
     expect(tries).toBe(2)
     await shared.again(true)
     expect(tries).toBe(3)
+  })
+})
+
+describe('Production: a vial rejected on demand', () => {
+  it('is asked of the inspection, as the lab and the simulation call it, and of no other', () => {
+    const machine = (agent: string) => ({ agent, kind: 'resource' }) as Machine
+    expect(inspectionMachine([machine('fillingmodule'), machine('inspectionmodule')])?.agent).toBe('inspectionmodule')
+    expect(inspectionMachine([machine('inspection')])?.agent).toBe('inspection')
+    expect(inspectionMachine([machine('fillingmodule'), machine('transport')])).toBeUndefined()
   })
 })
 

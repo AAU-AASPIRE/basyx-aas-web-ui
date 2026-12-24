@@ -117,6 +117,8 @@
 
         <StockCard class="mt-4" />
 
+        <RejectCard class="mt-4" />
+
         <v-card
           border
           class="mt-4"
@@ -175,6 +177,7 @@
 <script setup lang="ts">
   import { label } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
+  import RejectCard from './components/RejectCard.vue'
   import ShuttlesCard from './components/ShuttlesCard.vue'
   import StockCard from './components/StockCard.vue'
   import TableBoard from './components/TableBoard.vue'

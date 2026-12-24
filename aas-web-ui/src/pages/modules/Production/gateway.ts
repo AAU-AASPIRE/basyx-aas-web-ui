@@ -51,6 +51,11 @@ export function tableMachine (machines: Machine[]): Machine | undefined {
   return machines.find(machine => machine.kind === 'transport' || machine.shuttles !== undefined)
 }
 
+/** The inspection's agent, by its name: the one that can be told to reject a vial. */
+export function inspectionMachine (machines: Machine[]): Machine | undefined {
+  return machines.find(machine => /inspection/i.test(machine.agent))
+}
+
 /** Every shuttle, by id: those the controller streams, and those the table's agent has out of service though
  * the stream does not show them (lifted off the table). */
 export function shuttleRows (streamed: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string }[],

@@ -52,7 +52,7 @@ export function useGateway () {
 
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
     const name = String(body.command ?? body.orchestrator ?? (body.shuttle === undefined
-      ? (body.agent ? `${body.action} ${body.agent}` : '')
+      ? (body.agent ? `${body.skill ?? body.action} ${body.agent}` : '')
       : `${body.to === 'service' ? 'to service' : 'back in service'} ${body.shuttle}`))
     sending.value = name
     try {
@@ -82,6 +82,12 @@ export function useGateway () {
     return send('/line/stock', { agent, action, why, arguments: args })
   }
 
+  /** A skill of a module's run on demand between two units' steps: the inspection's FailNext (the next vial is rejected)
+   * and FailEvery (``Vials``: every so many, 0 none), no other. */
+  function skill (agent: string, name: 'FailNext' | 'FailEvery', why: string, args: Record<string, unknown> = {}) {
+    return send('/line/skill', { agent, skill: name, why, arguments: args })
+  }
+
   /** A shuttle out of service back in service: a person cleared it (the isolator, the vial on it) and says so; the
    * table's transport agent's order, in any state of the line (it waits a few seconds for the person's hands).
    * ``toService``: to where a person takes it off the table, once it carries no unit. */
@@ -104,5 +110,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock, shuttle }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, shuttle }
 }
