@@ -5,8 +5,9 @@ import { GRID, HALF, SLOT } from './table'
 export interface Dock { node: number, h: number, at: [number, number, number] }
 export interface Layout { queue: number[], waiting: number[], problems: string[] }
 
-/** The Infeed's queue and the waiting places for these docks (with an Infeed), as planar-controller's autolayout chooses
- * them: such that whoever stands where the layout says is in nobody's way, and of those the least travel. */
+/** The waiting places for these docks (with an Infeed), and a queue at the Infeed only where they are too few for every
+ * shuttle, as planar-controller's autolayout chooses them (since 24 Dec 2026): such that whoever stands where the layout
+ * says is in nobody's way, and of those the least travel. */
 export function layOut (table: Table, docks: Record<string, Dock>, shuttles: number): Layout {
   const names = Object.keys(docks)
   const nodes = Object.values(docks).map(dock => dock.node)
@@ -80,66 +81,86 @@ export function layOut (table: Table, docks: Record<string, Dock>, shuttles: num
   }
 
   const infeed = docks.Infeed!.node
-  const length = shuttles - 1
   const far = (a: number, b: number) => Math.hypot(table.x(a) - table.x(b), table.y(a) - table.y(b))
   const free = new Set(slots)
-  const queues = new Map<string, number[]>()
-  if (length < 1) {
-    queues.set('', [])
-  } else {
-    for (const slot of slots.filter(slot => far(slot, infeed) <= 330)) {
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        for (let bend = 1; bend <= length; bend++) {
-          for (const [ex, ey] of bend < length ? [[dy, dx], [-dy, -dx]] as const : [[dx, dy]] as const) {
-            const way = [slot]
-            let x = table.x(slot)
-            let y = table.y(slot)
-            for (let k = 1; k < length; k++) {
-              x += (k < bend ? dx : ex) * SLOT
-              y += (k < bend ? dy : ey) * SLOT
-              if (x < HALF || y < HALF || x > table.width - HALF || y > table.height - HALF) {
-                break
-              }
-              way.push(table.node(x, y))
-            }
-            if (way.length === length && way.every((node, i) => free.has(node) && (i === 0 || far(node, infeed) > far(way[i - 1]!, infeed)))) {
-              queues.set(way.join(','), way)
-            }
-          }
-        }
-      }
-    }
+
+  /** Whether a shuttle gets from this place to every station, the others standing on theirs. */
+  function leaves (place: number, places: number[]): boolean {
+    const steps = reach(place, places)
+    return nodes.every(node => steps[node]! >= 0)
   }
 
-  const wanted = Math.max(1, length)
-  let best: { cost: number, queue: number[], waiting: number[] } | undefined
-  const ranked = [...queues.values()].map(queue => ({ queue, cost: cost(queue) })).toSorted((a, b) => a.cost - b.cost).slice(0, 6)
-  for (const { queue, cost: first } of ranked) {
-    const waiting: number[] = []
-    let sum = first
-    while (waiting.length < wanted) {
-      let next: [number, number] | undefined
-      for (const slot of slots) {
-        if (!queue.includes(slot) && !waiting.includes(slot)) {
-          const with_ = cost([...queue, ...waiting, slot])
-          if (!next || with_ < next[0]) {
-            next = [with_, slot]
+  /** The best queue of this length with its waiting places: twice as many in all as shuttles to wait, for a choice. */
+  function withQueue (length: number): { cost: number, queue: number[], waiting: number[] } | undefined {
+    const queues = new Map<string, number[]>()
+    if (length < 1) {
+      queues.set('', [])
+    } else {
+      for (const slot of slots.filter(slot => far(slot, infeed) <= 330)) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          for (let bend = 1; bend <= length; bend++) {
+            for (const [ex, ey] of bend < length ? [[dy, dx], [-dy, -dx]] as const : [[dx, dy]] as const) {
+              const way = [slot]
+              let x = table.x(slot)
+              let y = table.y(slot)
+              for (let k = 1; k < length; k++) {
+                x += (k < bend ? dx : ex) * SLOT
+                y += (k < bend ? dy : ey) * SLOT
+                if (x < HALF || y < HALF || x > table.width - HALF || y > table.height - HALF) {
+                  break
+                }
+                way.push(table.node(x, y))
+              }
+              if (way.length === length && way.every((node, i) => free.has(node) && (i === 0 || far(node, infeed) > far(way[i - 1]!, infeed)))) {
+                queues.set(way.join(','), way)
+              }
+            }
           }
         }
       }
-      if (!next || next[0] >= sum + 5000) {
-        break
-      }
-      sum = next[0]
-      waiting.push(next[1])
     }
-    sum += 100 * (wanted - waiting.length)
-    if (!best || sum < best.cost) {
-      best = { cost: sum, queue, waiting }
+
+    const wanted = Math.max(1, 2 * (shuttles - 1) - length)
+    let best: { cost: number, queue: number[], waiting: number[] } | undefined
+    const ranked = [...queues.values()].map(queue => ({ queue, cost: cost(queue) })).toSorted((a, b) => a.cost - b.cost).slice(0, 6)
+    for (const { queue, cost: first } of ranked) {
+      const waiting: number[] = []
+      let sum = first
+      while (waiting.length < wanted) {
+        let next: [number, number] | undefined
+        for (const slot of slots) {
+          if (!queue.includes(slot) && !waiting.includes(slot)) {
+            const with_ = cost([...queue, ...waiting, slot])
+            if ((!next || with_ < next[0]) && [...waiting, slot].every(place => leaves(place, [...queue, ...waiting, slot]))) {
+              next = [with_, slot]
+            }
+          }
+        }
+        if (!next || next[0] >= sum + 5000) {
+          break
+        }
+        sum = next[0]
+        waiting.push(next[1])
+      }
+      sum += 100 * (wanted - waiting.length)
+      if (!best || sum < best.cost) {
+        best = { cost: sum, queue, waiting }
+      }
+    }
+    return best
+  }
+
+  // The shortest queue with which every shuttle has a place: none at all, where there is room to wait elsewhere.
+  let best: ReturnType<typeof withQueue>
+  for (let length = 0; length < Math.max(1, shuttles); length++) {
+    const found = withQueue(length)
+    best = found ?? best
+    if (found && 1 + found.queue.length + found.waiting.length >= shuttles) {
+      break
     }
   }
-  if (!best) {
-    return { queue: [], waiting: [], problems: [`no room at the Infeed for a queue of ${length} shuttles`] }
+  if (!best || 1 + best.queue.length + best.waiting.length < shuttles) {
+    return { queue: [], waiting: [], problems: [`no room on the table for ${shuttles} shuttles beside the stations`] }
   }
 
   const blocked = new Map<string, { from: string, never: boolean, to: string[] }>()
@@ -151,8 +172,5 @@ export function layOut (table: Table, docks: Record<string, Dock>, shuttles: num
   const problems = [...blocked.values()].map(({ from, never, to }) => never
     ? `from ${from} there is no way to ${to.join(', ')} while others wait`
     : `from ${from} to ${to.length === names.length - 1 ? 'any station' : to.join(', ')} a shuttle may have to wait for another station's dock`)
-  if (best.waiting.length < wanted) {
-    problems.push(`only ${best.waiting.length} waiting places for ${shuttles} shuttles`)
-  }
   return { queue: best.queue, waiting: best.waiting, problems }
 }

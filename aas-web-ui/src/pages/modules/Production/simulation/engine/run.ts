@@ -128,7 +128,7 @@ export function run (config: LineConfig, seed = 1, log = false): RunResult {
     return failed(seed, missing[0]!)
   }
   const { table, docks, layout } = plant(config)
-  if (layout.queue.length === 0 && config.shuttles > 1) {
+  if (1 + layout.queue.length + layout.waiting.length < config.shuttles) {
     return failed(seed, layout.problems[0]!)
   }
   const network: Network = NETWORKS[config.network]
@@ -289,8 +289,8 @@ export function run (config: LineConfig, seed = 1, log = false): RunResult {
   // The table: its shuttles, routed one after another round what the others hold -----------------------------------
 
   const infeed = docks.Infeed!
-  const starts = [infeed.node, ...layout.queue]
   const aside = [...layout.queue, ...layout.waiting]
+  const starts = [infeed.node, ...aside]
   const dockNodes = new Set(Object.values(docks).map(dock => dock.node))
   const shuttles: Shuttle[] = Array.from({ length: config.shuttles }, (_, i) => ({ id: i + 1, n: starts[i]!, h: 0, t: 0, way: [], moves: [], holds: table.holds(starts[i]!, 0, []), length: 0, goal: null }))
   const free = [...shuttles]
@@ -346,7 +346,7 @@ export function run (config: LineConfig, seed = 1, log = false): RunResult {
   /** The places to stand aside, free ones, the least way there and on from it first. */
   function places (shuttle: Shuttle, to: Dock | null): number[] {
     return aside.filter(node => !taken(node, shuttle))
-      .map(node => [table.time(shuttle.n, shuttle.h, node, null) + (to ? table.time(node, null, to.node, to.h) : (layout.queue.includes(node) ? 0 : 5)), node] as const)
+      .map(node => [table.time(shuttle.n, shuttle.h, node, null) + (to ? table.time(node, null, to.node, to.h) : (layout.queue.length === 0 || layout.queue.includes(node) ? 0 : 5)), node] as const)
       .toSorted((a, b) => a[0] - b[0])
       .map(([, node]) => node)
   }
@@ -370,7 +370,7 @@ export function run (config: LineConfig, seed = 1, log = false): RunResult {
       for (const shuttle of waiting.toSorted((a, b) => a.goal!.start - b.goal!.start || a.id - b.id)) {
         const goal = shuttle.goal!
         const { dock } = goal
-        if (!dock) { // home: to the queue, or anywhere aside
+        if (!dock) { // home: to the queue if there is one, or anywhere aside
           if (aside.includes(shuttle.n) || shuttle.n === infeed.node) {
             noLongerWaits(shuttle)
             shuttle.goal = null
