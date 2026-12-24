@@ -437,4 +437,12 @@ describe('Production: the shuttles back in service', () => {
     expect(rows[2].where).toBe('not on the table')
     expect(shuttleRows([{ id: 1, name: 'PlanarShuttle1', state: 'Idle' }]).map(row => row.state)).toEqual(['Idle'])
   })
+
+  it('tells a shuttle on its way to the place for service from one that can be taken off there', () => {
+    const table = { agent: 'transport', kind: 'transport', state: 'Execute', shuttles: 3, out: [2, 3], service: true, to_service: [1], at_service: [2, 3] }
+    const rows = shuttleRows([{ id: 1, name: 'PlanarShuttle1', state: 'Execute' }, { id: 2, name: 'PlanarShuttle2', state: 'Aborted' }], table)
+    expect(rows.map(row => [row.state, row.out, row.toService])).toEqual([
+      ['To service', false, true], ['At service', true, false], ['At service', true, false]])
+    expect(rows[2]!.where).toBe('not on the table')
+  })
 })

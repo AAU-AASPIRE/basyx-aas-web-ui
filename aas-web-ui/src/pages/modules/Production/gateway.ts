@@ -26,17 +26,24 @@ export interface Machine {
   shuttles?: number
   out?: number[]
   resting?: number[]
+  /** The table has a place where a person takes a shuttle off and puts it back; the shuttles ordered there (each goes
+   * once it carries no unit) and those standing there, out of service. */
+  service?: boolean
+  to_service?: number[]
+  at_service?: number[]
 }
 
 /** A shuttle as the operator sees it: from the planar controller's stream and the table's agent. */
 export interface ShuttleRow {
   id: number
   name: string
-  /** The controller's state (or "Out of service", "Hands off" from the table's agent). */
+  /** The controller's state (or "Out of service", "At service", "To service", "Hands off" from the table's agent). */
   state: string
   where: string
   out: boolean
   resting: boolean
+  /** Ordered to the place for service, not there yet. */
+  toService: boolean
 }
 
 /** The table's machine: the one that says how many shuttles it has. */
@@ -50,17 +57,26 @@ export function shuttleRows (streamed: { id: number, name: string, state: string
   table?: Machine): ShuttleRow[] {
   const out = new Set(table?.out)
   const resting = new Set(table?.resting)
+  const toService = new Set(table?.to_service)
+  const atService = new Set(table?.at_service)
+  const named = (id: number, state: string) => {
+    if (out.has(id)) {
+      return atService.has(id) ? 'At service' : 'Out of service'
+    }
+    return toService.has(id) ? 'To service' : (resting.has(id) ? 'Hands off' : state)
+  }
   const rows: ShuttleRow[] = streamed.map(item => ({
     id: item.id,
     name: item.name,
-    state: out.has(item.id) ? 'Out of service' : (resting.has(item.id) ? 'Hands off' : item.state),
+    state: named(item.id, item.state),
     where: item.x === undefined ? 'no position yet' : `${item.x}, ${item.y} mm · ${item.rz}° · ${item.xbot}`,
     out: out.has(item.id),
     resting: resting.has(item.id),
+    toService: toService.has(item.id),
   }))
   const shown = new Set(rows.map(row => row.id))
   for (const id of [...out].filter(id => !shown.has(id))) {
-    rows.push({ id, name: `Shuttle ${id}`, state: 'Out of service', where: 'not on the table', out: true, resting: false })
+    rows.push({ id, name: `Shuttle ${id}`, state: named(id, ''), where: 'not on the table', out: true, resting: false, toService: false })
   }
   return rows.toSorted((a, b) => a.id - b.id)
 }

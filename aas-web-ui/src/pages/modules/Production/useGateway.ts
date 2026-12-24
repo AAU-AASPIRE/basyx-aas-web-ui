@@ -53,7 +53,7 @@ export function useGateway () {
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
     const name = String(body.command ?? body.orchestrator ?? (body.shuttle === undefined
       ? (body.agent ? `${body.action} ${body.agent}` : '')
-      : `back in service ${body.shuttle}`))
+      : `${body.to === 'service' ? 'to service' : 'back in service'} ${body.shuttle}`))
     sending.value = name
     try {
       const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
@@ -83,9 +83,10 @@ export function useGateway () {
   }
 
   /** A shuttle out of service back in service: a person cleared it (the isolator, the vial on it) and says so; the
-   * table's transport agent's order, in any state of the line (it waits a few seconds for the person's hands). */
-  function shuttle (id: number, why: string) {
-    return send('/line/shuttle', { shuttle: id, why })
+   * table's transport agent's order, in any state of the line (it waits a few seconds for the person's hands).
+   * ``toService``: to where a person takes it off the table, once it carries no unit. */
+  function shuttle (id: number, why: string, toService = false) {
+    return send('/line/shuttle', { shuttle: id, why, ...(toService ? { to: 'service' } : {}) })
   }
 
   onMounted(() => {
