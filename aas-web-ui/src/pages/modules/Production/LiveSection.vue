@@ -173,25 +173,21 @@
 </template>
 
 <script setup lang="ts">
-  import type { BoardModule, BoardRobot } from './components/TableBoard.vue'
-  import type { Placement } from './frames'
-  import type { AasRobot, Robot } from './robots'
-  import { asset, children, entry, kind, label, TABLE_AAS } from '../Configurator/model'
+  import { label } from '../Configurator/model'
   import LineControls from './components/LineControls.vue'
   import ShuttlesCard from './components/ShuttlesCard.vue'
   import StockCard from './components/StockCard.vue'
   import TableBoard from './components/TableBoard.vue'
-  import { frameLabel, moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
-  import { stateColor } from './health'
-  import { boardShuttles, layoutGeometry } from './live'
-  import { CORNER_NAMES, describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from './robots'
-  import { useHealth } from './useHealth'
-  import { LAB_TABLE, labGeometry, useLine } from './useLine'
+  import { frameLabel, POINT_MEANINGS } from './frames'
+  import { boardShuttles } from './live'
+  import { CORNER_NAMES } from './robots'
+  import { shortName as short, useBoard } from './useBoard'
+  import { LAB_TABLE, useLine } from './useLine'
   import { useTable } from './useTable'
 
-  const { models, loading, error, lineId, lines, line, members, table, geometry, refresh } = useLine()
-  const { list } = useHealth()
+  const { loading, error, lineId, lines, refresh } = useLine()
   const { message, layout, connected, error: streamError, broker, age, fresh } = useTable()
+  const { shape, board } = useBoard(layout)
   /** Grey once the stream is lost or quiet: where they were last seen. */
   const shuttles = computed(() => fresh.value ? boardShuttles(message.value) : boardShuttles(message.value).map(item => ({ ...item, color: '#9e9e9e' })))
   /** How the table's stream is: live, quiet (the controller stopped publishing) or not connected. */
@@ -214,82 +210,6 @@
 
   const showPlaces = ref(localStorage.getItem('production.places') !== 'false')
   watch(showPlaces, show => localStorage.setItem('production.places', String(show)))
-
-  /** The table's flyways: as its PMC has them (the planar controller publishes the layout), else as
-   * its AAS has them, else the lab's table. */
-  const shape = computed(() => {
-    if (layout.value) {
-      return { geometry: layoutGeometry(layout.value), source: 'controller' }
-    }
-    if (table.value && geometry.value) {
-      return { geometry: geometry.value, source: 'aas' }
-    }
-    return { geometry: labGeometry(), source: 'lab' }
-  })
-
-  const short = (name: string) => name.replace(/(Module)?(AAS)?$/, '')
-
-  /** Where the modules' services say they are plugged in (their switch port's place on the table). */
-  const ports = computed(() => new Map(list.value.flatMap(reading => reading.position?.pose ? [[reading.service.id, reading.position] as const] : [])))
-
-  /** Every coordinate placed in the table's frame (frames.ts): a module's base where its port is, or
-   * where its AAS has it; its points follow it. */
-  const frames = computed(() => {
-    const placements: Record<string, Placement> = Object.fromEntries([...ports.value].map(([id, position]) => [id, { pose: position.pose, relativeTo: position.relative_to }]))
-    return placeFrames(models.value, { table: table.value, rootAas: [TABLE_AAS.id, TABLE_AAS.idShort, TABLE_AAS.asset], placements })
-  })
-
-  /** The modules on the table: those plugged into a port, those placed where their robot stands, and
-   * those the AAS places that are on the line; each with its state from its module service. A robot
-   * module (modpy's: Loading, Unloading) is drawn and listed once, as its robot (17 Dec 2026: no longer also with the modules). */
-
-  const board = computed(() => {
-    const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
-    // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s.
-    const state = (id: string) => {
-      const reading = byId.get(id)
-      return reading?.error ? 'offline' : reading?.health?.module?.state
-    }
-    const bases = moduleBases(frames.value)
-    const modules: (BoardModule & { from: string })[] = models.value.flatMap(model => {
-      const id = model.shell.id
-      const port = ports.value.get(id)
-      const base = bases.get(id)
-      if (kind(model) !== 'Module' || (!port && (!base || (line.value && !members.value.has(asset(model)) && !members.value.has(id))))) {
-        return []
-      }
-      const pose = base ?? port!.pose
-      const from = port?.robot ? `where ${port.robot} stands` : (port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS')
-      const name = short(label(model.shell))
-      const now = state(id)
-      const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
-      return [{ id, name, kind: moduleKind(name), pose, points: at, from, state: now, color: now === 'offline' ? 'error' : stateColor(now) }]
-    })
-    // The robots the AASs describe (a Robot component of a module on the line, at its RobotBase frame); without any,
-    // the lab's own list, each standing for its module by name.
-    const described: AasRobot[] = modules.flatMap(item => {
-      const model = models.value.find(candidate => candidate.shell.id === item.id)
-      const parts = new Set(children(model && entry(model)).map(node => node.globalAssetId))
-      return models.value.filter(candidate => String(candidate.shell.assetInformation?.assetType ?? '').endsWith('/Resource/Component/Robot') && (parts.has(asset(candidate)) || parts.has(candidate.shell.id))).flatMap(robot => {
-        const frame = frames.value.find(found => found.aas === robot.shell.id && found.meaning === 'RobotBase')
-        return frame ? [{ name: short(label(robot.shell)), base: { x: frame.x, y: frame.y, yaw: frame.heading }, module: item }] : []
-      })
-    })
-    const robots: (BoardRobot & Robot)[] = described.length > 0
-      ? describedRobots(described, shape.value.geometry.width, shape.value.geometry.height)
-      : LAB_ROBOTS.map(robot => {
-        const item = robotModule(robot, modules)
-        return item ? { ...robot, id: item.id, base: robotBase(robot, item.pose), module: item.name, state: item.state, color: item.color } : { ...robot, module: undefined }
-      })
-    const isRobot = new Set(robots.filter(robot => robot.module).map(robot => robot.id))
-    const shown = new Set(modules.map(item => item.id))
-    // A robot module is drawn once, as its robot, with the robot's base (KUKA1_base); its point as any module's.
-    const drawn = frames.value.filter(frame => frame.meaning === 'TableBase'
-      ? frame.source === 'root'
-      : shown.has(frame.aas) && ((frame.meaning === 'ModuleBase' && !isRobot.has(frame.aas)) || POINT_MEANINGS.includes(frame.meaning)))
-    const others = modules.filter(item => !isRobot.has(item.id))
-    return { modules: others, listed: others, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
-  })
 
   const points = computed(() => board.value.frames.filter(frame => POINT_MEANINGS.includes(frame.meaning)))
 </script>
