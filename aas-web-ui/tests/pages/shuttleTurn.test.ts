@@ -14,7 +14,7 @@ describe('A shuttle\'s turn', () => {
 
   it('is drawn on the board without a jump, reading after reading', async () => {
     const at = (rz: number) => [{ id: 'PlanarShuttle1', number: 1, x: 60, y: 600, rz }]
-    const wrapper = mount(TableBoard, { props: { geometry: { columns: 3, rows: 4, pitch: 240, width: 720, height: 960 }, modules: [], shuttles: at(180) } })
+    const wrapper = mount(TableBoard, { props: { geometry: { cells: [], columns: 3, rows: 4, pitch: 240, width: 720, height: 960, measured: true }, modules: [], shuttles: at(180) } })
     const drawn = () => Number(wrapper.find('.turn').attributes('style')!.match(/rotate\((-?[\d.]+)deg\)/)![1])
     const angles = [drawn()]
     for (const rz of [-180, 180, -179, 90, -90, -180, 179]) {
