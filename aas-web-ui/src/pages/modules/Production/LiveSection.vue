@@ -32,6 +32,16 @@
       <v-spacer />
 
       <v-switch
+        v-if="layout?.places"
+        v-model="showPlaces"
+        class="mr-4"
+        color="primary"
+        density="compact"
+        hide-details
+        label="Docks, queues and waiting places"
+      />
+
+      <v-switch
         v-model="showFrames"
         color="primary"
         density="compact"
@@ -58,6 +68,17 @@
       Neither the planar controller nor the AAS server has given the table's layout: the lab's table ({{ LAB_TABLE.columns }} by {{ LAB_TABLE.rows }} flyways of {{ LAB_TABLE.pitch }} mm) is drawn.
     </v-alert>
 
+    <v-alert
+      v-if="layout?.remarks"
+      class="mb-3"
+      density="compact"
+      title="The agents on the places of the shuttles"
+      type="warning"
+      variant="tonal"
+    >
+      <div v-for="remark in layout.remarks" :key="remark">{{ remark }}</div>
+    </v-alert>
+
     <v-row>
       <v-col cols="12" lg="8">
         <v-card border flat rounded="lg">
@@ -66,6 +87,7 @@
             :frames="showFrames ? board.frames : undefined"
             :geometry="shape.geometry"
             :modules="board.modules"
+            :places="showPlaces ? layout?.places : undefined"
             :robots="board.robots"
             :selected="selected"
             :shuttles="shuttles"
@@ -189,6 +211,9 @@
   const selected = ref('')
   const showFrames = ref(localStorage.getItem('production.frames') !== 'false')
   watch(showFrames, show => localStorage.setItem('production.frames', String(show)))
+
+  const showPlaces = ref(localStorage.getItem('production.places') !== 'false')
+  watch(showPlaces, show => localStorage.setItem('production.places', String(show)))
 
   /** The table's flyways: as its PMC has them (the planar controller publishes the layout), else as
    * its AAS has them, else the lab's table. */

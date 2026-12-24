@@ -102,10 +102,10 @@ describe('Production: the live data', () => {
 
   it('draws the shuttles the planar controller published with a pose', () => {
     const message = parseTable(JSON.stringify({ at: 1, table: { name: 'PlanarTable', state: 'Execute' }, shuttles: [
-      { id: 1, name: 'PlanarShuttle1', state: 'Execute', x: 300, y: 60, rz: 90, xbot: 'idle' },
+      { id: 1, name: 'PlanarShuttle1', state: 'Execute', x: 300, y: 60, rz: 90, xbot: 'idle', unit: 'vial2ml-4' },
       { id: 2, name: 'PlanarShuttle2', state: 'Stopped' },
     ] }))
-    expect(boardShuttles(message)).toEqual([{ id: 'PlanarShuttle1', number: 1, x: 300, y: 60, rz: 90 }])
+    expect(boardShuttles(message)).toEqual([{ id: 'PlanarShuttle1', number: 1, x: 300, y: 60, rz: 90, product: 'vial2ml-4' }])
     expect(parseTable('not json')).toBeUndefined()
     expect(parseTable('{"shuttles": []}')).toBeUndefined()
   })
@@ -126,6 +126,20 @@ describe('Production: the table\'s layout from the planar controller', () => {
     expect(geometry.cells).toHaveLength(11)
     expect(geometry.cells).not.toContainEqual({ x: 600, y: 360 })
     expect(geometry.cells).toContainEqual({ x: 120, y: 600 })
+  })
+
+  it('reads where the shuttles dock, queue, wait and are taken off, and what the agents say of it', () => {
+    const layout = parseLayout(JSON.stringify({
+      columns: 3, rows: 4, flyway: 240, holes: [], docks: { Filling: [60, 420, 90], Infeed: [60, 180, null] }, queues: { Filling: [[60, 300], [60, 180]] },
+      waiting: [[300, 300]], service: [690, 420], remarks: ['Capping has no queue'],
+    }))!
+    expect(layout.places).toEqual([
+      { kind: 'queue', x: 60, y: 300, station: 'Filling', number: 1 }, { kind: 'queue', x: 60, y: 180, station: 'Filling', number: 2 },
+      { kind: 'waiting', x: 300, y: 300 }, { kind: 'service', x: 690, y: 420 },
+      { kind: 'dock', x: 60, y: 420, station: 'Filling', rz: 90 }, { kind: 'dock', x: 60, y: 180, station: 'Infeed' },
+    ])
+    expect(layout.remarks).toEqual(['Capping has no queue'])
+    expect(parseLayout('{"columns": 3, "rows": 4, "flyway": 240, "docks": {"Filling": "?"}, "waiting": 3}')).toEqual({ columns: 3, rows: 4, flyway: 240, holes: [] })
   })
 
   it('ignores what is not a layout', () => {

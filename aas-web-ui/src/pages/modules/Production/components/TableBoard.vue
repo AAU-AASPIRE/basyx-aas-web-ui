@@ -99,6 +99,36 @@
       />
     </g>
 
+    <!-- Where the shuttles dock (the side that faces the module marked), queue in their order, wait and are taken off. -->
+    <g v-if="places && places.length > 0" class="places">
+      <g v-for="(place, i) in places" :key="`p${i}`" :class="['place', place.kind]" :transform="`translate(${place.x}, ${sy(place.y)})`">
+        <title>{{ placeTitle(place) }}</title>
+
+        <g v-if="place.kind === 'dock'" :transform="`rotate(${-(place.rz ?? 0)})`">
+          <rect
+            class="place-body"
+            :height="xbot"
+            rx="8"
+            :width="xbot"
+            :x="-xbot / 2"
+            :y="-xbot / 2"
+          />
+
+          <line
+            v-if="place.rz !== undefined"
+            class="place-front"
+            :x1="-xbot * 0.3"
+            :x2="xbot * 0.3"
+            :y1="-xbot / 2"
+            :y2="-xbot / 2"
+          />
+        </g>
+
+        <circle v-else class="place-spot" :r="xbot * 0.2" />
+        <text class="place-name" y="1">{{ place.kind === 'dock' ? '' : place.kind === 'queue' ? place.number : place.kind === 'service' ? 'S' : '' }}</text>
+      </g>
+    </g>
+
     <!-- The modules round the table, seen from above: a black box, its name and where its base is, and an arm out
          over the table to each of its points (as long as the machine reaches, as wide as its kind's; none for the
          inspection module, whose cameras look from where it stands). -->
@@ -400,6 +430,9 @@
   export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
+  /** A place the route layout gives the shuttles: a station's dock (``rz``: the way a shuttle stands there), a spot of
+   * its queue (``number``: 1 is next), a place to wait, the one where a shuttle is taken off for service. */
+  export interface BoardPlace { kind: 'dock' | 'queue' | 'waiting' | 'service', x: number, y: number, rz?: number, station?: string, number?: number }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
 
   const props = defineProps<{
@@ -408,6 +441,7 @@
     shuttles?: BoardShuttle[]
     links?: BoardLink[]
     routing?: Routing
+    places?: BoardPlace[]
     frames?: Frame[]
     robots?: BoardRobot[]
     selected?: string
@@ -521,6 +555,11 @@
     return props.geometry.height - y
   }
 
+  function placeTitle ({ kind, station, number, x, y }: BoardPlace): string {
+    const what = { dock: `${station}: a shuttle stands here while it works`, queue: `${station}: number ${number} in its queue`, waiting: 'A shuttle waits here', service: 'A shuttle is taken off or put back here' }[kind]
+    return `${what} (${Math.round(x)}, ${Math.round(y)} mm)`
+  }
+
   function tone (shuttle: BoardShuttle): string {
     return shuttle.color ?? SERIES[(shuttle.number - 1 + SERIES.length) % SERIES.length]!
   }
@@ -537,6 +576,12 @@
 .flyway { fill: #474c54; stroke: #52575f; stroke-width: 2; }
 .lane { fill: none; stroke: #008a17; stroke-width: 6; stroke-opacity: .55; stroke-linejoin: round; }
 .turn-spot { fill: none; stroke: #f2a600; stroke-width: 4; }
+.place-body { fill: none; stroke: #dfe5ec; stroke-width: 4; stroke-dasharray: 12 9; }
+.place-front { stroke: #dfe5ec; stroke-width: 9; stroke-linecap: round; }
+.place-spot { fill: none; stroke: #dfe5ec; stroke-opacity: .75; stroke-width: 3; }
+.place.queue .place-spot { fill: #dfe5ec; fill-opacity: .16; }
+.place.service .place-spot { stroke: #f2a600; stroke-opacity: 1; }
+.place-name { font-size: 20px; font-weight: 600; fill: #dfe5ec; text-anchor: middle; dominant-baseline: middle; }
 .idle { fill: #f2a600; fill-opacity: .18; }
 /* the table underneath: matte grey, a slot per module, a plate per robot */
 .carrier { fill: #d3d7dc; stroke: #b5bbc3; stroke-width: 3; }

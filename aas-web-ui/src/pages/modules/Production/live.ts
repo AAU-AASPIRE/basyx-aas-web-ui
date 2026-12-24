@@ -1,4 +1,4 @@
-import type { BoardShuttle } from './components/TableBoard.vue'
+import type { BoardPlace, BoardShuttle } from './components/TableBoard.vue'
 import type { Geometry } from './useLine'
 
 /** The line whose data is shown: the agents' keys are under ``aaspire/<line>/`` (aaspire-mas, --line). */
@@ -31,7 +31,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
 export interface TableMessage {
   at: number
   table: { name: string, state: string }
-  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string }[]
+  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string, unit?: string }[]
 }
 
 export function parseTable (text: string): TableMessage | undefined {
@@ -45,16 +45,48 @@ export function parseTable (text: string): TableMessage | undefined {
 
 /** The table's layout as its PMC has it, which the planar controller publishes on
  * ``aaspire/<line>/table/layout``: columns (along x) and rows (along y) of flyways ``flyway`` mm wide,
- * and the positions [column, row] of the frame without a flyway. */
-export interface TableLayout { columns: number, rows: number, flyway: number, holes: [number, number][] }
+ * and the positions [column, row] of the frame without a flyway. The line's agents, when they drive the table,
+ * add where its shuttles dock, queue and wait (``places``) and what a person is to know of that (``remarks``). */
+export interface TableLayout { columns: number, rows: number, flyway: number, holes: [number, number][], places?: BoardPlace[], remarks?: string[] }
+
+const point = (found: unknown): found is number[] => Array.isArray(found) && Number.isFinite(found[0]) && Number.isFinite(found[1])
+
+/** Where the shuttles dock (turned as the station asks, any way if it does not), queue, wait and are taken off. */
+function placesOf (found: any): BoardPlace[] {
+  const places: BoardPlace[] = []
+  const add = (kind: BoardPlace['kind'], at: unknown, more: Partial<BoardPlace> = {}) => {
+    if (point(at)) {
+      places.push({ kind, x: at[0]!, y: at[1]!, ...more })
+    }
+  }
+  for (const [station, spots] of Object.entries<any>(found.queues ?? {})) {
+    for (const [i, at] of (Array.isArray(spots) ? spots : []).entries()) {
+      add('queue', at, { station, number: i + 1 })
+    }
+  }
+  for (const at of Array.isArray(found.waiting) ? found.waiting : []) {
+    add('waiting', at)
+  }
+  add('service', found.service)
+  for (const [station, at] of Object.entries<any>(found.docks ?? {})) {
+    add('dock', at, { station, ...(Number.isFinite(at?.[2]) ? { rz: at[2] } : {}) })
+  }
+  return places
+}
 
 export function parseLayout (text: string): TableLayout | undefined {
   try {
     const found = JSON.parse(text)
     const whole = (value: unknown) => Number.isInteger(value) && (value as number) > 0
-    return found && whole(found.columns) && whole(found.rows) && typeof found.flyway === 'number' && found.flyway > 0 && Array.isArray(found.holes ?? [])
-      ? { columns: found.columns, rows: found.rows, flyway: found.flyway, holes: (found.holes ?? []).filter((hole: unknown) => Array.isArray(hole) && hole.length === 2) }
-      : undefined
+    if (!found || !whole(found.columns) || !whole(found.rows) || typeof found.flyway !== 'number' || found.flyway <= 0 || !Array.isArray(found.holes ?? [])) {
+      return undefined
+    }
+    const places = placesOf(found)
+    const remarks = (Array.isArray(found.remarks) ? found.remarks : []).filter((line: unknown) => typeof line === 'string')
+    return {
+      columns: found.columns, rows: found.rows, flyway: found.flyway, holes: (found.holes ?? []).filter((hole: unknown) => Array.isArray(hole) && hole.length === 2),
+      ...(places.length > 0 ? { places } : {}), ...(remarks.length > 0 ? { remarks } : {}),
+    }
   } catch {
     return undefined
   }
@@ -73,7 +105,7 @@ export function layoutGeometry (layout: TableLayout): Geometry {
 /** The shuttles of a table message that have a pose, as the board draws them. */
 export function boardShuttles (message: TableMessage | undefined): BoardShuttle[] {
   return (message?.shuttles ?? []).flatMap(shuttle => [shuttle.x, shuttle.y, shuttle.rz].every(value => typeof value === 'number' && Number.isFinite(value))
-    ? [{ id: shuttle.name, number: shuttle.id, x: shuttle.x!, y: shuttle.y!, rz: shuttle.rz! }]
+    ? [{ id: shuttle.name, number: shuttle.id, x: shuttle.x!, y: shuttle.y!, rz: shuttle.rz!, ...(shuttle.unit ? { product: shuttle.unit } : {}) }]
     : [])
 }
 
