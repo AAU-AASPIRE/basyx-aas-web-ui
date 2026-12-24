@@ -19,7 +19,7 @@ export interface Robot { id: string, name: string, role: string, corner: Corner,
 export const LAB_ROBOTS: Robot[] = [
   { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, inModule: [115, 125], arm: 45, module: 'Loading' },
   { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, inModule: [115, 115], arm: 135, module: 'Unloading' },
-  { id: 'kuka5', name: 'KUKA5', role: 'Scrap', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, arm: -135, module: 'Scrapping' },
+  { id: 'kuka5', name: 'KUKA5', role: 'Scrap', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, inModule: [115, 125], arm: -135, module: 'Scrapping' },
 ]
 
 /** A robot as the AASs describe it (since 17 Dec 2026): a Robot component (``…/Resource/Component/Robot``) of a
@@ -46,9 +46,9 @@ export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'mod
   return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Module`) : undefined
 }
 
-/** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. The lab's
- * registration (deploy's places.yaml) still gives the robot's own base as its module's, not the corner of the module's
- * square: a module that stands where the robot does is the robot's base already. */
+/** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. A server
+ * whose modules were registered before 24 Dec 2026 has the robot's own base as its module's, not the corner of the
+ * module's square: a module that stands where the robot does is the robot's base already. */
 export function robotBase (robot: Pick<Robot, 'inModule' | 'base'>, module: Pose): Pose {
   if (Math.hypot(module.x - robot.base.x, module.y - robot.base.y) < 60) {
     return module
