@@ -11,4 +11,5 @@
 *.mts text eol=lf
 *.cts text eol=lf
 *.vue text eol=lf
+aas-web-ui/package.json text eol=lf
 aas-web-ui/pnpm-workspace.yaml text eol=lf
