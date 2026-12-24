@@ -29,6 +29,8 @@ const AGAIN_MS = 5000
 // One Zenoh session (zenoh-ts, through the remote API on the router's side) for the sections that show
 // the agents; open while any of them is.
 const log = shallowRef<LogLine[]>([])
+/** Told of every line as it comes: a page that keeps more of the story than the log's last lines. */
+const hearers = new Set<(line: LogLine) => void>()
 const states = shallowRef<Record<string, ResourceState>>({})
 /** The agents running now, by their liveliness tokens; undefined while nobody has said (then every state kept is shown). */
 const alive = shallowRef<ReadonlySet<string>>()
@@ -55,7 +57,11 @@ function take (key: string, text: string) {
     }
     return
   }
-  log.value = [logLine(key, text), ...log.value].slice(0, LIMIT)
+  const line = logLine(key, text)
+  log.value = [line, ...log.value].slice(0, LIMIT)
+  for (const hear of hearers) {
+    hear(line)
+  }
 }
 
 export function runningOnly<T> (found: Record<string, T>, running?: ReadonlySet<string>): Record<string, T> {
@@ -139,5 +145,14 @@ export function useAgents () {
     void shared.leave()
   })
 
-  return { log, resources, alive, connected, error, endpoint }
+  /** ``hear`` is told of the lines kept so far, the oldest first, then of each as it comes, while the component is shown. */
+  function onLine (hear: (line: LogLine) => void) {
+    for (const line of log.value.toReversed()) {
+      hear(line)
+    }
+    hearers.add(hear)
+    onBeforeUnmount(() => hearers.delete(hear))
+  }
+
+  return { log, resources, alive, connected, error, endpoint, onLine }
 }

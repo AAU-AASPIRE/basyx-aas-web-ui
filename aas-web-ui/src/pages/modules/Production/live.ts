@@ -102,6 +102,12 @@ export function layoutGeometry (layout: TableLayout): Geometry {
   return { cells, pitch, columns, rows, width: columns * pitch, height: rows * pitch, measured: true }
 }
 
+// The live window's series colours (planar-controller's demo_planned).
+const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
+
+/** A shuttle's colour, by its number, wherever it is shown. */
+export const shuttleColor = (number: number): string => SERIES[(number - 1 + SERIES.length) % SERIES.length]!
+
 /** The shuttles of a table message that have a pose, as the board draws them. */
 export function boardShuttles (message: TableMessage | undefined): BoardShuttle[] {
   return (message?.shuttles ?? []).flatMap(shuttle => [shuttle.x, shuttle.y, shuttle.rz].every(value => typeof value === 'number' && Number.isFinite(value))

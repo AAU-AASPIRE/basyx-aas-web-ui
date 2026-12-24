@@ -422,6 +422,7 @@
   import type { Geometry } from '../useLine'
   import { moduleCenter, moduleSide } from '../../Configurator/model'
   import { frameLabel, nearestTurn } from '../frames'
+  import { shuttleColor } from '../live'
 
   /** ``kind``: filling, stoppering, capping or inspection (how wide its arm is), see moduleKind; ``points``: where it
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
@@ -449,9 +450,6 @@
   }>()
 
   defineEmits<{ select: [target: { kind: 'module' | 'shuttle' | 'robot', id: string }] }>()
-
-  // The live window's series colours (planar-controller's demo_planned), by shuttle number.
-  const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 
   const p = computed(() => props.geometry.pitch)
   /** How far the table underneath reaches past the planar table: a module's depth and a little. */
@@ -561,7 +559,7 @@
   }
 
   function tone (shuttle: BoardShuttle): string {
-    return shuttle.color ?? SERIES[(shuttle.number - 1 + SERIES.length) % SERIES.length]!
+    return shuttle.color ?? shuttleColor(shuttle.number)
   }
 
   /** The way ahead, relative to the shuttle's group (which is moved to the shuttle). */

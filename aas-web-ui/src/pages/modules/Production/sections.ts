@@ -4,6 +4,8 @@ export interface Section { path: string, title: string, icon: string, group: 'op
 
 export const sections: Section[] = [
   { path: 'live', title: 'Live', icon: 'mdi-play-circle-outline', group: 'operate' },
+  // One screen for people who look on: the table, the vials and what the agents decide, in plain words.
+  { path: 'present', title: 'For an audience', icon: 'mdi-presentation', group: 'operate' },
   // The order manager's orders (modorder): planned against the line, checked, released to the BT orchestrator.
   { path: 'orders', title: 'Orders', icon: 'mdi-clipboard-play-outline', group: 'operate' },
   // What the line asks of a person, answered by them (the work list, plan D63).
