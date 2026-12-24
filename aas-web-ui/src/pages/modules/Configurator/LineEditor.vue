@@ -213,7 +213,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, children, coordinate, cornerBase, cornerModule, entry, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, tableFrame, tableGeometry } from './model'
+  import { addMember, children, coordinate, cornerBase, cornerModule, entry, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, shuttleMount, tableFrame, tableGeometry } from './model'
   import { hasSlot, slotCenter } from './routing'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
@@ -256,12 +256,14 @@
       return position && members.value.some(member => isAsset(member, model)) ? [{ model, pose: position }] : []
     })
     : [])
-  const service = computed(() => table.value && servicePoint(props.system, table.value))
+  // Where the shuttles hold the unit: the points in the AASs are the unit's, the board's slots the shuttle's centre.
+  const mount = computed(() => table.value ? shuttleMount(table.value, models.value) : undefined)
+  const service = computed(() => table.value && servicePoint(props.system, table.value, mount.value))
   const movingService = ref(false)
   /** Whether a shuttle standing at (x, y) would be in the way of one at the module's process. */
   function inTheWay (module: Model, base: Pose, x: number, y: number) {
     const slot = frame.value?.slot ?? 0
-    return processingPoints(module, base).some(p => Math.abs(p.x - x) < slot - 0.01 && Math.abs(p.y - y) < slot - 0.01)
+    return processingPoints(module, base, mount.value).some(p => Math.abs(p.x - x) < slot - 0.01 && Math.abs(p.y - y) < slot - 0.01)
   }
   /** The service point moved to the slot at (x, y), unless a shuttle standing there would be in the way of a station. */
   function applyService (x: number, y: number) {
@@ -278,7 +280,7 @@
       message.value = `A shuttle there would block ${label(station.model.shell)}.`
       return
     }
-    moveServicePoint(props.system, sx, sy)
+    moveServicePoint(props.system, sx, sy, mount.value)
     movingService.value = false
     emit('change', [props.system.shell.id])
     message.value = `The service point is at ${sx}, ${sy} mm. Save to publish the AAS change.`
