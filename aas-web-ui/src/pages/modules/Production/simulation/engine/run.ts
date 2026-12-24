@@ -2,7 +2,7 @@ import type { DockPose, Kind, LineConfig, LineModule, Network, StepTime } from '
 import type { Process, Scheduled } from './des'
 import type { Dock, Layout } from './layout'
 import type { Hold, Motion, Move } from './table'
-import { COLUMNS, dockOf, ENDS, KINDS, lacks, moduleNames, NETWORKS, ROWS } from './config'
+import { AGENTS_WAYS, COLUMNS, dockOf, ENDS, KINDS, lacks, moduleNames, NETWORKS, ROWS } from './config'
 import { Signal, Simulation, Streams } from './des'
 import { layOut } from './layout'
 import { headingOf, Table } from './table'
@@ -57,8 +57,8 @@ export interface RunResult {
   parts: Parts
   stations: StationUse[]
   messages: number
-  /** Of the real agents' runs only: what they decided, the vials they gave up, what is not good about the table's layout, and
-   * how long the run took to compute, s. */
+  /** Of the services' runs only: what the real agents decided, the vials given up, what is not good about the table's layout,
+   * and how long the run took to compute, s. */
   agents?: AgentsDid
   givenUp?: number
   problems?: string[]
@@ -122,7 +122,8 @@ function failed (seed: number, why: string): RunResult {
 }
 
 /** One batch on a line. The same seed gives the same run. ``log``: with everything that happened. */
-export function run (config: LineConfig, seed = 1, log = false): RunResult {
+export function run (given: LineConfig, seed = 1, log = false): RunResult {
+  const config = given.control === 'scheduler' ? { ...given, ...AGENTS_WAYS } : given
   const missing = lacks(config)
   if (missing.length > 0) {
     return failed(seed, missing[0]!)
@@ -132,7 +133,8 @@ export function run (config: LineConfig, seed = 1, log = false): RunResult {
     return failed(seed, layout.problems[0]!)
   }
   const network: Network = NETWORKS[config.network]
-  const central = config.control === 'central'
+  // The model has one central controller: for the lab's scheduler it is a rough estimate.
+  const central = config.control !== 'agents'
   const sim = new Simulation(seed)
   const { rng } = sim
   const streams = new Streams(seed)

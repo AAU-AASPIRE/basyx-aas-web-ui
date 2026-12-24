@@ -61,9 +61,9 @@ export const POLICIES = { 'earliest-finish': 'Earliest finish', 'nearest': 'Near
 export type Policy = keyof typeof POLICIES
 export const RULES = { state: 'Open, filled vials first', fifo: 'First in, first out' }
 export type Rule = keyof typeof RULES
-/** ``central``: a simplified controller that knows everything, in the page's own model only; not the lab's planner and
- * behaviour trees. */
-export const CONTROL = { agents: 'Agents', central: 'Simplified central controller' }
+/** ``scheduler``: the lab's own central control, bt-controller. ``central``: a simplified controller that knows everything, in
+ * the page's own model only. */
+export const CONTROL = { agents: 'Agents', scheduler: 'Scheduler and behaviour trees', central: 'Simplified central controller' }
 export type Control = keyof typeof CONTROL
 
 /** A module at its place. ``faultEvery``: a fault every so many vials (0: none), over after ``repair`` seconds. */
@@ -91,6 +91,9 @@ export interface LineConfig {
 /** The most shuttles the layout has room for. */
 export const MOST_SHUTTLES = 7
 
+/** The agents' ways, as the lab's line has them. The lab's scheduler takes none of them, so its line is estimated with these. */
+export const AGENTS_WAYS = { policy: 'earliest-finish', rule: 'state', lookAhead: 3, network: 'measured' } as const
+
 /** The lab's line as it ran on 22 Dec 2026. */
 export function labLine (): LineConfig {
   return {
@@ -103,10 +106,7 @@ export function labLine (): LineConfig {
     unload: 2,
     reject: 0,
     control: 'agents',
-    policy: 'earliest-finish',
-    rule: 'state',
-    lookAhead: 3,
-    network: 'measured',
+    ...AGENTS_WAYS,
     motion: {},
   }
 }

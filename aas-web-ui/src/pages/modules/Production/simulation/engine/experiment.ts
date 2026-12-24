@@ -31,10 +31,13 @@ export interface Job { config: LineConfig, seed: number }
 export type Ask = (jobs: Job[]) => Promise<RunResult[]>
 /** ``agents``, ``computing`` (s): of the real agents' runs only. */
 export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, stations: StationUse[], agents?: AgentsDid, computing?: number }
-/** What a run came from: the real agents (aaspire-mas), or the page's own model of them. */
-export type Engine = 'agents' | 'model'
+/** What a run came from: the real agents (aaspire-mas), the lab's scheduler and behaviour trees (aaspire-tools, modsim, with
+ * bt-controller), or the page's own model. */
+export const ENGINES = { agents: 'the real agents', scheduler: 'the real scheduler', model: 'the quick model' }
+export type Engine = keyof typeof ENGINES
+export type Real = Exclude<Engine, 'model'>
 /** Runs of one line brought together. ``means``: of the runs that came to their end, if any did. ``givenUp``: vials per batch
- * that the agents gave up, and why. */
+ * given up, and why. */
 export interface Outcome { by: Engine, givenUp: number, gaveUp: string, config: LineConfig, runs: number, failed: number, why: string, seeds: Pick<RunResult, 'seed' | 'ok' | Measure>[], means?: Means }
 
 export function gather (config: LineConfig, runs: RunResult[], by: Engine = 'model'): Outcome {

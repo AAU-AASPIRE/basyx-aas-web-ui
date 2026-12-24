@@ -324,7 +324,10 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         const [toolX, toolY] = underTool(place)
         return [id, turn === 0 ? [0, toolY - y / 1000, 0] : [toolX - x / 1000, 0, 0]]
       })),
-      hands: { load: handling('loads'), unload: handling('unloads', false), scrap: handling('unloads', true) },
+      // A line without a place for rejected vials (the lab's, under its scheduler) takes them off at the outfeed.
+      hands: log.docks.Scrap
+        ? { load: handling('loads'), unload: handling('unloads', false), scrap: handling('unloads', true) }
+        : { load: handling('loads'), unload: [...handling('unloads', false), ...handling('unloads', true)].toSorted((a, b) => a.from - b.from), scrap: [] },
       next: firstAfter(log.messages, ({ t }) => t > time),
     }
   }

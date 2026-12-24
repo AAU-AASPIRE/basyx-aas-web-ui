@@ -1,8 +1,9 @@
+import type { LineConfig } from '../../src/pages/modules/Production/simulation/engine/config'
 import type { RunResult } from '../../src/pages/modules/Production/simulation/engine/run'
 import { Vector3 } from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAgents, lineRequest } from '../../src/pages/modules/Production/simulation/agents'
-import { dockOf, labLine } from '../../src/pages/modules/Production/simulation/engine/config'
+import { dockOf, labLine, parseLine } from '../../src/pages/modules/Production/simulation/engine/config'
 import { gather } from '../../src/pages/modules/Production/simulation/engine/experiment'
 import { poseAt } from '../../src/pages/modules/Production/simulation/engine/play'
 import { run } from '../../src/pages/modules/Production/simulation/engine/run'
@@ -88,6 +89,20 @@ describe('the real agents', () => {
     expect(fetched.mock.calls[0]![0]).toBe('http://lab:8097/simulate/runs')
     expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string)).toMatchObject({ seeds: [1, 2], log: [1] })
     expect(gather(labLine(), runs, 'agents')).toMatchObject({ by: 'agents', givenUp: 0, means: { agents: { plans: 71.5 }, computing: 7 } })
+  })
+
+  it('is the lab\'s scheduler\'s way of answering too', async () => {
+    const line: LineConfig = { ...labLine(), control: 'scheduler' }
+    const { agents: _, ...told } = JSON.parse(answer(1, { computing: 80 }))
+    serve([`${JSON.stringify(told)}\n`])
+    const runs = await createAgents(() => 'http://lab:8099').runs(line, [1])
+    const outcome = gather(line, runs, 'scheduler')
+    expect(outcome).toMatchObject({ by: 'scheduler', failed: 0, givenUp: 0 })
+    expect(outcome.means!.agents).toBeUndefined()
+    expect(parseLine(line)?.control).toBe('scheduler')
+    // Until the service has answered, the page's own model stands in, as the central controller.
+    // It takes nothing from the agents' ways, however they are set.
+    expect(run({ ...line, network: 'slow', policy: 'nearest', lookAhead: 0 }, 1).span).toBe(run({ ...line, control: 'central' }, 1).span)
   })
 
   it('say what is wrong when they do not run it', async () => {
