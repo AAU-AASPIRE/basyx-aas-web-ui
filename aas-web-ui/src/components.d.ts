@@ -135,6 +135,7 @@ declare module 'vue' {
     PDFPreview: typeof import('./components/Plugins/PDFPreview.vue')['default']
     PieChart: typeof import('./components/Widgets/PieChart.vue')['default']
     PreviewDialog: typeof import('./components/Plugins/Submodels/FileSystem/components/dialogs/PreviewDialog.vue')['default']
+    ProcessStructures_v1_0: typeof import('./components/Plugins/Submodels/ProcessStructures_v1_0.vue')['default']
     ProductionCalendar_v1_0: typeof import('./components/Plugins/Submodels/ProductionCalendar_v1_0.vue')['default']
     ProductionPlan_v1_0: typeof import('./components/Plugins/Submodels/ProductionPlan_v1_0.vue')['default']
     ProgressOverlay: typeof import('./components/Plugins/Submodels/FileSystem/components/ProgressOverlay.vue')['default']
