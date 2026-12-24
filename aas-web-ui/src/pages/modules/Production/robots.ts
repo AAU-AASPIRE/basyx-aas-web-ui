@@ -46,8 +46,13 @@ export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'mod
   return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Module`) : undefined
 }
 
-/** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. */
-export function robotBase (robot: Pick<Robot, 'inModule'>, module: Pose): Pose {
+/** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. The lab's
+ * registration (deploy's places.yaml) still gives the robot's own base as its module's, not the corner of the module's
+ * square: a module that stands where the robot does is the robot's base already. */
+export function robotBase (robot: Pick<Robot, 'inModule' | 'base'>, module: Pose): Pose {
+  if (Math.hypot(module.x - robot.base.x, module.y - robot.base.y) < 60) {
+    return module
+  }
   const [u, v] = robot.inModule ?? [0, 0]
   return { ...inModule(module, u, v), yaw: module.yaw }
 }

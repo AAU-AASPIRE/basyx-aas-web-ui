@@ -280,6 +280,8 @@ describe('Production: the robots', () => {
     // and from its module's base, the back right corner of the module's square in the table's corner
     expect(robotBase(LAB_ROBOTS[0]!, { x: 0, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[0]!.base)
     expect(robotBase(LAB_ROBOTS[1]!, { x: 960, y: -240, yaw: 90 })).toEqual(LAB_ROBOTS[1]!.base)
+    // The lab's registration gives the robot's own base as the module's, a few mm off once it is measured.
+    expect(robotBase(LAB_ROBOTS[0]!, { x: -121, y: -128, yaw: 90 })).toEqual({ x: -121, y: -128, yaw: 90 })
   })
 })
 
