@@ -215,7 +215,7 @@
     ...(props.view.solves?.length
       ? [
         { label: 'Schedule adherence', value: percent(k.value.scheduleAdherence), note: `steps started within 1 s of plan; mean delay ${seconds(k.value.startDelayMeanSeconds)}, max ${seconds(k.value.startDelayMaxSeconds)}` },
-        { label: 'Makespan', value: seconds(k.value.batchSeconds), note: `planned ${seconds(k.value.plannedMakespanSeconds)}` },
+        { label: 'Makespan', value: seconds(k.value.batchSeconds), note: k.value.plannedMakespanSeconds === undefined && props.view.solves[0]!.later ? `planned ${props.view.solves[0]!.units} units at a time` : `planned ${seconds(k.value.plannedMakespanSeconds)}` },
         { label: 'Scheduler', value: props.view.solves.at(-1)!.status, note: solveNote(props.view.solves.at(-1)!) },
       ]
       : []),
