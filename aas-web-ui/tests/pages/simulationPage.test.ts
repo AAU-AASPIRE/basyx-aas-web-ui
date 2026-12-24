@@ -8,7 +8,7 @@ import { poseAt } from '../../src/pages/modules/Production/simulation/engine/pla
 import { run } from '../../src/pages/modules/Production/simulation/engine/run'
 import { MOTION } from '../../src/pages/modules/Production/simulation/engine/table'
 import { lineFromAas, placeAt } from '../../src/pages/modules/Production/simulation/fromAas'
-import { createNest, NEST_FOOT, robotAngles, robotFrames, SLOTS } from '../../src/pages/modules/Production/simulation/scene'
+import { createNest, GRIP, NEST_FOOT, robotAngles, robotFrames, SLOTS } from '../../src/pages/modules/Production/simulation/scene'
 
 const pose = (x: number, y: number, yaw: number) => ({ x, y, z: 0, roll: 0, pitch: 0, yaw })
 /** The lab's modules as their AASs have them (ModuleBase, a corner of the plate), and a robot. */
@@ -132,7 +132,7 @@ describe('the robots', () => {
         // KUKA1: its base in the corner's middle, its X along the table's Y; the nest on the next plate, its lip to the table's edge
         const [ahead, aside] = [-x + 0.12 + 0.125, z + 0.12 - 0.125]
         const angles = robotAngles(ahead, aside, height)
-        const vial = new Vector3(0, 0, 0.118).applyMatrix4(robotFrames(angles).at(-1)!)
+        const vial = new Vector3(0, 0, GRIP).applyMatrix4(robotFrames(angles).at(-1)!)
         expect(vial.distanceTo(new Vector3(ahead, aside, height))).toBeLessThan(1e-6)
         for (const [i, [low, high]] of [[-170, 170], [-170, 50], [-110, 155], [-175, 175], [-120, 120]].entries()) {
           expect(angles[i]).toBeGreaterThan(low!)

@@ -65,8 +65,8 @@ async function readParts (base: string): Promise<boolean> {
   }
   const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
   await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
-  // The nests came later than the other parts: a server may not have them yet.
-  await Promise.all(['nest', 'nest-pedestal'].map(name => read(name, creased, true).catch(() => undefined)))
+  // These came later than the other parts: a server may not have them yet.
+  await Promise.all(['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)))
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
@@ -306,8 +306,10 @@ export function createShuttle (): ShuttleObject {
 
 /** The KUKA KR 3 R540's joints (modified Denavit-Hartenberg: alpha, a, theta, d; degrees and metres). */
 const JOINTS = [[0, 0, 0, 0.345], [-90, 0.02, 0, 0], [0, 0.26, -90, 0], [-90, 0.02, 0, 0.26], [90, 0, 0, 0], [-90, 0, 180, 0.075]] as const
-/** From its flange to the foot of the vial in the gripper. */
-const GRIP = 0.118
+/** The disc between its flange and the gripper; the height is assumed. */
+const DISC = 0.008
+/** From its flange to the foot of the vial in the gripper: a SCHUNK EGP 25 whose fingers hold the vial under its collar. */
+export const GRIP = DISC + 0.0727 + 0.03 + 0.0348
 
 /** The six angles (degrees) that hold a vial's foot at x, y, z of the robot's base (metres, z up), the gripper straight down. */
 export function robotAngles (x: number, y: number, z: number): number[] {
@@ -363,6 +365,25 @@ function plainLinks (): { at: number, object: THREE.Object3D }[] {
   ]
 }
 
+/** The gripper under its disc, closed, and its two fingers; +x is the first one's side. */
+function createGripper (): { body: THREE.Object3D, fingers: THREE.Object3D[] } {
+  const cad = parts.get('gripper')
+  const body = new THREE.Group()
+  const fingers = [new THREE.Group(), new THREE.Group()]
+  if (cad) {
+    for (const { geometry, material: own, name } of cad) { // named by part and colour: body-dark, left-steel
+      const to = name.startsWith('left') ? fingers[0]! : (name.startsWith('right') ? fingers[1]! : body)
+      to.add(mesh(geometry, own!))
+    }
+  } else {
+    body.add(box(0.05, 0.0727, 0.034, MATERIAL.dark, 0, -0.03635, 0, 0.004))
+    for (const [i, side] of [1, -1].entries()) {
+      fingers[i]!.add(box(0.008, 0.032, 0.014, MATERIAL.steel, side * 0.0095, -0.0885, 0))
+    }
+  }
+  return { body: group(body, ...fingers), fingers }
+}
+
 /** A robot whose base's x points along ``turned`` degrees of the table. */
 export function createRobot (turned: number): RobotObject {
   const base = new THREE.Group()
@@ -389,13 +410,14 @@ export function createRobot (turned: number): RobotObject {
   const tool = new THREE.Group()
   tool.rotation.x = -Math.PI / 2 // its y is up when the flange looks down
   joints.at(-1)!.add(tool)
-  const fingers = [1, -1].map(side => ({ side, finger: box(0.008, 0.045, 0.016, MATERIAL.steel, 0, -0.0775, 0) }))
+  const { body, fingers } = createGripper()
+  body.position.y = -DISC
   const vial = createVial()
   vial.object.position.y = -GRIP
-  tool.add(cylinder(0.02, 0.012, MATERIAL.steel, 0, -0.006, 0), box(0.06, 0.044, 0.044, MATERIAL.dark, 0, -0.034, 0, 0.004), vial.object, ...fingers.map(({ finger }) => finger))
+  tool.add(cylinder(0.02, DISC, MATERIAL.steel, 0, -DISC / 2, 0), body, vial.object)
   const grip = (open: number) => {
-    for (const { side, finger } of fingers) {
-      finger.position.x = side * (0.0125 + open * 0.004)
+    for (const [i, finger] of fingers.entries()) { // 3 mm of stroke each
+      finger.position.x = (i === 0 ? 1 : -1) * (0.0003 + open * 0.0027)
     }
   }
   grip(0)
