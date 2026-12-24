@@ -4,7 +4,7 @@ import type { RunResult } from './engine/run'
 import type { Drag, View } from './view'
 import type { InjectionKey } from 'vue'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { asset, kind, label, pose } from '../../Configurator/model'
+import { kind, label, pose } from '../../Configurator/model'
 import { moduleKind } from '../frames'
 import { liveEndpoints } from '../live'
 import { useLine } from '../useLine'
@@ -524,7 +524,7 @@ function createSimulation () {
       says.push(`At none of the places: ${result.left.join(', ')}`)
     }
     // Placed on the table, but not among the line's parts: left out, as on the other pages.
-    const strangers = aas.models.value.filter(model => kind(model) === 'Module' && !aas.members.value.has(asset(model)) && pose(model, aas.table.value!) && moduleKind(label(model.shell)))
+    const strangers = aas.models.value.filter(model => kind(model) === 'Module' && aas.modules.value.every(({ id }) => id !== model.shell.id) && pose(model, aas.table.value!) && moduleKind(label(model.shell)))
     if (aas.line.value && strangers.length > 0) {
       says.push(`Not a part of ${label(aas.line.value.shell)}: ${strangers.map(model => label(model.shell)).join(', ')}`)
     }
