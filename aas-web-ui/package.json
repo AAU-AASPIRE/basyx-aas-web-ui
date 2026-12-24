@@ -17,7 +17,7 @@
     "bff:dev:proxy": "run-s bff:build && run-p bff:build:watch bff:start:watch:proxy",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc -b --force",
+    "type-check": "vue-tsc -b --force tsconfig.node.json tsconfig.bff.json && vue-tsc -b --force tsconfig.app.json && vue-tsc -b --force tsconfig.test.json",
     "lint": "eslint ./",
     "lint:check": "eslint ./ --max-warnings=0",
     "lint:fix": "eslint --fix",
