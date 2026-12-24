@@ -66,7 +66,10 @@ async function readParts (base: string): Promise<boolean> {
   const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
   await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
   // These came later than the other parts: a server may not have them yet.
-  await Promise.all(['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)))
+  await Promise.all([
+    ...['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['camera-module', 'cabinet-pedestal'].map(name => read(name, flat, true).catch(() => undefined)),
+  ])
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
@@ -140,7 +143,13 @@ function group (...objects: THREE.Object3D[]): THREE.Group {
 /** A part from the CAD, or what stands in for it. */
 function part (name: string, plain: () => Solid, of?: THREE.Material): Solid {
   const found = parts.get(name)
-  return found ? group(...found.map(({ geometry, material: own }) => mesh(geometry, of ?? own ?? MATERIAL.slate, 0, 0, 0, 38))) : plain()
+  return found
+    ? group(...found.map(({ geometry, material: own, name }) => {
+        const object = mesh(geometry, of ?? own ?? MATERIAL.slate, 0, 0, 0, 38)
+        object.name = name
+        return object
+      }))
+    : plain()
 }
 
 // The table ------------------------------------------------------------------------------------------------------------
@@ -195,11 +204,17 @@ export function underTool (place: Place): [x: number, y: number] {
 // The modules ----------------------------------------------------------------------------------------------------------
 
 /** How far a module's head comes down to the vial. */
-export const STROKE: Record<Kind, number> = { filling: 0.075, stoppering: 0.091, capping: 0.079, inspection: 0 }
+export const STROKE: Record<Kind, number> = { filling: 0.091, stoppering: 0.091, capping: 0.0855, inspection: 0 }
+/** So far down the capping head's pad stands on the cap; on the rest of the way its body closes the fingers round it. */
+const TOUCH = 0.0795
+/** The capping head's spring, over the head's middle. */
+const SPRING = [0.006, 0.034] as const
 
 export interface ModuleObject { kind: Kind, object: THREE.Group, down: (distance: number) => void, stopper?: THREE.Object3D }
 
-function createHead (kind: Kind): { head: THREE.Group, stopper?: THREE.Object3D } {
+interface Head { head: THREE.Group, stopper?: THREE.Object3D, press?: (distance: number) => void }
+
+function createHead (kind: Kind): Head {
   if (kind === 'inspection') { // no head that moves: one camera that sees the vial from the side
     const y = 0.105 - HOME
     const head = group(box(0.012, 0.034, 0.03, MATERIAL.head, 0, y, -0.004), box(0.05, 0.056, 0.026, MATERIAL.head, 0, y, 0.012, 0.004))
@@ -211,13 +226,28 @@ function createHead (kind: Kind): { head: THREE.Group, stopper?: THREE.Object3D 
     return { head }
   }
   const plain = () => group(box(0.05, 0.05, 0.07, MATERIAL.head, 0, 0.02, 0.01, 0.004), box(0.034, 0.03, 0.036, MATERIAL.head, 0, 0, 0.0634, 0.004))
-  const head = group(part(`head-${kind}`, plain, MATERIAL.head))
+  const head = group(part(`head-${kind}`, plain, kind === 'stoppering' ? MATERIAL.head : undefined))
+  const real = parts.has(`head-${kind}`)
   if (kind === 'filling') {
-    const tube = new THREE.CatmullRomCurve3([[0, 0.066, 0.0634], [0, 0.1, 0.063], [0, 0.145, 0.045], [0.01, 0.175, 0], [0.02, 0.185, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, y, z)))
-    head.add(cylinder(0.0013, 0.02, MATERIAL.steel, -0.001, -0.036, 0.0634), cylinder(0.0055, 0.004, MATERIAL.cap, -0.001, 0.066, 0.0634), mesh(new THREE.TubeGeometry(tube, 40, 0.0028, 10), MATERIAL.tube))
-  }
-  if (kind !== 'stoppering') {
+    if (!real) {
+      head.add(cylinder(0.00105, 0.025, MATERIAL.steel, 0, -0.0275, 0.0634))
+    }
+    const from = real ? [[0, 0.022, 0.0634], [0, 0.06, 0.0634]] : [[0, 0.015, 0.0634]]
+    const tube = new THREE.CatmullRomCurve3([...from, [0, 0.1, 0.063], [0, 0.145, 0.045], [0.01, 0.175, 0], [0.02, 0.185, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, y, z)))
+    head.add(mesh(new THREE.TubeGeometry(tube, 48, 0.0032, 10), MATERIAL.tube))
     return { head }
+  }
+  if (kind === 'capping') {
+    const collet = head.getObjectByName('capping-collet')
+    const spring = head.getObjectByName('spring')
+    const press = (distance: number) => {
+      const pressed = Math.max(0, distance - TOUCH)
+      const left = 1 - pressed / (SPRING[1] - SPRING[0])
+      collet?.position.setY(pressed)
+      spring?.position.setY(SPRING[1] * (1 - left))
+      spring?.scale.setY(left)
+    }
+    return { head, press }
   }
   const stopper = group(cylinder(0.0045, 0.005, MATERIAL.rubber, 0, -0.0025, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0015, 0))
   stopper.position.set(0, -0.0205, 0.0634)
@@ -244,9 +274,14 @@ function createElectrics (): Solid {
 }
 
 export function createModule (kind: Kind): ModuleObject {
-  const { head, stopper } = createHead(kind)
+  if (kind === 'inspection' && parts.has('camera-module')) { // the camera on its profile: no case, and nothing moves
+    const none = () => group()
+    return { kind, object: group(part('camera-module', none), part('cabinet-pedestal', none), createElectrics()), down: () => undefined }
+  }
+  const { head, stopper, press } = createHead(kind)
   const down = (distance: number) => {
     head.position.y = HOME - PLATE - distance
+    press?.(distance)
   }
   down(0)
   const object = group(
