@@ -55,6 +55,9 @@ jobs:
           pnpm install --frozen-lockfile
 
       - name: Build (with lint/tests/type-check)
+        # The type check needs more than Node's default of 4 GB, as in aas-web-ui/Dockerfile.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           cd aas-web-ui
           pnpm build

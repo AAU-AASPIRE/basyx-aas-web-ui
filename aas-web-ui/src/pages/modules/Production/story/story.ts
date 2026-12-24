@@ -1,3 +1,5 @@
+import { nearestTurn } from '../frames'
+
 /** The agents' story: a recording of the real agents (aaspire-mas, ``python -m aaspire_mas.line.story``) cut into
  * steps to be shown one by one: who asks whom under which key, what the message carries, what an agent decides, and
  * the time that passes while a shuttle moves or a station works. */
@@ -123,7 +125,7 @@ export function poseAt (path: number[][] | undefined, t: number): [number, numbe
   const [t0, x0, y0, r0] = path[next - 1]!
   const [t1, x1, y1, r1] = path[next]!
   const share = t1! > t0! ? (t - t0!) / (t1! - t0!) : 1
-  return [x0! + share * (x1! - x0!), y0! + share * (y1! - y0!), r0! + share * (r1! - r0!)]
+  return [x0! + share * (x1! - x0!), y0! + share * (y1! - y0!), r0! + share * (nearestTurn(r0!, r1!) - r0!)]
 }
 
 export type VialState = 'none' | 'empty' | 'filled' | 'stoppered'

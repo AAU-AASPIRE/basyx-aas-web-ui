@@ -36,6 +36,11 @@ export function inverse (p: Matrix): Matrix {
   return [...r.map((row, i) => [...row, t[i]!]), [0, 0, 0, 1]]
 }
 
+/** The angle (degrees) that points as ``to`` does and is nearest ``from``: readings jump between 180 and -180, a drawing
+ * that moves from one to the next must not turn the long way round. */
+export function nearestTurn (from: number, to: number): number {
+  return to + 360 * Math.round((from - to) / 360)
+}
 /** The rotation about Z in degrees (what a module's or a shuttle's Yaw is). */
 export function heading (p: Matrix): number {
   return Math.round(Math.atan2(p[1]![0]!, p[0]![0]!) * 180 / Math.PI * 1e6) / 1e6
