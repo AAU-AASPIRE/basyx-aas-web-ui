@@ -1,7 +1,7 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
 import { clone, newProduct, submodel } from '../../src/pages/modules/Configurator/model'
-import { createOrder, orderDetails, orderError, releasable, releaseOrder } from '../../src/pages/modules/Configurator/orders'
+import { cancellable, cancelOrder, createOrder, orderDetails, orderError, releasable, releaseOrder } from '../../src/pages/modules/Configurator/orders'
 
 const product = newProduct('vial', 'Vial', 'urn:product')
 const system = { shell: { id: 'urn:line' }, submodels: [{ modelType: 'Submodel', id: 'urn:line:composition', idShort: 'HierarchicalStructures' }] }
@@ -33,6 +33,18 @@ describe('Production orders', () => {
     expect(releasable(order)).toBe(false)
     status.value = 'Interrupted'
     expect(orderDetails(releaseOrder(order)).status).toBe('Released')
+  })
+  it('cancels an order that is not made at the moment, for good', () => {
+    const order = createOrder(input)
+    const cancelled = cancelOrder(releaseOrder(order))
+    expect(orderDetails(cancelled).status).toBe('Cancelled')
+    expect([cancellable(cancelled), releasable(cancelled), cancellable(order)]).toEqual([false, false, true])
+    const status = submodel(order, 'OrderInformation')!.submodelElements.find((node: any) => node.idShort === 'Status')
+    for (const [now, can] of [['Interrupted', true], ['InProduction', false], ['Completed', false], ['Failed', false]] as const) {
+      status.value = now
+      expect(cancellable(order)).toBe(can)
+    }
+    expect(() => cancelOrder(order)).toThrow('not in production')
   })
   it.each(['0', '-1', '1.2', '', 'NaN', 'Infinity', '9007199254740992'])('rejects invalid quantity %s', quantity => {
     expect(() => createOrder({ ...input, quantity })).toThrow('positive whole')

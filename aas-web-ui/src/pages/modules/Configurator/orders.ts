@@ -52,8 +52,9 @@ export function createOrder (input: OrderInput, token = uuid(), timestamp = new 
 }
 /** An order's statuses: created here, released by an operator (the line's agents take it then: aaspire-mas, the
  * agent manager), in production, and completed or failed (the agents write those); interrupted when the agents stopped in the middle
- * of it, until an operator has cleared the shuttles and releases it again: what is missing is made then. */
-export const ORDER_STATUSES = ['Created', 'Released', 'InProduction', 'Interrupted', 'Completed', 'Failed'] as const
+ * of it, until an operator has cleared the shuttles and releases it again: what is missing is made then. Cancelled by an
+ * operator before the agents took it, or instead of making its rest. */
+export const ORDER_STATUSES = ['Created', 'Released', 'InProduction', 'Interrupted', 'Completed', 'Failed', 'Cancelled'] as const
 /** Whether an order can be released: saved and still only created, or interrupted. */
 export function releasable (model: Model): boolean {
   return ['Created', 'Interrupted'].includes(value(submodel(model, 'OrderInformation'), 'Status'))
@@ -63,8 +64,22 @@ export function releaseOrder (model: Model): Model {
   if (!releasable(model)) {
     throw new Error('Only an order that is created or was interrupted can be released.')
   }
+  return withStatus(model, 'Released')
+}
+/** Whether an order can be cancelled: the agents do not make it (one in production ends, or the line is stopped). */
+export function cancellable (model: Model): boolean {
+  return ['Created', 'Released', 'Interrupted'].includes(value(submodel(model, 'OrderInformation'), 'Status'))
+}
+/** The order cancelled: a copy with its Status Cancelled, to be saved. What was made of it stays in the journal. */
+export function cancelOrder (model: Model): Model {
+  if (!cancellable(model)) {
+    throw new Error('Only an order that is not in production and has not ended can be cancelled.')
+  }
+  return withStatus(model, 'Cancelled')
+}
+function withStatus (model: Model, status: typeof ORDER_STATUSES[number]): Model {
   const copy = clone(model)
-  field(submodel(copy, 'OrderInformation'), 'Status')!.value = 'Released'
+  field(submodel(copy, 'OrderInformation'), 'Status')!.value = status
   return copy
 }
 export function orderDetails (model: Model) {

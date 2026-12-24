@@ -103,6 +103,7 @@
         :disabled="working || dirty || needsReload || !editable || !environment.getAllowUploading"
         :draft-ids="editedIds"
         :models="models"
+        @cancel="cancel"
         @create="addOrder"
         @inspect="inspect"
         @release="release"
@@ -177,7 +178,7 @@
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
-  import { orderDetails, releaseOrder } from './orders'
+  import { cancelOrder, orderDetails, releaseOrder } from './orders'
   import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
@@ -422,7 +423,14 @@
     }
   }
   /** An order released: its Status written (Released) and read back; the line's agents take it from there. */
-  async function release (model: Model) {
+  function release (model: Model) {
+    return changeOrder(model, releaseOrder, name => `Released ${name}: the line's agents produce it once the line is started (Live, Start).`)
+  }
+  /** An order cancelled, unless the agents took it meanwhile (then it is not saved, and the page says so). */
+  function cancel (model: Model) {
+    return changeOrder(model, cancelOrder, name => `Cancelled ${name}: the line's agents leave it.`)
+  }
+  async function changeOrder (model: Model, change: (model: Model) => Model, said: (name: string) => string) {
     if (working.value || dirty.value || !editable.value) return
     const ticket = generation
     busy.value = true
@@ -430,11 +438,11 @@
     error.value = ''
     try {
       const baseline = baselines.value.find(old => old.shell.id === model.shell.id) ?? model
-      const [saved] = await repository.save([releaseOrder(clone(baseline))], [clone(baseline)])
+      const [saved] = await repository.save([change(clone(baseline))], [clone(baseline)])
       if (ticket !== generation || !saved) return
       replace(clone(saved))
       baselines.value = [...baselines.value.filter(old => old.shell.id !== saved.shell.id), clone(saved)]
-      notice.value = `Released ${orderDetails(saved).name}: the line's agents produce it once the line is started (Live, Start).`
+      notice.value = said(orderDetails(saved).name)
     } catch (error_) {
       if (ticket === generation) error.value = String(error_)
     } finally {

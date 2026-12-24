@@ -94,6 +94,17 @@
                 >{{ order.details.status === 'Interrupted' ? 'Release the rest' : 'Release' }}</v-btn>
 
                 <v-btn
+                  v-if="!draftIds.has(order.model.shell.id) && cancellable(order.model)"
+                  :aria-label="`Cancel order ${order.details.name}`"
+                  class="ms-1"
+                  :disabled="disabled"
+                  size="small"
+                  title="The line's agents leave it. It cannot be released again; one in production is ended by stopping the line"
+                  variant="text"
+                  @click="$emit('cancel', order.model)"
+                >Cancel</v-btn>
+
+                <v-btn
                   :aria-label="`Inspect order ${order.details.name}`"
                   :disabled="draftIds.has(order.model.shell.id)"
                   icon="mdi-open-in-new"
@@ -115,9 +126,9 @@
 <script setup lang="ts">
   import type { Model } from './model'
   import { isProduct, kind, label, submodel } from './model'
-  import { createOrder, orderDetails, orderError, releasable } from './orders'
+  import { cancellable, createOrder, orderDetails, orderError, releasable } from './orders'
   const props = defineProps<{ models: Model[], draftIds: Set<string>, disabled: boolean }>()
-  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model], release: [model: Model] }>()
+  const emit = defineEmits<{ create: [model: Model], inspect: [model: Model], release: [model: Model], cancel: [model: Model] }>()
   const pending = ref('')
   const name = ref('')
   const quantity = ref('1')
