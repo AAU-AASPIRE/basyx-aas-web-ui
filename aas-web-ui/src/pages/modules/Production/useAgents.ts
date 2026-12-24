@@ -29,7 +29,11 @@ const AGAIN_MS = 5000
 // One Zenoh session (zenoh-ts, through the remote API on the router's side) for the sections that show
 // the agents; open while any of them is.
 const log = shallowRef<LogLine[]>([])
-const resources = shallowRef<Record<string, ResourceState>>({})
+const states = shallowRef<Record<string, ResourceState>>({})
+/** The agents running now, by their liveliness tokens; undefined while nobody has said (then every state kept is shown). */
+const alive = shallowRef<ReadonlySet<string>>()
+/** The state of every resource whose agent runs: the router keeps the last one of an agent that has stopped too. */
+const resources = computed(() => runningOnly(states.value, alive.value))
 const connected = ref(false)
 const error = ref('')
 const endpoint = ref('')
@@ -45,13 +49,17 @@ function take (key: string, text: string) {
   if (key.endsWith('/state') && key.includes('/resource/')) {
     try {
       const state = JSON.parse(text) as ResourceState
-      resources.value = { ...resources.value, [key.split('/').at(-2)!]: state }
+      states.value = { ...states.value, [key.split('/').at(-2)!]: state }
     } catch {
     // not JSON: no state to keep
     }
     return
   }
   log.value = [logLine(key, text), ...log.value].slice(0, LIMIT)
+}
+
+export function runningOnly<T> (found: Record<string, T>, running?: ReadonlySet<string>): Record<string, T> {
+  return running ? Object.fromEntries(Object.entries(found).filter(([name]) => running.has(name))) : found
 }
 
 /** The agents' journal entries, line events and resource states, live from Zenoh. */
@@ -61,7 +69,7 @@ export function useAgents () {
   async function open (): Promise<() => Promise<void>> {
     const { zenoh: url } = liveEndpoints(infrastructure.getAASRepoURL)
     endpoint.value = url
-    const { Config, Session, Sample } = await import('@eclipse-zenoh/zenoh-ts')
+    const { Config, Session, Sample, SampleKind } = await import('@eclipse-zenoh/zenoh-ts')
     const session = await Session.open(new Config(url))
     lost = () => session.isClosed()
     connected.value = true
@@ -69,6 +77,22 @@ export function useAgents () {
     const handler = (sample: InstanceType<typeof Sample>) => take(sample.keyexpr().toString(), sample.payload().toString())
     const subscribers = await Promise.all([`aaspire/${LINE}/trace/*`, `aaspire/${LINE}/events/**`, `aaspire/${LINE}/resource/*/state`]
       .map(key => session.declareSubscriber(key, { handler })))
+    // Who runs: a token for each agent, those there already first; gone when it stops or its process dies.
+    const tokens = `aaspire/${LINE}/alive/`
+    alive.value = new Set()
+    subscribers.push(await session.liveliness().declareSubscriber(`${tokens}**`, {
+      history: true,
+      handler: sample => {
+        const now = new Set(alive.value)
+        const name = sample.keyexpr().toString().slice(tokens.length)
+        if (sample.kind() === SampleKind.DELETE) {
+          now.delete(name)
+        } else {
+          now.add(name)
+        }
+        alive.value = now
+      },
+    }))
     // The states the router keeps (its storage), for the resources that published before this view opened.
     const replies = await session.get(`aaspire/${LINE}/resource/*/state`)
     if (replies) {
@@ -115,5 +139,5 @@ export function useAgents () {
     void shared.leave()
   })
 
-  return { log, resources, connected, error, endpoint }
+  return { log, resources, alive, connected, error, endpoint }
 }
