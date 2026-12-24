@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
-import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, PLATE, plateOf, stand, STROKE, underTool } from './scene'
+import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
 
@@ -26,10 +26,10 @@ const between = (t: number, a: number, b: number) => ease((t - a) / (b - a))
 const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
-/** The robots: their bases on the table, their turn, and where they rest (KUKA1, KUKA4, KUKA5). */
+/** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or bin (KUKA1, KUKA4, KUKA5). */
 const ROBOTS: Record<'load' | 'unload' | 'scrap', { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
-  load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [-0.09, -0.165], end: [0.12, 0.12] },
-  unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.81, -0.075], end: [0.6, 0.12] },
+  load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [-0.12, -0.12], end: [0.12, 0.12] },
+  unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.84, -0.12], end: [0.6, 0.12] },
   scrap: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.08], end: [0.6, 0.84] },
 }
 type RobotName = keyof typeof ROBOTS
@@ -125,9 +125,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     robot.reach(restX, restY, restZ)
     return [name, robot]
   })) as Record<RobotName, RobotObject>
-  for (const [object, x, z] of [[createNest(false, 12), -0.12, -0.12], [createNest(true, 7), 0.84, -0.12]] as const) {
+  const nests = { load: createNest(false), unload: createNest(true) }
+  for (const name of ['load', 'unload'] as const) {
+    const { object, show } = nests[name]
+    const [x, z] = ROBOTS[name].nest
     object.position.set(x, PLATE, z)
-    object.rotation.y = Math.PI / 2
+    show(0, name === 'load' ? SLOTS.length : 0)
     scene.add(object)
   }
   const bin = createBin()
@@ -323,25 +326,35 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
 
-  /** A robot's hand: at the shuttle when the run says so, over its nest or the bin before and after. */
+  /**
+   * A robot's hand: at the shuttle when the run says so, over its nest or the bin before and after. It takes the nest's
+   * places in turn; an empty nest of vials, or a full one of finished ones, is changed for another at once.
+   */
   function moveHand (name: RobotName, handlings: Handling[]) {
     const robot = robots[name]
     const { rest, nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
     const up = 0.2
-    const nest: Point = [nestX, PLATE + (name === 'scrap' ? 0.1 : 0.052), nestZ]
+    const placeOf = (count: number): Point => {
+      const { x, z } = SLOTS[count % SLOTS.length]!
+      return name === 'scrap' ? [nestX, PLATE + 0.1, nestZ] : [nestX + x, PLATE + NEST_FOOT, nestZ + z]
+    }
     const cup: Point = [endX, CUP_HEIGHT, -endY - 0.0148]
     const over = ([x, , z]: Point): Point => [x, up, z]
     const i = handlings.findIndex(({ to }) => to + 2 > time)
     const now = handlings[i]
+    const done = i === -1 ? handlings.length : i
+    const nest = placeOf(done)
     let at: Point = name === 'scrap' ? [...rest] : over(nest)
+    const after: Point = name === 'scrap' ? [...rest] : over(placeOf(done + 1))
     let holds = false
+    let moved = done // vials taken from the nest, or put in it
     if (now) {
       const { from, to } = now
       const length = to - from
       const quick = Math.min(1, Math.max(0.25, (from - (i > 0 ? handlings[i - 1]!.to + 2 : -9)) / 3.2))
       const track: [number, Point][] = name === 'load'
-        ? [[from - 3 * quick, over(nest)], [from - 2.4 * quick, nest], [from - 2 * quick, nest], [from - 1.4 * quick, over(nest)], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 2, over(nest)]]
-        : [[from - 1.6 * quick, at], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 0.9, over(nest)], [to + 1.3, nest], [to + 1.5, nest], [to + 2, at]]
+        ? [[from - 3 * quick, over(nest)], [from - 2.4 * quick, nest], [from - 2 * quick, nest], [from - 1.4 * quick, over(nest)], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 2, after]]
+        : [[from - 1.6 * quick, at], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 0.9, over(nest)], [to + 1.3, nest], [to + 1.5, nest], [to + 2, after]]
       const next = track.findIndex(([t]) => t > time)
       if (next > 0) {
         const [t0, a] = track[next - 1]!
@@ -352,6 +365,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       holds = name === 'load'
         ? time > from - 2.2 * quick && time < from + 0.5 * length
         : time > from + 0.5 * length && time < to + 1.4
+      moved += (name === 'load' ? time > from - 2.2 * quick : time >= to + 1.4) ? 1 : 0
+    }
+    if (name === 'load') {
+      nests.load.show(moved % SLOTS.length, SLOTS.length)
+    } else if (name === 'unload') {
+      nests.unload.show(0, moved > 0 ? (moved - 1) % SLOTS.length + 1 : 0)
     }
     robot.reach(...at)
     robot.grip(holds ? 0 : 1)

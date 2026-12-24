@@ -65,6 +65,8 @@ async function readParts (base: string): Promise<boolean> {
   }
   const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
   await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
+  // The nests came later than the other parts: a server may not have them yet.
+  await Promise.all(['nest', 'nest-pedestal'].map(name => read(name, creased, true).catch(() => undefined)))
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
@@ -94,6 +96,7 @@ const MATERIAL = {
   crimp: material('#cfd3d6', 0.7, 0.3),
   tube: material('#dfeaf0', 0, 0.3, { transparent: true, opacity: 0.8 }),
   red: material('#c23b2e', 0.1, 0.5),
+  board: material('#b98d5c', 0, 0.85),
   slate: material('#5a666d', 0.2, 0.5),
   head: material('#6b767d', 0.15, 0.5),
 }
@@ -408,22 +411,39 @@ export function createRobot (turned: number): RobotObject {
   return { object, vial, grip, reach }
 }
 
-/** A rack of twelve vials, the first ``full`` places taken. */
-export function createNest (finished: boolean, full: number): THREE.Group {
-  const nest = group(box(0.13, 0.03, 0.1, MATERIAL.white, 0, 0.045, 0, 0.003), box(0.11, 0.03, 0.08, MATERIAL.slate, 0, 0.015, 0))
-  for (let i = 0; i < 12; i++) {
-    const x = -0.045 + (i % 4) * 0.03
-    const z = -0.03 + Math.floor(i / 4) * 0.03
-    if (i < full) {
-      const vial = createVial()
-      vial.set(finished ? 1 : 0, finished, finished)
-      vial.object.position.set(x, 0.052, z)
-      nest.add(vial.object)
-    } else {
-      nest.add(cylinder(0.0095, 0.0006, MATERIAL.dark, x, 0.0603, z))
+// The nests ------------------------------------------------------------------------------------------------------------
+
+/** A nest's places for vials, from its middle, in metres: five by five, but for the middle one, its handle. */
+export const SLOTS = Array.from({ length: 25 }, (_, i) => ({ x: (i % 5 - 2) * 0.04, z: (2 - Math.floor(i / 5)) * 0.04 })).filter((_, i) => i !== 12)
+/** The height of a vial's foot in a nest, from the mounting plate. */
+export const NEST_FOOT = 0.059
+
+export interface NestObject {
+  object: THREE.Group
+  /** Only the vials in the places ``from`` up to ``to`` are there. */
+  show: (from: number, to: number) => void
+}
+
+/** A nest in its pedestal, on the mounting plate beside a robot. */
+export function createNest (finished: boolean): NestObject {
+  const plainPedestal = () => box(0.22, 0.07, 0.22, MATERIAL.board, 0, 0.035, 0)
+  const plainNest = () => group(
+    box(0.202, 0.004, 0.202, MATERIAL.white, 0, 0.072, 0),
+    cylinder(0.008, 0.03, MATERIAL.white, 0, 0.089, 0),
+    ...SLOTS.map(({ x, z }) => cylinder(0.0105, 0.004, MATERIAL.white, x, 0.076, z)),
+  )
+  const vials = SLOTS.map(({ x, z }) => {
+    const vial = createVial()
+    vial.set(finished ? 1 : 0, finished, finished)
+    vial.object.position.set(x, NEST_FOOT, z)
+    return vial.object
+  })
+  const show = (from: number, to: number) => {
+    for (const [i, vial] of vials.entries()) {
+      vial.visible = i >= from && i < to
     }
   }
-  return nest
+  return { object: group(part('nest-pedestal', plainPedestal), part('nest', plainNest), ...vials), show }
 }
 
 export function createBin (): THREE.Group {
