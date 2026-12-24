@@ -2,6 +2,7 @@
   <v-number-input
     control-variant="stacked"
     density="compact"
+    :disabled="disabled"
     hide-details
     inset
     :label="label"
@@ -18,7 +19,7 @@
 
 <script setup lang="ts">
   /** A number of the line that is only given on when it is one. */
-  const props = withDefaults(defineProps<{ label: string, value: number, min: number, max: number, step?: number, places?: number, unit?: string }>(), { step: 1, places: 0, unit: undefined })
+  const props = withDefaults(defineProps<{ label: string, value: number, min: number, max: number, step?: number, places?: number, unit?: string, disabled?: boolean }>(), { step: 1, places: 0, unit: undefined })
   const emit = defineEmits<{ change: [value: number] }>()
 
   function set (value: number | null) {

@@ -5,7 +5,8 @@ import { MOTION } from './engine/table'
 
 /** The line run by the real agents: aaspire-mas's own code with the planar controller's planner on its simulated table, in
  * simulated time (``python -m aaspire_mas.simulation``). The service takes a line and answers with a JSON line per run, as
- * each ends; a run has the form of the page's own model's. */
+ * each ends; a run has the form of the page's own model's. The service of the lab's scheduler (aaspire-tools,
+ * ``python -m modsim``) is asked and answers in the same way. */
 
 /** What a move takes on the table beyond its motion, each engine fitted by itself to the real run of 22 Dec 2026: the
  * planner's shuttles set off and stop later by themselves than the model's. */

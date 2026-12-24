@@ -3,7 +3,7 @@
     <p v-if="kept.length === 0" class="text-body-medium mb-4">Keep a line, change it, and keep it again. Each is run {{ SEEDS }} times with the same random numbers, so what differs is the line.</p>
 
     <template v-else>
-      <p class="note mb-3">{{ keptBy === 'agents' ? 'All run on the real agents.' : 'All run on the quick model.' }}</p>
+      <p class="note mb-3">{{ by }}</p>
       <MeasureSelect class="mb-4" />
 
       <div v-for="(row, i) in rows" :key="row.kept.config.name" class="row">
@@ -22,7 +22,7 @@
           />
         </div>
 
-        <div class="note">{{ placesOf(row.kept.config, kind => KINDS[kind].name) }}; {{ row.kept.config.shuttles }} shuttles</div>
+        <div class="note">{{ placesOf(row.kept.config, kind => KINDS[kind].name) }}; {{ row.kept.config.shuttles }} shuttles; {{ CONTROL[row.kept.config.control].toLowerCase() }}</div>
 
         <template v-if="row.value">
           <svg :aria-label="plusMinus(row.value, info.digits)" class="dots" role="img" viewBox="0 0 320 18">
@@ -83,21 +83,26 @@
 </template>
 
 <script setup lang="ts">
-  import { KINDS } from '../engine/config'
-  import { against, MEASURES, placesOf } from '../engine/experiment'
+  import { CONTROL, KINDS } from '../engine/config'
+  import { against, ENGINES, MEASURES, placesOf } from '../engine/experiment'
   import { plusMinus, signed } from '../format'
   import { SEEDS, useSimulation } from '../useSimulation'
   import MeasureSelect from './MeasureSelect.vue'
 
   /** The lines kept, side by side on one scale. */
-  const { line, outcome, quick, kept, keptBy, measure, keep, unkeep, runKept, use } = useSimulation()
+  const { line, outcome, quick, kept, keptBy, keptEngines, measure, keep, unkeep, runKept, running, use } = useSimulation()
   // Those of the browser's store, and those kept before their runs were done or on the other engine.
-  watch([() => kept.value.length, keptBy], runKept, { immediate: true })
+  // A line on the table gets its result from there, unless its runs end before they are through.
+  watch([() => kept.value.length, () => keptEngines.value.join(' '), line, () => !running.value], runKept, { immediate: true })
+
+  const by = computed(() => keptEngines.value.length > 1
+    ? 'Each run under its own real control, on the same table with the same random numbers.'
+    : `All run on ${ENGINES[keptEngines.value[0] ?? 'model']}.${keptEngines.value[0] === 'model' && kept.value.some(row => row.config.control === 'scheduler') ? ' It knows the scheduler only as the simplified central controller.' : ''}`)
 
   const info = computed(() => MEASURES[measure.value])
   const rows = computed(() => kept.value.map(row => {
-    const first = kept.value[0]?.outcomes[keptBy.value]
-    const outcome = row.outcomes[keptBy.value]
+    const first = kept.value[0]?.outcomes[keptBy(kept.value[0].config)]
+    const outcome = row.outcomes[keptBy(row.config)]
     return {
       kept: row,
       outcome,

@@ -6,9 +6,10 @@ export const LINE = 'lab'
 
 /** Where the live data comes from: the table over MQTT on WebSockets (Mosquitto, 9001; the planar
  * controller publishes it, MQTT_URL), the agents over Zenoh's remote API (zenoh-ws, 10000) and the line's
- * state and commands from the gateway (aaspire-mas, 8096), and the simulation's runs from its service (aaspire-mas, 8097), all on the host of the AAS repository unless set
+ * state and commands from the gateway (aaspire-mas, 8096), and the simulation's runs from their services (the agents':
+ * aaspire-mas, 8097; the scheduler's: aaspire-tools' modsim, 8099), all on the host of the AAS repository unless set
  * in the browser (localStorage ``production.mqtt``, ``production.zenoh``, ``production.gateway``,
- * ``production.simulator``). */
+ * ``production.simulator``, ``production.scheduler``). */
 export function liveEndpoints (repository: string, stored: (key: string) => string | null = key => localStorage.getItem(key)) {
   let host = 'localhost'
   try {
@@ -21,6 +22,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
     zenoh: stored('production.zenoh') || `ws://${host}:10000`,
     gateway: stored('production.gateway') || `http://${host}:8096`,
     simulation: stored('production.simulator') || `http://${host}:8097`,
+    scheduler: stored('production.scheduler') || `http://${host}:8099`,
     topic: `aaspire/${LINE}/table`,
   }
 }

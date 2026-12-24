@@ -13,7 +13,7 @@
         variant="tonal"
       >The 3D view could not be opened: {{ failure }}</v-alert>
 
-      <div v-if="played" class="source text-body-small">{{ playedBy === 'agents' ? 'A run of the real agents' : 'A run of the quick model' }}</div>
+      <div v-if="played" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
 
       <div class="legend text-body-small">
         <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
@@ -84,6 +84,7 @@
 
 <script setup lang="ts">
   import { useTheme } from 'vuetify'
+  import { ENGINES } from '../engine/experiment'
   import { digits } from '../format'
   import { useSimulation } from '../useSimulation'
   import { createView, MESSAGE_COLORS } from '../view'

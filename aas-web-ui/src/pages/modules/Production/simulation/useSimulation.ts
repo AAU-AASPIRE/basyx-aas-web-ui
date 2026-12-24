@@ -1,5 +1,5 @@
 import type { Kind, LineConfig, LineModule, Place, Policy } from './engine/config'
-import type { Engine, Found, Job, Measure, Outcome, Stat } from './engine/experiment'
+import type { Engine, Found, Job, Measure, Outcome, Real, Stat } from './engine/experiment'
 import type { RunResult } from './engine/run'
 import type { Drag, View } from './view'
 import type { InjectionKey } from 'vue'
@@ -17,16 +17,19 @@ import { createPool, Dropped } from './pool'
 
 /** The simulation page's state: the line on the table, what came of it, the lines kept beside it and the search.
  *
- * Two engines run a line: the real agents (aaspire-mas's service, some ten seconds of computing a run) and the page's own model
- * of them (thousandths of a second). The model answers at once, tries what would help and narrows the search; the agents' runs
- * take its place as they arrive. */
+ * Three engines run a line: the real agents (aaspire-mas's service, some ten seconds of computing a run), the lab's scheduler and
+ * behaviour trees (modsim's service, over a minute) and the page's own model (thousandths of a second). The model answers at once,
+ * tries what would help and narrows the search; the runs of the control that the line has take its place as they arrive. */
 
 /** How often a line is run for its result. */
 export const SEEDS = 10
-/** How often each of the search's best lines is run on the agents, how many at a time, how many have to work and how many are
- * tried at most for that. */
-export const CHECKS = { seeds: 5, lines: 8, enough: 3, most: 24 }
-/** So long a line has to stay as it is before the agents run it, and so long until a service that was not there is asked again. */
+/** How often each of the search's best lines is run on the agents or the scheduler, how many at a time, how many have to work and
+ * how many are tried at most for that. */
+export const CHECKS: Record<Real, { seeds: number, lines: number, enough: number, most: number }> = {
+  agents: { seeds: 5, lines: 8, enough: 3, most: 24 },
+  scheduler: { seeds: 3, lines: 3, enough: 1, most: 9 },
+}
+/** So long a line has to stay as it is before a service runs it, and so long until a service that was not there is asked again. */
 const SETTLES = 600
 const AGAIN = 20_000
 const STORED = 'production.simulation'
@@ -34,10 +37,10 @@ const LAB_NAME = labLine().name
 
 export interface Idea { text: string, config: LineConfig, use: boolean, outcome: Outcome, gain: Stat & { sure: boolean } }
 export interface Kept { config: LineConfig, outcomes: Partial<Record<Engine, Outcome>> }
-/** ``checked``: the best lines on the real agents, the best first, those that got stuck at the end; ``now``: the line on the table
+/** ``checked``: the best lines on the real agents or scheduler, the best first, those that got stuck at the end; ``now``: the line on the table
  * there. */
 export interface SearchResult extends Found { now: Outcome, seconds: number, checked?: { best: Outcome[], now: Outcome } }
-/** The agents' service: not asked yet, there (with so many runs at a time), or not. */
+/** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time), or not. */
 export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number }
 
 const clone = (line: LineConfig): LineConfig => structuredClone(line)
@@ -45,13 +48,16 @@ const clone = (line: LineConfig): LineConfig => structuredClone(line)
 const differs = (a: LineConfig, b?: LineConfig) => JSON.stringify({ ...a, name: '' }) !== JSON.stringify({ ...b, name: '' })
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
-function restore (): { line: LineConfig, kept: Kept[], engine: Engine } {
+/** What runs the lines: the line's own control as far as its service is there, or always the quick model. */
+export type Wanted = 'real' | 'model'
+
+function restore (): { line: LineConfig, kept: Kept[], engine: Wanted } {
   try {
     const stored = JSON.parse(localStorage.getItem(STORED) ?? '{}')
     const kept = (Array.isArray(stored.kept) ? stored.kept : []).map((line: unknown) => parseLine(line)).filter((line: LineConfig | undefined) => line !== undefined)
-    return { line: parseLine(stored.line) ?? labLine(), kept: kept.map((config: LineConfig) => ({ config, outcomes: {} })), engine: stored.engine === 'model' ? 'model' : 'agents' }
+    return { line: parseLine(stored.line) ?? labLine(), kept: kept.map((config: LineConfig) => ({ config, outcomes: {} })), engine: stored.engine === 'model' ? 'model' : 'real' }
   } catch {
-    return { line: labLine(), kept: [], engine: 'agents' }
+    return { line: labLine(), kept: [], engine: 'real' }
   }
 }
 
@@ -88,9 +94,11 @@ function whatIfs (line: LineConfig): { text: string, config: LineConfig, use: bo
       }
     }, false)
   }
-  add(line.control === 'agents' ? 'A simplified central controller instead of agents' : 'Agents instead of the central controller', config => {
-    config.control = line.control === 'agents' ? 'central' : 'agents'
-  })
+  if (line.control !== 'scheduler') { // of which the quick model says too little to hold it against the others
+    add(line.control === 'agents' ? 'A simplified central controller instead of agents' : 'Agents instead of the central controller', config => {
+      config.control = line.control === 'agents' ? 'central' : 'agents'
+    })
+  }
   return ideas
 }
 
@@ -109,6 +117,8 @@ function createSimulation () {
   const said = ref({ text: '', wrong: false, shown: false })
   const hint = ref('')
   const names = computed(() => moduleNames(line.value.modules))
+  /** The lines kept for comparison. */
+  const kept = shallowRef<Kept[]>(stored.kept)
   const freePlaces = computed(() => PLACE_NAMES.filter(place => line.value.modules.every(module => module.place !== place)))
 
   function say (text: string, wrong = false) {
@@ -202,28 +212,42 @@ function createSimulation () {
   // The engine ----------------------------------------------------------------------------------------------------------------
 
   const infrastructure = useInfrastructureStore()
-  const agents = createAgents(() => liveEndpoints(infrastructure.getAASRepoURL).simulation)
-  /** The engine asked for; the agents' runs come only when their service is there and agents run the line. */
-  const engine = ref<Engine>(stored.engine)
-  const service = ref<Service>({ state: 'asking', url: '', workers: 0 })
-  const ready = computed(() => engine.value === 'agents' && service.value.state === 'there')
-  const engineFor = (...configs: LineConfig[]): Engine => ready.value && configs.every(config => config.control === 'agents') ? 'agents' : 'model'
-  let again: ReturnType<typeof setTimeout> | undefined
+  const urls: Record<Real, () => string> = {
+    agents: () => liveEndpoints(infrastructure.getAASRepoURL).simulation,
+    scheduler: () => liveEndpoints(infrastructure.getAASRepoURL).scheduler,
+  }
+  const real = { agents: createAgents(urls.agents), scheduler: createAgents(urls.scheduler) }
+  const REALS = Object.keys(real) as Real[]
+  const engine = ref<Wanted>(stored.engine)
+  const services = ref<Record<Real, Service>>({ agents: { state: 'asking', url: '', workers: 0 }, scheduler: { state: 'asking', url: '', workers: 0 } })
+  /** What a line runs on: its own control when that is asked for and its service is there. */
+  function engineFor ({ control }: LineConfig): Engine {
+    return engine.value === 'real' && control !== 'central' && services.value[control].state === 'there' ? control : 'model'
+  }
+  /** The service for the line on the table. */
+  const service = computed(() => services.value[line.value.control === 'scheduler' ? 'scheduler' : 'agents'])
+  /** The services that the line on the table and those kept need: no other is asked for. */
+  const needed = computed(() => REALS.filter(by => [line.value, ...kept.value.map(row => row.config)].some(({ control }) => control === by)))
+  const again: Partial<Record<Real, ReturnType<typeof setTimeout>>> = {}
   let closed = false
 
-  async function findService () {
-    clearTimeout(again)
-    const { simulation: url } = liveEndpoints(infrastructure.getAASRepoURL)
+  async function findService (by: Real) {
+    clearTimeout(again[by])
+    const url = urls[by]()
     try {
-      service.value = { state: 'there', url, workers: await agents.workers() }
+      services.value[by] = { state: 'there', url, workers: await real[by].workers() }
     } catch {
-      service.value = { state: 'away', url, workers: 0 }
+      services.value[by] = { state: 'away', url, workers: 0 }
       if (!closed) {
-        again = setTimeout(() => engine.value === 'agents' && void findService(), AGAIN)
+        again[by] = setTimeout(() => engine.value === 'real' && needed.value.includes(by) && void findService(by), AGAIN)
       }
     }
   }
-  watch(engine, now => now === 'agents' && service.value.state !== 'there' && void findService(), { immediate: true })
+  watch([engine, () => needed.value.join(' ')], () => {
+    for (const by of needed.value.filter(by => engine.value === 'real' && services.value[by].state !== 'there')) {
+      void findService(by)
+    }
+  }, { immediate: true })
 
   // Its result ---------------------------------------------------------------------------------------------------------------
 
@@ -231,36 +255,37 @@ function createSimulation () {
   const played = shallowRef<RunResult>()
   const playedBy = ref<Engine>('model')
   const problems = ref<string[]>([])
-  /** What the line comes to: the agents' runs as far as they are there, else the model's. */
+  /** What the line comes to: the runs of its own control as far as they are there, else the model's. */
   const outcome = shallowRef<Outcome>()
-  /** What the model says, for the ideas and beside the agents' result. */
+  /** What the model says, for the ideas and beside the real control's result. */
   const quick = shallowRef<Outcome>()
   const ideas = shallowRef<Idea[]>()
-  /** The agents' runs under way, and what kept them from coming. */
+  /** The real control's runs under way, and what kept them from coming. */
   const running = ref<{ done: number, of: number }>()
   const trouble = ref('')
   let asked = 0
-  let stopAgents = new AbortController()
+  let stopReal = new AbortController()
 
   function simulate () {
     const ticket = ++asked
     const config = clone(line.value)
     const old = () => ticket !== asked
     pool.drop('line')
-    stopAgents.abort()
-    stopAgents = new AbortController()
+    stopReal.abort()
+    stopReal = new AbortController()
     outcome.value = undefined
     quick.value = undefined
     ideas.value = undefined
     running.value = undefined
     trouble.value = ''
     void simulateQuick(config, old)
-    if (lacks(config).length === 0 && engineFor(config) === 'agents') {
-      void simulateAgents(config, old, stopAgents.signal)
+    const by = engineFor(config)
+    if (lacks(config).length === 0 && by !== 'model') {
+      void simulateReal(by, config, old, stopReal.signal)
     }
   }
 
-  async function simulateAgents (config: LineConfig, old: () => boolean, signal: AbortSignal) {
+  async function simulateReal (by: Real, config: LineConfig, old: () => boolean, signal: AbortSignal) {
     running.value = { done: 0, of: SEEDS }
     await new Promise(resolve => setTimeout(resolve, SETTLES))
     if (old()) {
@@ -268,7 +293,7 @@ function createSimulation () {
     }
     const runs: RunResult[] = []
     try {
-      await agents.runs(config, seedsOf(config, SEEDS).map(({ seed }) => seed), {
+      await real[by].runs(config, seedsOf(config, SEEDS).map(({ seed }) => seed), {
         log: [1],
         signal,
         each: result => {
@@ -279,19 +304,22 @@ function createSimulation () {
           running.value = { done: runs.length, of: SEEDS }
           if (result.log) {
             played.value = result
-            playedBy.value = 'agents'
+            playedBy.value = by
             time.value = 0
           }
           if (runs.length > 1) { // one alone says nothing of how far they spread
-            outcome.value = gather(config, runs.toSorted((a, b) => a.seed - b.seed), 'agents')
+            outcome.value = gather(config, runs.toSorted((a, b) => a.seed - b.seed), by)
           }
         },
       })
+      if (!old() && kept.value.some(row => !row.outcomes[by] && !differs(row.config, config))) { // kept while it was being run
+        kept.value = kept.value.map(row => row.outcomes[by] || differs(row.config, config) ? row : { ...row, outcomes: { ...row.outcomes, [by]: outcome.value } })
+      }
     } catch (error) {
       if (!old()) {
         trouble.value = error instanceof Error ? error.message : String(error)
         outcome.value = quick.value // a part of the runs is not a result
-        void findService()
+        void findService(by)
       }
     } finally {
       if (!old()) {
@@ -349,11 +377,13 @@ function createSimulation () {
 
   // The lines kept for comparison --------------------------------------------------------------------------------------------
 
-  const kept = shallowRef<Kept[]>(stored.kept)
   const measure = ref<Measure>('rate')
 
-  /** The kept lines are held against each other on one engine: the agents, unless one of the lines cannot run there. */
-  const keptBy = computed(() => engineFor(...kept.value.map(row => row.config)))
+  /** The kept lines are held against each other each under its own control, which the services run on the same table with the same
+   * random numbers; or all on the quick model, where one of them cannot run really. */
+  const keptReally = computed(() => kept.value.every(row => engineFor(row.config) !== 'model'))
+  const keptBy = (config: LineConfig): Engine => keptReally.value ? engineFor(config) : 'model'
+  const keptEngines = computed(() => [...new Set(kept.value.map(row => keptBy(row.config)))])
 
   function keep (config: LineConfig, ...results: (Outcome | undefined)[]) {
     const taken = new Set(kept.value.map(row => row.config.name))
@@ -365,30 +395,36 @@ function createSimulation () {
     say('Kept for comparison')
   }
   function unkeep (row?: Kept) {
+    for (const { config } of row ? [row] : kept.value) {
+      beingRun.get(config)?.stop.abort()
+    }
     kept.value = row ? kept.value.filter(other => other !== row) : []
   }
-  const beingRun = new Set<string>()
-  const leaving = new AbortController()
-  /** Runs the kept lines that have no result of the engine they are compared on. */
+  const beingRun = new Map<LineConfig, { by: Engine, stop: AbortController }>()
+  /** Runs the kept lines that have no result of the engine they are compared on. The one that is on the table and being run there
+   * gets its result from there. */
   async function runKept () {
-    const by = keptBy.value
-    await Promise.all(kept.value.filter(row => !row.outcomes[by]).map(async ({ config }) => {
-      const key = `${by} ${config.name}`
-      if (beingRun.has(key)) {
+    await Promise.all(kept.value.filter(row => !row.outcomes[keptBy(row.config)]).map(async ({ config }) => {
+      const by = keptBy(config)
+      if (beingRun.get(config)?.by === by || (by !== 'model' && running.value && !differs(config, line.value))) {
         return
       }
-      beingRun.add(key)
+      beingRun.get(config)?.stop.abort()
+      const stop = new AbortController()
+      beingRun.set(config, { by, stop })
       try {
         const jobs = seedsOf(config, SEEDS)
-        const runs = by === 'agents' ? await agents.runs(config, jobs.map(({ seed }) => seed), { signal: leaving.signal }) : await pool.runs(jobs, { tag: 'kept' })
+        const runs = by === 'model' ? await pool.runs(jobs, { tag: 'kept' }) : await real[by].runs(config, jobs.map(({ seed }) => seed), { signal: stop.signal })
         const result = gather(config, runs, by)
         kept.value = kept.value.map(other => other.config === config ? { ...other, outcomes: { ...other.outcomes, [by]: result } } : other)
       } catch (error) {
-        if (!(error instanceof Dropped) && !leaving.signal.aborted) {
+        if (!(error instanceof Dropped) && !stop.signal.aborted) {
           say(error instanceof Error ? error.message : String(error), true)
         }
       } finally {
-        beingRun.delete(key)
+        if (beingRun.get(config)?.stop === stop) {
+          beingRun.delete(config)
+        }
       }
     }))
   }
@@ -407,7 +443,7 @@ function createSimulation () {
     return ways(line.value, {
       places: PLACE_NAMES.filter(place => places.includes(place)),
       shuttles: shuttles.toSorted((a, b) => a - b),
-      policies: policies ? Object.keys(POLICIES) as Policy[] : undefined,
+      policies: policies && line.value.control !== 'scheduler' ? Object.keys(POLICIES) as Policy[] : undefined,
     })
   })
 
@@ -444,8 +480,8 @@ function createSimulation () {
       ])
       const quickly = { ...result, now: gather(base, now), seconds: (performance.now() - began) / 1000 }
       found.value = quickly
-      if (by === 'agents') {
-        const checked = await check(base, result, signal)
+      if (by !== 'model') {
+        const checked = await check(by, base, result, signal)
         found.value = { ...quickly, checked }
       }
     } catch (error) {
@@ -459,18 +495,20 @@ function createSimulation () {
     }
   }
 
-  /** The search's best lines on the real agents, beside the line on the table; on down the list while too few of them work. */
-  async function check (base: LineConfig, { best, all, measure }: Found, signal: AbortSignal) {
-    const seeds = Array.from({ length: CHECKS.seeds }, (_, i) => i + 1)
+  /** The search's best lines on the real agents or scheduler, beside the line on the table; on down the list while too few of them
+   * work. */
+  async function check (by: Real, base: LineConfig, { best, all, measure }: Found, signal: AbortSignal) {
+    const checks = CHECKS[by]
+    const seeds = Array.from({ length: checks.seeds }, (_, i) => i + 1)
     const order = [...best, ...all.filter(outcome => !best.includes(outcome)).toSorted((a, b) => cost(a, measure) - cost(b, measure))]
       .filter(outcome => outcome.means)
-      .slice(0, CHECKS.most)
+      .slice(0, checks.most)
     const outcomes: Outcome[] = []
     let done = 0
     let of = 0
     const tell = () => {
       if (!signal.aborted) {
-        progress.value = { by: 'agents', done, of }
+        progress.value = { by, done, of }
       }
     }
     /** A few at a time: a browser keeps only six connections to one host. */
@@ -482,19 +520,19 @@ function createSimulation () {
       await Promise.all(Array.from({ length: 4 }, async () => {
         for (let next = left.shift(); next; next = left.shift()) {
           const [i, config] = next
-          const runs = await agents.runs(config, seeds, { signal, each: () => {
+          const runs = await real[by].runs(config, seeds, { signal, each: () => {
             done++
             tell()
           } })
-          results[i] = gather(config, runs, 'agents')
+          results[i] = gather(config, runs, by)
         }
       }))
       return results
     }
-    const [now, ...first] = await runAll([base, ...order.slice(0, CHECKS.lines).map(({ config }) => config)])
+    const [now, ...first] = await runAll([base, ...order.slice(0, checks.lines).map(({ config }) => config)])
     outcomes.push(...first)
-    while (outcomes.filter(({ failed, givenUp }) => failed === 0 && givenUp === 0).length < CHECKS.enough && outcomes.length < order.length) {
-      outcomes.push(...await runAll(order.slice(outcomes.length, outcomes.length + CHECKS.lines).map(({ config }) => config)))
+    while (outcomes.filter(({ failed, givenUp }) => failed === 0 && givenUp === 0).length < checks.enough && outcomes.length < order.length) {
+      outcomes.push(...await runAll(order.slice(outcomes.length, outcomes.length + checks.lines).map(({ config }) => config)))
     }
     return { now: now!, best: outcomes.toSorted((a, b) => cost(a, measure) - cost(b, measure)) }
   }
@@ -554,8 +592,8 @@ function createSimulation () {
       simulate()
     }
   }, { immediate: true })
-  // The agents came or went, or the other engine is wanted.
-  watch(ready, simulate)
+  // The line's service came or went, or the other engine is wanted.
+  watch(() => engineFor(line.value), simulate)
   watch([line, kept, engine], () => {
     try {
       localStorage.setItem(STORED, JSON.stringify({ line: line.value, kept: kept.value.map(row => row.config), engine: engine.value }))
@@ -566,8 +604,10 @@ function createSimulation () {
   onScopeDispose(() => {
     asked++
     closed = true
-    clearTimeout(again)
-    for (const control of [stopAgents, stopSearch, leaving]) {
+    for (const by of REALS) {
+      clearTimeout(again[by])
+    }
+    for (const control of [stopReal, stopSearch, ...[...beingRun.values()].map(({ stop }) => stop)]) {
       control.abort()
     }
     pool.close()
@@ -575,9 +615,9 @@ function createSimulation () {
 
   return {
     line, past, selected, view, said, hint, names, freePlaces, say, change, rename, use, undo, addModule, changeModule, moveModule, removeModule, over, drop,
-    engine, service, findService, running, trouble,
+    engine, engineFor, service, findService, running, trouble,
     played, playedBy, problems, outcome, quick, ideas, useIdea,
-    kept, keptBy, measure, keep, unkeep, runKept,
+    kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading,
     time, playing, speed, showMessages, span, seek,

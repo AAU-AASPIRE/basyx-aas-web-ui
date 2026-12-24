@@ -9,13 +9,13 @@
       mandatory
       variant="outlined"
     >
-      <v-btn size="small" value="agents">Real agents</v-btn>
+      <v-btn size="small" value="real">{{ line.control === 'scheduler' ? 'Real scheduler' : 'Real agents' }}</v-btn>
       <v-btn size="small" value="model">Quick model</v-btn>
     </v-btn-toggle>
 
     <p class="note mb-4">
       {{ source }}
-      <button v-if="engine === 'agents' && service.state === 'away'" class="link" type="button" @click="findService">Try again</button>
+      <button v-if="engine === 'real' && line.control !== 'central' && service.state === 'away'" class="link" type="button" @click="findService(line.control)">Try again</button>
     </p>
 
     <v-alert
@@ -24,7 +24,7 @@
       density="compact"
       type="warning"
       variant="tonal"
-    >The agents did not run this line: {{ trouble }}.</v-alert>
+    >{{ line.control === 'scheduler' ? 'The scheduler' : 'The agents' }} did not run this line: {{ trouble }}.</v-alert>
 
     <v-progress-linear
       v-if="running"
@@ -68,7 +68,7 @@
     <template v-if="outcome && means">
       <div class="text-display-small font-weight-medium">{{ digits(means.rate.mean) }}</div>
       <div class="text-body-medium">good vials an hour (± {{ digits(means.rate.half ?? 0, 1) }})</div>
-      <p class="note mt-1">{{ line.vials }} vials, run {{ outcome.runs }} times{{ outcome.by === 'agents' ? ' on the real agents' : ' on the quick model' }}. {{ beside }}A line that keeps going makes {{ digits(means.steady.mean) }} an hour: a batch loses time on its first and last vials.</p>
+      <p class="note mt-1">{{ line.vials }} vials, run {{ outcome.runs }} times on {{ ENGINES[outcome.by] }}. {{ beside }}A line that keeps going makes {{ digits(means.steady.mean) }} an hour: a batch loses time on its first and last vials.</p>
 
       <dl class="figures my-4">
         <div v-for="[value, what] in figures" :key="what"><dt class="note">{{ what }}</dt><dd class="text-title-medium">{{ value }}</dd></div>
@@ -118,7 +118,7 @@
       </template>
 
       <h3 class="text-title-small mt-5 mb-2">What would help</h3>
-      <p v-if="outcome.by === 'agents'" class="note mb-2">Estimated on the quick model. Click one to run it on the agents.</p>
+      <p v-if="outcome.by !== 'model'" class="note mb-2">Estimated on the quick model{{ outcome.by === 'scheduler' ? ', which knows the scheduler only as a simplified central controller' : '' }}. Click one to run it on {{ ENGINES[outcome.by] }}.</p>
       <p v-if="!ideas" class="note">Trying changes one at a time…</p>
 
       <div v-else class="ideas">
@@ -155,6 +155,7 @@
 <script setup lang="ts">
   import { useTheme } from 'vuetify'
   import { RECIPE } from '../engine/config'
+  import { ENGINES } from '../engine/experiment'
   import { digits, plusMinus, signed, upperFirst } from '../format'
   import { useSimulation } from '../useSimulation'
 
@@ -163,25 +164,30 @@
   const theme = useTheme()
 
   const means = computed(() => outcome.value?.means)
-  /** What the result comes from, or why it is not from the agents. */
+  /** What the result comes from, or why it is not from the line's own control. */
   const source = computed(() => {
+    const { control } = line.value
+    const model = control === 'scheduler' ? 'a rough estimate: the quick model with its simplified central controller' : 'the quick model'
     if (engine.value === 'model') {
-      return 'A simplified model of the agents in this page. It answers at once.'
+      return control === 'scheduler' ? `This is ${model}. It answers at once.` : 'A simplified model of the agents in this page. It answers at once.'
     }
-    if (line.value.control === 'central') {
+    if (control === 'central') {
       return 'The central controller is simplified and only in the quick model.'
     }
     if (service.value.state === 'away') {
-      return `The simulation service (${service.value.url}) does not answer, so this is the quick model.`
+      return `The simulation service (${service.value.url}) does not answer, so this is ${model}.`
     }
     if (running.value) {
-      return `${running.value.done} of ${running.value.of} runs on the real agents are done.${outcome.value?.by === 'agents' ? '' : ' Until then this is the quick model.'}`
+      return `${running.value.done} of ${running.value.of} runs on ${ENGINES[control]} are done${control === 'scheduler' ? ', each over a minute of computing' : ''}.${outcome.value?.by === control ? '' : ` Until then this is ${model}.`}`
     }
-    return outcome.value?.by === 'agents' ? 'The line\'s own agents and the table\'s own planner, on a simulated table with simulated modules.' : 'The quick model.'
+    if (outcome.value?.by === 'scheduler') {
+      return 'The lab\'s own scheduler and behaviour trees (bt-controller) on the lab\'s AASs, on the same simulated table and step times as the agents.' + (line.value.reject > 0 ? ' Rejected vials leave at the unloading module, as in the lab.' : '')
+    }
+    return outcome.value?.by === 'agents' ? 'The line\'s own agents and the table\'s own planner, on a simulated table with simulated modules.' : `${upperFirst(model)}.`
   })
-  /** The model's word beside the agents'. */
+  /** The model's word beside the real control's. */
   const beside = computed(() => {
-    const rate = outcome.value?.by === 'agents' && quick.value?.means?.rate.mean
+    const rate = outcome.value?.by !== 'model' && quick.value?.means?.rate.mean
     return rate ? `The quick model says ${digits(rate)}. ` : ''
   })
   const did = computed(() => {
@@ -222,7 +228,7 @@
   // The categorical colours in their order, each mode its own steps.
   const COLORS = { light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'], dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'] }
   const PARTS = [['work', 'Worked on'], ['handling', 'Loaded and unloaded'], ['move', 'Under way'], ['wait', 'Waiting for a place or a way'], ['talk', 'Agents talking']] as const
-  const parts = computed(() => PARTS.map(([part, name], i) => ({ name, seconds: means.value?.parts[part] ?? 0, color: COLORS[theme.current.value.dark ? 'dark' : 'light'][i] })))
+  const parts = computed(() => PARTS.map(([part, name], i) => ({ name: part === 'talk' && line.value.control === 'scheduler' ? 'Calls on their way' : name, seconds: means.value?.parts[part] ?? 0, color: COLORS[theme.current.value.dark ? 'dark' : 'light'][i] })))
 </script>
 
 <style scoped>
