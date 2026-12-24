@@ -3,7 +3,7 @@ import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LineEditor from '../../src/pages/modules/Configurator/LineEditor.vue'
-import { addMember, children, clone, coordinateRef, entry, field, isAsset, moduleBase, moduleCenter, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint } from '../../src/pages/modules/Configurator/model'
+import { addMember, children, clone, coordinateRef, entry, field, isAsset, moduleBase, moduleCenter, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint, shuttleMount } from '../../src/pages/modules/Configurator/model'
 import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as { path: string, value: any }[] }))
@@ -64,6 +64,29 @@ describe('The line\'s service point', () => {
   it('knows where a shuttle stands for a placed station', () => {
     const t = table(), module = station(t, line(t))
     expect(processingPoints(module, moduleBase({ x: 0, y: 360, yaw: -90 }, 240))).toEqual([{ x: 60, y: 360 }])
+  })
+
+  it('is where the shuttle stands, which holds the unit beside its centre', () => {
+    const t = table(), system = line(t), module = station(t, system)
+    const shuttle: Model = {
+      shell: { id: 'urn:shuttle', idShort: 'Shuttle', assetInformation: { assetKind: 'Instance', globalAssetId: 'urn:shuttle/asset' } },
+      submodels: [variables('urn:shuttle', [collection('Mount', [property('X', '30'), property('Y', '0'), property('Yaw', '0')], 'Mount')])],
+    }
+    expect(shuttleMount(t, [t, module, shuttle])).toEqual({ x: 0, y: 0, yaw: 0 }) // not one of this table's
+    addMember(t, shuttle)
+    const held = shuttleMount(t, [t, module, shuttle])
+    expect(held).toEqual({ x: 30, y: 0, yaw: 0 })
+    const process = field(field(field(module.submodels[0], 'Measurements'), 'Coordinates'), 'Process')!
+    field(process, 'X')!.value = '270' // 30 mm onto the table, the unit towards the station
+    process.value.push(property('Yaw', '180'))
+    const base = moduleBase({ x: 0, y: 360, yaw: -90 }, 240)
+    expect(processingPoints(module, base)).toEqual([{ x: 30, y: 360 }])
+    expect(processingPoints(module, base, held)).toEqual([{ x: 60, y: 360 }])
+    const service = field(field(field(system.submodels.find(sm => sm.idShort === 'Variables'), 'Measurements'), 'Coordinates'), 'Service')!
+    service.value.push(property('Yaw', '90'))
+    moveServicePoint(system, 180, 540, held)
+    expect([field(service, 'X')?.value, field(service, 'Y')?.value]).toEqual(['180', '570'])
+    expect(servicePoint(system, t, held)).toEqual({ x: 180, y: 540 })
   })
 
   it('is saved as that one element, not with the line\'s live Variables', async () => {

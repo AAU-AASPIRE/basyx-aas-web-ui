@@ -252,7 +252,7 @@
    * section that shows them is opened. (Declared before the watcher below, which refreshes at once.) */
   const SECTION_KINDS: Record<string, string[]> = {
     products: ['Product'],
-    lines: ['System', 'Module'],
+    lines: ['System', 'Module', 'Component'], // the shuttles: where they hold the unit
     processes: ['Process', 'Product', 'System'],
     orders: ['Product', 'System', 'Order'],
   }

@@ -331,6 +331,8 @@ export function coordinateRef (model: Model, meaning: string): Element {
   return { type: 'ModelReference', keys: [{ type: 'Submodel', value: found.sm.id }, ...found.path.map(value => ({ type: 'SubmodelElementCollection', value }))] }
 }
 export interface Pose { x: number, y: number, yaw: number }
+/** The mount of a shuttle that holds the unit at its centre. */
+const CENTRED: Pose = { x: 0, y: 0, yaw: 0 }
 /** The switch port a module is plugged into, as the lab's registration last found it (its Variables' Registration,
  * deploy/reconcile.py); empty when it is disconnected or nobody registers it. */
 export function registeredPort (model: Model): string {
@@ -376,30 +378,49 @@ export function place (model: Model, table: Model, next: Pose): void {
     found.node.value.push({ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/variables/Coordinate/RelativeTo/1/0' }] }, value: reference })
   }
 }
+/** Where a table's shuttles hold the unit, from their centre (their Mount coordinate, mm and degrees): that of the
+ * first of its shuttles among ``models``, their centre when none is there. */
+export function shuttleMount (table: Model, models: Model[]): Pose {
+  const shuttles = children(entry(table)).filter(node => node.entityType === 'SelfManagedEntity')
+  const node = models.filter(model => shuttles.some(shuttle => isAsset(shuttle, model)))
+    .map(model => coordinate(model, 'Mount')?.node)
+    .find(Boolean)
+  const value = (name: string) => Number(field(node, name)?.value ?? 0) || 0
+  return { x: value('X'), y: value('Y'), yaw: value('Yaw') }
+}
+/** Where a shuttle's centre is while its mount is at a place (a place is where the unit is, and which way it faces). */
+export function shuttleAt (place: Pose, mount: Pose): { x: number, y: number } {
+  return inModule({ ...place, yaw: place.yaw - mount.yaw }, -mount.x, -mount.y)
+}
 /** A line's service point in its table's frame (mm): where a person puts a shuttle on the line or takes it out (the
- * ServicePoint coordinate of the line's AAS); undefined when it has none relative to this table. */
-export function servicePoint (system: Model, table: Model): { x: number, y: number } | undefined {
+ * ServicePoint coordinate of the line's AAS), as where the shuttle's centre then is; undefined when it has none
+ * relative to this table. */
+export function servicePoint (system: Model, table: Model, mount: Pose = CENTRED): { x: number, y: number } | undefined {
   const node = coordinate(system, 'ServicePoint')?.node
   if (!node || canonical(field(node, 'RelativeTo')?.value?.keys) !== canonical(coordinateRef(table, 'TableBase').keys)) {
     return
   }
   const [x, y] = [Number(field(node, 'X')?.value), Number(field(node, 'Y')?.value)]
-  return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : undefined
+  return Number.isFinite(x) && Number.isFinite(y) ? shuttleAt({ x, y, yaw: Number(field(node, 'Yaw')?.value ?? 0) || 0 }, mount) : undefined
 }
-export function moveServicePoint (system: Model, x: number, y: number): void {
+/** The service point moved so that a shuttle there has its centre at (x, y); the way it faces stays. */
+export function moveServicePoint (system: Model, x: number, y: number, mount: Pose = CENTRED): void {
   const node = coordinate(system, 'ServicePoint')?.node
   const [px, py] = [field(node, 'X'), field(node, 'Y')]
   if (!px || !py) {
     throw new Error('This line has no service point in its AAS.')
   }
-  px.value = String(x)
-  py.value = String(y)
+  const yaw = Number(field(node, 'Yaw')?.value ?? 0) || 0
+  const unit = inModule({ x, y, yaw: yaw - mount.yaw }, mount.x, mount.y)
+  px.value = String(unit.x)
+  py.value = String(unit.y)
 }
-/** Where a shuttle stands for a module's process, in the table's frame: its processing points, from its base. */
-export function processingPoints (module: Model, base: Pose): { x: number, y: number }[] {
+/** Where a shuttle's centre is for a module's process, in the table's frame: from its processing points, its base and
+ * where the shuttle holds the unit (without ``mount`` the points themselves, where the unit is). */
+export function processingPoints (module: Model, base: Pose, mount: Pose = CENTRED): { x: number, y: number }[] {
   return walk(field(field(submodel(module, 'Variables'), 'Measurements'), 'Coordinates'))
     .filter(node => node.modelType === 'SubmodelElementCollection' && hasMeaning(node, 'ProcessingPoint'))
-    .map(node => inModule(base, Number(field(node, 'X')?.value ?? 0), Number(field(node, 'Y')?.value ?? 0)))
+    .map(node => shuttleAt({ ...inModule(base, Number(field(node, 'X')?.value ?? 0), Number(field(node, 'Y')?.value ?? 0)), yaw: base.yaw + (Number(field(node, 'Yaw')?.value ?? 0) || 0) }, mount))
 }
 /** Whether a hierarchy's node is this AAS's asset: by its asset id, or by its AAS id, as aas-model's line names its
  * modules (a module described by its spec has an asset id of its own). */
