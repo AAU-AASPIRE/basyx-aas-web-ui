@@ -51,16 +51,17 @@ export function createOrder (input: OrderInput, token = uuid(), timestamp = new 
   }
 }
 /** An order's statuses: created here, released by an operator (the line's agents take it then: aaspire-mas, the
- * agent manager), in production, and completed or failed (the agents write those). */
-export const ORDER_STATUSES = ['Created', 'Released', 'InProduction', 'Completed', 'Failed'] as const
-/** Whether an order can be released: saved and still only created. */
+ * agent manager), in production, and completed or failed (the agents write those); interrupted when the agents stopped in the middle
+ * of it, until an operator has cleared the shuttles and releases it again: what is missing is made then. */
+export const ORDER_STATUSES = ['Created', 'Released', 'InProduction', 'Interrupted', 'Completed', 'Failed'] as const
+/** Whether an order can be released: saved and still only created, or interrupted. */
 export function releasable (model: Model): boolean {
-  return value(submodel(model, 'OrderInformation'), 'Status') === 'Created'
+  return ['Created', 'Interrupted'].includes(value(submodel(model, 'OrderInformation'), 'Status'))
 }
 /** The order released: a copy with its Status Released, to be saved (the agents produce it once the line runs). */
 export function releaseOrder (model: Model): Model {
   if (!releasable(model)) {
-    throw new Error('Only an order that is created and not yet released can be released.')
+    throw new Error('Only an order that is created or was interrupted can be released.')
   }
   const copy = clone(model)
   field(submodel(copy, 'OrderInformation'), 'Status')!.value = 'Released'

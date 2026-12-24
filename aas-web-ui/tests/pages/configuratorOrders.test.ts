@@ -26,6 +26,14 @@ describe('Production orders', () => {
     expect(releasable(released)).toBe(false)
     expect(() => releaseOrder(released)).toThrow('Only an order that is created')
   })
+  it('releases an order again that was interrupted, not one in production', () => {
+    const order = createOrder(input)
+    const status = submodel(order, 'OrderInformation')!.submodelElements.find((node: any) => node.idShort === 'Status')
+    status.value = 'InProduction'
+    expect(releasable(order)).toBe(false)
+    status.value = 'Interrupted'
+    expect(orderDetails(releaseOrder(order)).status).toBe('Released')
+  })
   it.each(['0', '-1', '1.2', '', 'NaN', 'Infinity', '9007199254740992'])('rejects invalid quantity %s', quantity => {
     expect(() => createOrder({ ...input, quantity })).toThrow('positive whole')
   })

@@ -78,7 +78,7 @@
               <td class="py-4"><div class="d-flex align-center ga-3"><LinePicture :name="nameOf(order.details.productId)" /><div><strong>{{ order.details.name || label(order.model.shell) }}</strong><div class="text-body-small text-medium-emphasis mt-1">{{ nameOf(order.details.productId) }}</div><div class="text-body-small text-medium-emphasis">{{ date(order.details.createdAt) }}</div></div></div></td>
               <td>{{ nameOf(order.details.systemId) }}</td>
               <td class="text-end">{{ order.details.quantity }}</td>
-              <td><v-chip size="small" variant="tonal">{{ draftIds.has(order.model.shell.id) ? 'Unsaved draft' : order.details.status || 'Not specified' }}</v-chip></td>
+              <td><v-chip size="small" variant="tonal">{{ draftIds.has(order.model.shell.id) ? 'Unsaved draft' : order.details.status || 'Not specified' }}</v-chip><div v-if="order.details.status === 'Interrupted'" class="text-body-small text-medium-emphasis mt-1">The agents stopped in the middle of it</div></td>
 
               <td class="text-no-wrap">
                 <v-btn
@@ -88,10 +88,10 @@
                   :disabled="disabled"
                   prepend-icon="mdi-play-circle-outline"
                   size="small"
-                  title="Hand the order to the line's agents: they produce it once the line is started (Live, Start)"
+                  :title="order.details.status === 'Interrupted' ? 'Take the vials off the shuttles first. The line\'s agents then make what is still missing of it' : 'Hand the order to the line\'s agents: they produce it once the line is started (Live, Start)'"
                   variant="tonal"
                   @click="$emit('release', order.model)"
-                >Release</v-btn>
+                >{{ order.details.status === 'Interrupted' ? 'Release the rest' : 'Release' }}</v-btn>
 
                 <v-btn
                   :aria-label="`Inspect order ${order.details.name}`"
