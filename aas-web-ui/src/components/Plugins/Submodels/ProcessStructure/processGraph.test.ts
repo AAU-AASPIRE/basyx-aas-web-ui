@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import slice from './fillingSlice.fixture.json'
-import { columns, ganttOrder, layout, PROCESS_STRUCTURES, readProcessStructures, STRUCTURE } from './processGraph'
+import { columns, drawnEdges, ganttOrder, layout, PROCESS_STRUCTURES, readProcessStructures, STRUCTURE } from './processGraph'
 
 // The filling slice as aas-model writes it (examples/aas/Vial2mLFillingSlice.json, its ProcessStructures).
 
@@ -29,6 +29,27 @@ describe('the flat ProcessStructure read for the view', () => {
     const guarded = graph.edges.filter(e => e.outcome).map(e => [e.second, e.outcome])
     expect(guarded).toEqual(expect.arrayContaining([['MoveToUnloading', 'InTolerance'], ['MoveToRejection', 'OutOfTolerance']]))
     expect(graph.edges.filter(e => !e.outcome)).toHaveLength(12)
+  })
+
+  it('reads which ends an edge orders, and draws the two of an overlap as one', () => {
+    const copy = structuredClone(slice) as any
+    const precedes = copy.submodelElements[0].value.find((e: any) => e.idShort === 'Precedes')
+    const plain = precedes.value.find((e: any) => e.modelType === 'RelationshipElement')
+    const timed = (relation: string): any => ({
+      ...plain, idShort: `${plain.idShort}_${relation}`, modelType: 'AnnotatedRelationshipElement',
+      annotations: [{
+        idShort: 'Relation', modelType: 'Property', valueType: 'xs:string', value: relation,
+        semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: `${STRUCTURE}/Precedes/Relation/1/0` }] },
+      }],
+    })
+    precedes.value.splice(precedes.value.indexOf(plain), 1, timed('StartToStart'), timed('EndToEnd'))
+    const { edges } = readProcessStructures(copy)[0]!.graph
+    expect(edges.map(e => e.relation).filter(Boolean)).toEqual(['StartToStart', 'EndToEnd'])
+    const drawn = drawnEdges(edges)
+    expect(drawn).toHaveLength(graph.edges.length)
+    expect(drawn.filter(e => e.relation)).toMatchObject([{ relation: 'Overlap' }])
+    expect(drawnEdges(edges.filter(e => e.relation !== 'StartToStart')).filter(e => e.relation)).toMatchObject([{ relation: 'EndToEnd' }])
+    expect(drawnEdges(graph.edges)).toEqual(graph.edges)
   })
 
   it('marks a process that refines a product step as the product\'s', () => {

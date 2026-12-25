@@ -183,6 +183,14 @@ describe('Plan against actual', () => {
     expect(view.kpis.startDelayMaxSeconds).toBeCloseTo(9.9)
     expect(view.kpis.startDelayMeanSeconds).toBeCloseTo(9.9 / 4)
   })
+
+  it('gives no planned makespan where the first schedule planned only the first units', () => {
+    const [solve, ...planned] = plan()
+    const first = { ...solve, fields: { ...solve.fields, inputs: JSON.stringify({ instances: [], later: 36 }) } }
+    const view = analyseBatch(toSpans([...batch(), first, ...planned]))
+    expect(view.solves[0]).toMatchObject({ units: 2, later: 36, makespanSeconds: 3.5 })
+    expect(view.kpis.plannedMakespanSeconds).toBeUndefined()
+  })
 })
 
 describe('The device\'s side of a call', () => {

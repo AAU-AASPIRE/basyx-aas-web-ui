@@ -15,7 +15,7 @@ export interface Check extends Span { check: string, result?: boolean, polls?: n
 export interface Planned { node: string, start: number, end: number, assumedMs?: number, resource?: string, reason: string, solveEnd?: number, startDelayMs?: number, overrunMs?: number }
 export interface NodeView extends Span { node: string, phases: Span[], checks: Check[], planned?: Planned }
 /** A solve of the scheduler (exec_solve). */
-export interface Solve { id: string, start: number, end?: number, trigger: string, status: string, solveSeconds: number, makespanSeconds?: number, n?: number, units?: number, origin?: number, conflicts: string[] }
+export interface Solve { id: string, start: number, end?: number, trigger: string, status: string, solveSeconds: number, makespanSeconds?: number, n?: number, units?: number, later?: number, origin?: number, conflicts: string[] }
 export type Bone = 'Machine' | 'Material' | 'Method' | 'Measurement' | 'Man' | 'Milieu'
 export const bones: Bone[] = ['Machine', 'Material', 'Method', 'Measurement', 'Man', 'Milieu']
 export interface Cause { bone: Bone, rib: string, detail: string, seconds: number, start: number, task: string, node?: string, holder?: string, resource?: string, writer?: string }
@@ -299,6 +299,16 @@ function conflictsOf (value: Value | undefined): string[] {
   }
 }
 
+/** How many units to come the solve did not plan yet: the scheduler plans a window of the next ones (its inputs' `later`). */
+function laterOf (value: Value | undefined): number | undefined {
+  try {
+    const later = typeof value === 'string' ? JSON.parse(value)?.later : undefined
+    return typeof later === 'number' ? later : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function plannedOf (span: Span): Planned {
   const solveNs = num(span.fields.solve_ns)
   return { node: span.tags.node ?? '', start: span.start, end: span.end ?? span.start, assumedMs: num(span.fields.assumed_ms), resource: span.tags.resource, reason: String(span.fields.reason ?? ''), solveEnd: solveNs === undefined ? undefined : solveNs / 1e6 }
@@ -504,7 +514,7 @@ export function analyseBatch (spans: Span[]): BatchView {
   const solves: Solve[] = spans.filter(span => span.kind === 'solve').map(span => {
     const conflicts = conflictsOf(span.fields.conflicts)
     const makespan = num(span.fields.makespan_ms), origin = num(span.fields.origin_ns)
-    return { id: span.id, start: span.start, end: span.end, trigger: span.tags.trigger ?? '', status: String(span.fields.status ?? ''), solveSeconds: seconds(span.duration), makespanSeconds: makespan === undefined ? undefined : seconds(makespan), n: num(span.fields.n), units: num(span.fields.units), origin: origin === undefined ? undefined : origin / 1e6, conflicts }
+    return { id: span.id, start: span.start, end: span.end, trigger: span.tags.trigger ?? '', status: String(span.fields.status ?? ''), solveSeconds: seconds(span.duration), makespanSeconds: makespan === undefined ? undefined : seconds(makespan), n: num(span.fields.n), units: num(span.fields.units), later: laterOf(span.fields.inputs), origin: origin === undefined ? undefined : origin / 1e6, conflicts }
   }).toSorted((a, b) => a.start - b.start)
   // Plan against actual: how far the nodes started from their planned starts.
   const compared = tasks.flatMap(task => task.nodes).filter(node => node.planned?.startDelayMs !== undefined)
@@ -557,7 +567,8 @@ export function analyseBatch (spans: Span[]): BatchView {
       batchSeconds: seconds(span),
       // the units' time, all tasks together: what the loss waterfall starts from
       unitSeconds: seconds(total),
-      plannedMakespanSeconds: solves.find(solve => solve.trigger === 'start' && solve.makespanSeconds !== undefined)?.makespanSeconds,
+      // none where the first schedule planned only the first units: its makespan is theirs, not the batch's
+      plannedMakespanSeconds: solves.find(solve => solve.trigger === 'start' && solve.makespanSeconds !== undefined && !solve.later)?.makespanSeconds,
       scheduleAdherence: compared.length > 0 ? compared.filter(node => Math.abs(node.planned!.startDelayMs!) <= ADHERENCE_MS).length / compared.length : undefined,
       // signed: a step may start before its planned start (its predecessors took less than assumed)
       startDelayMeanSeconds: delays.length > 0 ? delays.reduce((a, b) => a + b, 0) / delays.length / 1000 : undefined,

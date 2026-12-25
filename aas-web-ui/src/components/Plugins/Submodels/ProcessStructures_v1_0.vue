@@ -7,6 +7,7 @@
         Every process of the unit, side by side. A lane holds the processes one kind of resource runs. A filled card
         realises a step of the product's Bill of Process; an outlined card is one the resources need (a move, a load,
         occupying or releasing). A dashed edge is guarded: it is followed only on the outcome or condition it names.
+        A dotted edge lets the two overlap: the second may start with the first, or ends no earlier than it.
         Click a process to follow its edges.
       </v-card-subtitle>
 
@@ -133,7 +134,7 @@
   import { Background } from '@vue-flow/background'
   import { Controls } from '@vue-flow/controls'
   import { Handle, MarkerType, Position, useVueFlow, VueFlow } from '@vue-flow/core'
-  import { columns, laneColour, layout, PROCESS_STRUCTURES, type ProcessGraph, readProcessStructures, type StructureView } from './ProcessStructure/processGraph'
+  import { columns, drawnEdges, laneColour, layout, PROCESS_STRUCTURES, type ProcessGraph, readProcessStructures, type Relation, type StructureView } from './ProcessStructure/processGraph'
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'
   import '@vue-flow/controls/dist/style.css'
@@ -153,6 +154,7 @@
     },
   })
 
+  const RELATIONS: Record<Relation, string> = { StartToStart: 'starts with it', EndToEnd: 'ends after it', Overlap: 'overlaps it' }
   const WIDTH = 270 // a column: a card and the room its edges curve in
   const HEIGHT = 92
   const CARD = { width: 180, height: 72 }
@@ -233,12 +235,13 @@
   })
 
   // An edge curves (it does not share a channel with others) in the colour of the lane it leaves; a guarded one is
-  // dashed and labelled with its guard. With a process selected, what does not touch it (edge and label alike) is
+  // dashed and labelled with its guard, one whose processes may overlap dotted and labelled with how. With a process selected, what does not touch it (edge and label alike) is
   // greyed out, so of a branch's guards only the one into or out of the selection stands out.
   const flowEdges = computed((): Edge[] => {
     const laneOf = new Map(graph.value.processes.map(p => [p.name, graph.value.lanes.indexOf(p.resourceType)]))
-    return graph.value.edges.map(e => {
+    return drawnEdges(graph.value.edges).map(e => {
       const guard = e.outcome ?? (e.condition ? `if ${e.condition}` : undefined)
+      const label = guard ?? (e.relation ? RELATIONS[e.relation] : undefined)
       const touched = selected.value !== '' && (e.first === selected.value || e.second === selected.value)
       const colour = laneColour(laneOf.get(e.first) ?? 0)
       return {
@@ -252,13 +255,13 @@
           stroke: colour,
           strokeWidth: touched ? 2.5 : 1.25,
           opacity: selected.value && !touched ? 0.12 : 0.8,
-          ...(guard ? { strokeDasharray: '6 4' } : {}),
+          ...(guard ? { strokeDasharray: '6 4' } : (e.relation ? { strokeDasharray: '2 3' } : {})),
         },
         // Always given (vue-flow keeps a label an update leaves out), greyed out like the edge where it does not touch.
-        label: guard ?? '',
+        label: label ?? '',
         labelStyle: { fill: colour, fontSize: touched ? '12px' : '11px', fontWeight: touched ? 600 : 400, opacity: selected.value && !touched ? 0.15 : 1 },
         labelBgStyle: { fillOpacity: selected.value && !touched ? 0.15 : 0.9 },
-        labelShowBg: Boolean(guard),
+        labelShowBg: Boolean(label),
       }
     })
   })

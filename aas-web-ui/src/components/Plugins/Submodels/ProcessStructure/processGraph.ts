@@ -26,7 +26,11 @@ export interface EdgeView {
   second: string
   outcome?: string // the IRI's last segment
   condition?: string // the Guard's name
+  relation?: Relation // which ends it orders, where the two may overlap; none: the second starts once the first ended
 }
+
+// StartToStart: the second starts once the first has begun; EndToEnd: it ends once the first has ended; Overlap: both.
+export type Relation = 'StartToStart' | 'EndToEnd' | 'Overlap'
 
 export interface ProcessGraph {
   processes: ProcessView[]
@@ -93,13 +97,24 @@ function readProcess (element: Element, types: Map<string, string>): ProcessView
 function readEdge (element: Element): EdgeView {
   const outcome = keys(child(element, `${STRUCTURE}/Precedes/Outcome/1/0`)?.value)[0]
   const condition = keys(child(element, `${STRUCTURE}/Precedes/Condition/1/0`)?.value).at(-1)
+  const relation = child(element, `${STRUCTURE}/Precedes/Relation/1/0`)?.value
   return {
     name: element.idShort,
     first: keys(element.first).at(-1) ?? '',
     second: keys(element.second).at(-1) ?? '',
     ...(outcome ? { outcome: lastSegment(outcome) } : {}),
     ...(condition ? { condition } : {}),
+    ...(relation === 'StartToStart' || relation === 'EndToEnd' ? { relation } : {}),
   }
+}
+
+/** The edges as drawn: the two that let one process overlap another (its start and its end each after the other's) as one. */
+export function drawnEdges (edges: EdgeView[]): EdgeView[] {
+  const twin = (e: EdgeView, relation: Relation): EdgeView | undefined =>
+    edges.find(o => o.first === e.first && o.second === e.second && o.relation === relation)
+  return edges
+    .filter(e => e.relation !== 'EndToEnd' || !twin(e, 'StartToStart'))
+    .map(e => e.relation === 'StartToStart' && twin(e, 'EndToEnd') ? { ...e, relation: 'Overlap' } : e)
 }
 
 /** The structures of a ProcessStructures 1.0 submodel (its JSON), in its order; throws for another submodel or an empty one. */
