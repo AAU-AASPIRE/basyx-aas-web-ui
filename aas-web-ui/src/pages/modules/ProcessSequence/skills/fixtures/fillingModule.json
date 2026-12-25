@@ -15,7 +15,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingModule",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingModule",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Module"
    },
    "submodels": [
@@ -114,7 +114,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingLinearAxis",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/LinearAxis"
    },
    "submodels": [
@@ -150,7 +150,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingPump",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingPump",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/FillingPump"
    },
    "submodels": [
@@ -186,7 +186,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingScale",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingScale",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/Scale"
    },
    "submodels": [
@@ -261,7 +261,7 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingLinearAxis",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis",
        "specificAssetIds": []
       },
       {
@@ -283,7 +283,7 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingPump",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingPump",
        "specificAssetIds": []
       },
       {
@@ -305,12 +305,12 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingScale",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingScale",
        "specificAssetIds": []
       }
      ],
      "entityType": "SelfManagedEntity",
-     "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingModule",
+     "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingModule",
      "specificAssetIds": []
     },
     {
