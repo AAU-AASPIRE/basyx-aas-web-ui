@@ -1,7 +1,7 @@
 <template>
   <v-card border flat rounded="lg">
     <v-tabs v-model="tab" color="primary" density="compact" grow>
-      <v-tab value="stations">Stations</v-tab>
+      <v-tab value="stations">Modules</v-tab>
       <v-tab value="stock">Stock</v-tab>
       <v-tab value="shuttles">Shuttles</v-tab>
     </v-tabs>
@@ -39,7 +39,7 @@
           :disabled="field.reals.value.length === 0"
           prepend-icon="mdi-chart-timeline"
           size="small"
-          title="Makes this line the simulated one: in a live run its stations then follow the real ones"
+          title="Makes this line the simulated one: in a live run its modules then follow the real ones"
           variant="tonal"
           @click="useReal"
         >Simulate this line</v-btn>

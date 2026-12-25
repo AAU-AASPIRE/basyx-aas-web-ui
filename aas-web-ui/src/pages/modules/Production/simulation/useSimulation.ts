@@ -366,7 +366,7 @@ function createSimulation () {
         for (const module of line.modules) {
           delete module.source
         }
-      }, 'Every station is simulated only')
+      }, 'Every module is simulated only')
     } else if (wanted === 'mixed' && mode.value !== 'mixed') {
       followed.value = true
       mixing = Date.now() + MIXES
@@ -382,7 +382,7 @@ function createSimulation () {
       const { state } = services.value.agents
       if (fieldLacks.value && state !== 'asking') {
         mixing = 0
-        say(`${fieldLacks.value}: every station is simulated`, true)
+        say(`${fieldLacks.value}: every module is simulated`, true)
       } else {
         say('Reading the real modules …')
       }
@@ -394,7 +394,7 @@ function createSimulation () {
     const modules = followAll(known, field.reals.value)
     const many = modules.filter(({ source }) => source).length
     if (many === 0) {
-      say('No real station of these kinds has answered yet')
+      say('No real module of these kinds has answered yet')
       return
     }
     if (many === line.value.modules.filter(({ source }) => source).length) {
@@ -402,7 +402,7 @@ function createSimulation () {
     }
     change(line => {
       line.modules = modules
-    }, `${many} of ${modules.length} stations follow the real ones in a live run`)
+    }, `${many} of ${modules.length} modules follow the real ones in a live run`)
     mixed = line.value
   }
   watch([field.reals, fieldLacks], mix)

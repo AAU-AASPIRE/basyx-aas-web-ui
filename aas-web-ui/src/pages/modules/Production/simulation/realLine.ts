@@ -84,7 +84,7 @@ export function stationsOf (placed: Placed[], reals: Real[], readings: Reading[]
   return placed.toSorted((a, b) => turn(a) - turn(b)).map(one => {
     const real = reals.find(({ aas }) => aas === one.aas)
     const reading = readings.find(({ service }) => service.id === one.aas)
-    const machine = machines.find(({ agent }) => plain(agent) === plain(one.name))
+    const machine = machines.find(({ id }) => id === one.aas) ?? machines.find(({ id, agent }) => !id && plain(agent) === plain(one.name))
     return { ...one, real, reading, machine, mark: marked(real), state: real ? stateName(real) : 'Out of reach', troubles: troublesOf(real, reading, machine) }
   })
 }

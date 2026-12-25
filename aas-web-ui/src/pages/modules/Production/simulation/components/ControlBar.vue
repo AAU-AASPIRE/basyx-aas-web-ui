@@ -80,7 +80,7 @@
       return 'A digital model: nothing here comes from the real modules or goes to them'
     }
     const parts = [follow > 0 && `${follow} ${follow === 1 ? 'follows its real one' : 'follow their real ones'}`, real > 0 && `${real} ${real === 1 ? 'is the real one and moves' : 'are the real ones and move'}`].filter(Boolean).join(', ')
-    return `Of ${modules.length} stations ${parts}, in a live run${real > 0 ? ': a digital twin where they are' : ''}`
+    return `Of ${modules.length} modules ${parts}, in a live run${real > 0 ? ': a digital twin where they are' : ''}`
   })
   const computes = computed(() => {
     if (line.value.control === 'central') {

@@ -1,6 +1,6 @@
 <template>
   <div class="d-flex align-center ga-3 mb-2">
-    <span class="text-body-small text-medium-emphasis">What each station did, as it was seen while somebody watched</span>
+    <span class="text-body-small text-medium-emphasis">What each module did, as it was seen while somebody watched</span>
     <v-spacer />
 
     <v-btn-toggle
@@ -15,7 +15,7 @@
   </div>
 
   <div ref="host" class="timeline">
-    <svg aria-label="What each station did lately" :height="rows.length * ROW + 20" role="img" :width="width">
+    <svg aria-label="What each module did lately" :height="rows.length * ROW + 20" role="img" :width="width">
       <g v-for="tick in ticks" :key="tick">
         <line
           class="grid"
