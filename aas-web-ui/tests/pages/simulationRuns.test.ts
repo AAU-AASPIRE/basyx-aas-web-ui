@@ -85,6 +85,46 @@ describe('the runs of a line', { timeout: 2 * RUNS }, () => {
     expect(asked).toHaveLength(1)
   })
 
+  it('are shown from the first one while it is computed', async () => {
+    const whole = run(labLine(), 1, true)
+    const upTo = (span: number) => `${JSON.stringify({ ...whole, ok: false, span, partial: true })}\n`
+    let more: ReadableStreamDefaultController<Uint8Array>
+    const page = await open()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => url.endsWith('/simulate/runs')
+      ? new Response(new ReadableStream<Uint8Array>({
+          start (controller) {
+            more = controller
+          },
+        }))
+      : answer(url, init)))
+    const say = (text: string) => more.enqueue(new TextEncoder().encode(text))
+    void page.simulate()
+    await vi.waitFor(() => expect(more).toBeDefined(), RUNS)
+    expect(page.growing.value).toBe(false)
+
+    page.time.value = 40 // the quick model's run has been playing meanwhile
+    say(upTo(10))
+    await vi.waitFor(() => expect(page.growing.value).toBe(true))
+    expect([page.time.value, page.span.value, page.playedBy.value]).toEqual([0, 10, 'agents'])
+    for (let i = 0; i < 2000; i++) {
+      page.tick(1 / 60)
+    }
+    expect(page.time.value).toBeGreaterThan(9.9) // it waits where the run is computed
+    expect(page.time.value).toBeLessThanOrEqual(10)
+    say(upTo(30))
+    await vi.waitFor(() => expect(page.span.value).toBe(30))
+    page.tick(0.1)
+    expect(page.time.value).toBeGreaterThan(10)
+
+    const here = page.time.value
+    say(`${JSON.stringify(whole)}\n`)
+    await vi.waitFor(() => expect(page.growing.value).toBe(false))
+    expect([page.time.value, page.span.value]).toEqual([here, whole.span]) // and goes on from there
+    page.rest()
+    expect([page.log.value, page.growing.value]).toEqual([undefined, false])
+  })
+
   it('stop before the service is asked', async () => {
     const page = await open()
     void page.simulate()

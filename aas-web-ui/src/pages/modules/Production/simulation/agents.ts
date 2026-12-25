@@ -74,6 +74,9 @@ export interface AskAgents {
   signal?: AbortSignal
   /** Told of each run as it ends. */
   each?: (run: RunResult) => void
+  /** Told of a run in ``log`` while it is still computed, as far as it is: its ``span`` is the time it has come to. Only the
+   * scheduler's service does so. */
+  soFar?: (run: RunResult) => void
 }
 
 /** The service at ``url`` (asked for each time: the AAS server may be changed). */
@@ -100,12 +103,17 @@ export function createAgents (url: () => string) {
   }
 
   /** The line's runs with these seeds, in their order. */
-  async function runs (config: LineConfig, seeds: number[], { log = [], signal, each }: AskAgents = {}): Promise<RunResult[]> {
-    const body = JSON.stringify({ line: lineRequest(config), seeds, log })
+  async function runs (config: LineConfig, seeds: number[], { log = [], signal, each, soFar }: AskAgents = {}): Promise<RunResult[]> {
+    const body = JSON.stringify({ line: lineRequest(config), seeds, log, ...(soFar && { follow: true }) })
     const { body: stream } = await answer('/simulate/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal })
     const found: RunResult[] = []
     for await (const row of rows(piecesOf(stream!))) {
-      const run = placed(config, JSON.parse(row))
+      const { partial, ...told } = JSON.parse(row)
+      const run = placed(config, told)
+      if (partial) {
+        soFar?.(run)
+        continue
+      }
       found.push(run)
       each?.(run)
     }

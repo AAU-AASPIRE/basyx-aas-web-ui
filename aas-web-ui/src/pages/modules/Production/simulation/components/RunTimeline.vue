@@ -75,9 +75,9 @@
   import { useSimulation } from '../useSimulation'
 
   /** The run played, as a chart: a row for each module, a bar for each vial it works on. */
-  const { log, live, time, span: told, seek } = useSimulation()
-  /** A live run's chart is as long as whole minutes, for it not to shrink at every step. */
-  const span = computed(() => live.running.value ? Math.ceil((told.value + 5) / 60) * 60 : told.value)
+  const { log, live, growing, time, span: told, seek } = useSimulation()
+  /** The chart of a run that grows is as long as whole minutes, for it not to shrink at every step. */
+  const span = computed(() => live.running.value || (growing.value && !live.run.value) ? Math.ceil((told.value + 5) / 60) * 60 : told.value)
   const LEFT = 96
   const ROW = 20
 

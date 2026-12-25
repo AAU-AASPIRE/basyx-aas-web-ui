@@ -36,7 +36,7 @@
 
       <div v-if="shadowing" class="source text-body-small"><i class="on-air" />The real line, half a second ago. Nothing can be moved here</div>
       <div v-else-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? (run.tied ? 'Live, in the real time: the line\'s agents, with real modules' : 'Live: the line\'s agents, as they decide') : 'The live run, played again' }}</div>
-      <div v-else-if="log" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
+      <div v-else-if="log" class="source text-body-small"><i v-if="growing" class="on-air" />A run of {{ ENGINES[playedBy] }}{{ growing ? ', while it is computed' : '' }}</div>
 
       <div class="asks">
         <v-btn-toggle
@@ -192,7 +192,7 @@
   import ResetButton from './ResetButton.vue'
 
   /** The line in 3D: the real one, or a run played on the simulated one. */
-  const { line, engineFor, ran, problems, simulate, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, tracks, realModules, realLine, openWindow } = useSimulation()
+  const { line, engineFor, ran, problems, simulate, log, playedBy, growing, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, tracks, realModules, realLine, openWindow } = useSimulation()
   const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')

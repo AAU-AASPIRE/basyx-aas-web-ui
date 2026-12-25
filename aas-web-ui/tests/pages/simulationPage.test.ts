@@ -92,6 +92,21 @@ describe('the real agents', () => {
     expect(gather(labLine(), runs, 'agents')).toMatchObject({ by: 'agents', givenUp: 0, means: { agents: { plans: 71.5 }, computing: 7 } })
   })
 
+  it('tell how far a run is before its end, to who asks for it', async () => {
+    const { log, ...figures } = JSON.parse(answer(1)) as RunResult
+    const early = { ...figures, ok: false, span: 12.5, log, partial: true }
+    const fetched = serve([`${JSON.stringify(early)}\n${answer(1)}\n`])
+    const came: [string, number][] = []
+    const runs = await createAgents(() => 'http://lab:8099').runs(labLine(), [1], {
+      log: [1],
+      each: ({ span }) => came.push(['ended', span]),
+      soFar: run => came.push(['partial' in run ? 'as it came' : 'so far', run.span]),
+    })
+    expect(came).toEqual([['so far', 12.5], ['ended', figures.span]])
+    expect(runs).toHaveLength(1)
+    expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string).follow).toBe(true)
+  })
+
   it('is the lab\'s scheduler\'s way of answering too', async () => {
     const line: LineConfig = { ...labLine(), control: 'scheduler' }
     const { agents: _, ...told } = JSON.parse(answer(1, { computing: 80 }))
