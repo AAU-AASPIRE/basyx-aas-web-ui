@@ -172,6 +172,41 @@ describe('what moves on the real line', () => {
     expect(line.joints('Unloading')).toBeUndefined()
   })
 
+  it('is a robot\'s hand on its way through its step, while nobody tells its joints', () => {
+    const line = tracks()
+    const loads = (more: Partial<Real>) => line.followed({ ...loading, state: 6, took: { mean: 9.5, spread: 0, n: 3 }, ...more }, 5000 + now)
+    const hand = (time: number) => line.hand(loading.aas, time + 0.5)! // the picture is half a second behind
+    now = 10
+    loads({})
+    expect(line.hand(loading.aas)).toBeUndefined() // it did nothing yet
+    now = 21
+    loads({ doing: 'Loading', began: 5020 }) // told a second late, by the service's clock
+    now = 21.3
+    loads({ doing: 'Loading', began: 5020 }) // the same step
+    expect(hand(20)).toMatchObject({ from: 'rest', holds: false })
+    expect(hand(23)).toEqual({ from: 'over from', to: 'from', part: expect.closeTo(0.5), holds: false })
+    expect(hand(25)).toMatchObject({ from: 'over from', to: 'over to', holds: true })
+    expect(hand(27.4)).toMatchObject({ from: 'to', to: 'to', holds: false }) // let go on the shuttle
+    expect(line.moving(25)).toBe(true)
+    now = 28.5 // a second sooner than it takes: home at once
+    loads({ steps: [[5020, 5028.5, true]] })
+    expect(hand(28.8)).toMatchObject({ to: 'rest', part: 1 })
+    expect(line.moving(31)).toBe(false)
+
+    now = 40
+    loads({ doing: 'Loading', began: 5040 })
+    now = 45
+    loads({ state: 9, steps: [[5040, 5045, false]] })
+    expect(hand(60)).toEqual(hand(45)) // failed: it stands where it was
+    expect(hand(60).holds).toBe(true)
+    expect(line.moving(60)).toBe(false)
+    now = 70
+    loads({ doing: 'Loading' }) // told without when it began, and not how long it takes
+    expect(hand(73)).toMatchObject({ from: 'over from', to: 'from' })
+    line.followed({ ...stoppering, doing: 'Stoppering' })
+    expect(line.hand(stoppering.aas)).toBeUndefined() // no robot
+  })
+
   it('is read only when it is a batch', () => {
     expect(parseBatch('{"at":1,"ms":[0],"of":{"1":[1,2,3]}}')?.of[1]).toEqual([1, 2, 3])
     for (const text of ['', '{}', '{"at":1,"ms":[0]}', '{"at":1,"ms":[0],"of":{"1":["x"]}}']) {

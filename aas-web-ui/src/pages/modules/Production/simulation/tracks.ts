@@ -1,5 +1,8 @@
 import type { Batch, TableMessage } from '../live'
+import type { Step } from './hands'
 import type { Real } from './useField'
+import { goes, handAt, LASTS } from './hands'
+import { ROBOT_KINDS } from './shadow'
 
 /** Where the real things were when, by the clocks of those who measured it, so that the picture can go smoothly between two values and
  * nothing depends on how long a message took. The picture is half a second behind: by then the next value is there. */
@@ -108,11 +111,32 @@ export function createTracks (clock = () => performance.now() / 1000) {
     }
   }
   const robotMoved = (module: string, batch: Batch) => feed(`robot ${module}`).push('axes', samplesOf(batch, 'axes', 6), clock())
-  /** A module's axis, with the time its controller gives; from a service that does not pass it on, when it came. */
-  function followed ({ aas, connected, axis, sensors }: Real) {
+  /** A module's axis, with the time its controller gives; from a service that does not pass it on, when it came. And a robot's step, for its
+   * hand; ``service``: what the clock says now by which it is told when the step began. */
+  function followed (real: Real, service?: number) {
+    const { aas, connected, axis, sensors } = real
     const mm = axis?.mm ?? sensors['LinearAxis/ActualPosition']
     if (connected && typeof mm === 'number') {
       feed(aas).push('axis', [{ at: axis?.at ?? clock(), values: [mm] }], clock(), false)
+    }
+    if (real.kind in ROBOT_KINDS) {
+      stepped(real, service)
+    }
+  }
+  /** The last step of each robot; ``told``: when it began as the service has it. */
+  const steps = new Map<string, Step & { told?: number }>()
+  function stepped ({ aas, connected, doing, began, took, steps: past }: Real, service?: number) {
+    const now = clock()
+    const last = steps.get(aas)
+    const open = last !== undefined && last.ended === undefined
+    if (connected && doing) {
+      const told = began ?? undefined
+      if (!open || last.told !== told) {
+        const ago = told === undefined || service === undefined ? 0 : Math.max(0, service - told)
+        steps.set(aas, { began: now - ago, length: took?.mean ?? LASTS, told })
+      }
+    } else if (open) {
+      steps.set(aas, { ...last, ended: now, failed: !connected || past?.at(-1)?.[2] === false })
     }
   }
   return {
@@ -123,11 +147,16 @@ export function createTracks (clock = () => performance.now() / 1000) {
     followed,
     shuttle: (id: number, now = clock()) => table.at(String(id), now),
     /** Whether the picture of it changes: something moved lately. */
-    moving: (now = clock()) => [table, ...feeds.values()].some(feed => now - feed.moved() < 2 * BEHIND),
+    moving: (now = clock()) => [table, ...feeds.values()].some(feed => now - feed.moved() < 2 * BEHIND) || [...steps.values()].some(step => goes(step, now - 3 * BEHIND)),
     /** mm below its home. */
     axis: (aas: string, now = clock()) => feeds.get(aas)?.at('axis', now)?.[0],
     /** The six joints' angles, degrees, as the robot has them. */
     joints: (module: string, now = clock()) => feeds.get(`robot ${module}`)?.at('axes', now),
+    /** Where a robot's hand is in its step, for one whose joints nobody tells; nothing before its first step seen. */
+    hand: (aas: string, now = clock()) => {
+      const step = steps.get(aas)
+      return step && handAt(step, now - BEHIND)
+    },
   }
 }
 export type Tracks = ReturnType<typeof createTracks>

@@ -1,5 +1,6 @@
 import type { Kind, Place, Source } from './engine/config'
 import type { ModuleStep, RunLog, UnitLog } from './engine/run'
+import type { Hand, Stop } from './hands'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
@@ -404,15 +405,26 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   /** Of a live run nothing is known before it begins, so a hand cannot be on its way in time: it goes after where it should be. */
   const handsAt: Partial<Record<RobotName, { at: Point, time: number }>> = {}
-  function goAfter (name: RobotName, at: Point): Point {
+  function goAfter (name: RobotName, at: Point, now = time): Point {
     const last = handsAt[name]
-    const passed = last ? time - last.time : -1
+    const passed = last ? now - last.time : -1
     if (last && passed >= 0 && passed < 2) {
       const part = 1 - Math.exp(-passed / 0.22)
       at = [lerp(last.at[0], at[0], part), lerp(last.at[1], at[1], part), lerp(last.at[2], at[2], part)]
     }
-    handsAt[name] = { at, time }
+    handsAt[name] = { at, time: now }
     return at
+  }
+
+  /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its bin), and a point from above. */
+  function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
+    const { nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
+    const { x, z } = SLOTS[count % SLOTS.length]!
+    return {
+      cup: [endX, CUP_HEIGHT, -endY - 0.0148],
+      nest: name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x],
+      over: ([x, , z]) => [x, 0.2, z],
+    }
   }
 
   /**
@@ -421,20 +433,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
    */
   function moveHand (name: RobotName, handlings: Handling[]) {
     const robot = robots[name]
-    const { rest, nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
-    const up = 0.2
-    const placeOf = (count: number): Point => {
-      const { x, z } = SLOTS[count % SLOTS.length]!
-      return name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x]
-    }
-    const cup: Point = [endX, CUP_HEIGHT, -endY - 0.0148]
-    const over = ([x, , z]: Point): Point => [x, up, z]
+    const { rest } = ROBOTS[name]
     const i = handlings.findIndex(({ to }) => to + 2 > time)
     const now = handlings[i]
     const done = i === -1 ? handlings.length : i
-    const nest = placeOf(done)
+    const { cup, nest, over } = reachesOf(name, done)
     let at: Point = name === 'reject' ? [...rest] : over(nest)
-    const after: Point = name === 'reject' ? [...rest] : over(placeOf(done + 1))
+    const after: Point = name === 'reject' ? [...rest] : over(reachesOf(name, done + 1).nest)
     let holds = false
     let moved = done // vials taken from the nest, or put in it
     if (now) {
@@ -462,9 +467,24 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       nests.unload.show(0, moved > 0 ? (moved - 1) % SLOTS.length + 1 : 0)
     }
     robot.reach(...(played?.log.modules ? goAfter(name, at) : at))
-    robot.grip(holds ? 0 : 1)
-    robot.vial.object.visible = holds
-    robot.vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
+    holdVial(name, holds)
+  }
+  function holdVial (name: RobotName, holds: boolean) {
+    const { grip, vial } = robots[name]
+    grip(holds ? 0 : 1)
+    vial.object.visible = holds
+    vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
+  }
+
+  /** A real robot's hand while nobody tells its joints: on its way through its step (``hands.ts``), else at rest. */
+  function drawHand (name: RobotName, hand: Hand | undefined, now: number) {
+    const { cup, nest, over } = reachesOf(name, 0)
+    const [from, to] = name === 'load' ? [nest, cup] : [cup, nest]
+    const stops: Record<Stop, Point> = { 'rest': ROBOTS[name].rest, from, to, 'over from': over(from), 'over to': over(to) }
+    const [a, b] = [stops[hand?.from ?? 'rest'], stops[hand?.to ?? 'rest']]
+    const part = ease(hand?.part ?? 1)
+    robots[name].reach(...goAfter(name, [lerp(a[0], b[0], part), lerp(a[1], b[1], part), lerp(a[2], b[2], part)], now))
+    holdVial(name, hand?.holds ?? false)
   }
 
   /** What a module's label says: its state while that is not on, else what it does. */
@@ -544,6 +564,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     if (JSON.stringify(next) !== JSON.stringify(shadow)) { // told ten times a second, also when nothing is another
       stir()
     }
+    if (shadow && !next && !played) {
+      for (const name of Object.keys(ROBOTS) as RobotName[]) {
+        robots[name].reach(...ROBOTS[name].rest)
+        robots[name].vial.object.visible = false
+      }
+    }
     shadow = next
     tracks = moves
     overlay.classList.toggle('picks', next !== undefined)
@@ -575,11 +601,14 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const { x, z } = module.object.position
       label(`module ${place}`, 'module', [shown.get(place)?.id ?? module.kind, text], [x, 0.44, z], mark)
     }
-    for (const [name, { name: robot, text, mark }] of Object.entries(found.robots)) {
+    for (const [name, { name: robot, aas, text, mark }] of Object.entries(found.robots)) {
       const { base: [x, y] } = ROBOTS[name as RobotName]
       const joints = tracks?.joints(robot, now / 1000)
       if (joints) {
         robots[name as RobotName].hold(joints)
+        robots[name as RobotName].vial.object.visible = false // whether it holds one nobody says
+      } else {
+        drawHand(name as RobotName, tracks?.hand(aas, now / 1000), now / 1000)
       }
       label(`robot ${name}`, 'module', [robot, text], [x, 0.56, -y], mark)
     }

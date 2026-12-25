@@ -54,7 +54,7 @@ export function createRealLine ({ field, followed, shadow, tracks, realModules }
   watch(message, message => message && tracks.told(message), { immediate: true })
   watch(reals, reals => {
     for (const real of reals) {
-      tracks.followed(real)
+      tracks.followed(real, Date.now() / 1000 + field.ahead.value)
     }
   }, { immediate: true })
   watchEffect(() => {

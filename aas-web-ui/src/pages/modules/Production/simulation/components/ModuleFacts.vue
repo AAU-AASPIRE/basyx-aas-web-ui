@@ -15,6 +15,8 @@
     <span class="text-body-medium">{{ doing }}</span>
   </div>
 
+  <p v-if="calculated" class="text-body-small text-medium-emphasis mb-3">Its arm is drawn as its program goes, in the time a step takes: its joint angles are not told.</p>
+
   <dl v-if="figures.length > 0" class="figures mb-3">
     <div v-for="[what, value] in figures" :key="what">
       <dt>{{ what }}</dt>
@@ -64,7 +66,14 @@
 
   /** One of the real line's modules: what it does, how long its steps take, what it uses up and how it is. */
   const props = defineProps<{ module: Module }>()
-  const { now } = useSimulation().realLine.value!
+  const { realLine, shadow, tracks } = useSimulation()
+  const { now } = realLine.value!
+
+  /** A robot whose joints nobody tells, such as a simulated one. */
+  const calculated = computed(() => {
+    const robot = props.module.robot && shadow.value?.robots[props.module.robot]
+    return now.value > 0 && robot !== undefined && !tracks.joints(robot.name)
+  })
 
   const doing = computed(() => {
     const { real } = props.module
