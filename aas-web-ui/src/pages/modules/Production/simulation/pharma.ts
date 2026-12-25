@@ -81,6 +81,8 @@ export function createIsolator (renderer: THREE.WebGLRenderer): Isolator {
   const brushed = keep(brush())
   const steel = keep(new THREE.MeshStandardMaterial({ ...FINISHES.satin, roughness: 0.62, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.12 }))
   const sheet = keep(new THREE.MeshStandardMaterial({ ...FINISHES.satin, color: '#9fa6aa', roughness: 0.6, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.1 }))
+  /** The chamber's floor: darker than the sheet over the tiles, for the table to stand out. */
+  const deck = keep(new THREE.MeshStandardMaterial({ color: '#5b656b', metalness: 0.85, roughness: 0.75, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.1 }))
   const polished = keep(new THREE.MeshStandardMaterial(FINISHES.polished))
   const seam = keep(new THREE.MeshStandardMaterial({ color: '#4a5257', metalness: 0.3, roughness: 0.7 }))
   const seal = keep(new THREE.MeshStandardMaterial({ color: '#2a2f32', roughness: 0.75 }))
@@ -105,7 +107,7 @@ export function createIsolator (renderer: THREE.WebGLRenderer): Isolator {
 
   // One sheet over the tiles, folded down to the deck the modules stand on.
   add(object, slab(0.72, 0.96, -PLATE + 0.002, 0.004, 0.003), sheet, 0.36, PLATE - 0.002, -0.48)
-  add(inside, slab(WIDE + 0.1, DEEP + 0.1, 0.03, 0.05, 0.004), steel, 0, -0.03, 0)
+  add(inside, slab(WIDE + 0.1, DEEP + 0.1, 0.03, 0.05, 0.004), deck, 0, -0.03, 0)
   // Below: the cabinet with the controllers.
   const top = PLATE - 0.03
   const cabinet = top - FLOOR - 0.09
