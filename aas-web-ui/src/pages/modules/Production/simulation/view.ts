@@ -103,6 +103,14 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   orbit.addEventListener('start', () => {
     turned = true
   })
+  /** The picture is drawn at every frame until a second after the last change, so that what glides comes to its end; then now and then
+   * only (``STILL``, ms), for what arrives late, such as a texture. */
+  let awake = 0
+  const STILL = 1000
+  function stir () {
+    awake = performance.now() + 1000
+  }
+  orbit.addEventListener('change', stir)
   let isolator: Isolator | undefined
   let isolated = false
   let background = '#eef1f2'
@@ -129,6 +137,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     renderer.setSize(width, height)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    stir() // the canvas is empty after it
     if (!turned) {
       lookHome()
     }
@@ -197,6 +206,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   let selected: Place | undefined
   function select (place?: Place) {
+    stir()
     selected = place && modules.has(place) ? place : undefined
     ring.visible = selected !== undefined
     if (selected) {
@@ -212,6 +222,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
   function setModules (line: Shown[]) {
+    stir()
     if (drag?.from) {
       endDrag(true)
     }
@@ -330,6 +341,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let time = 0
 
   function play (log?: RunLog) {
+    stir()
     if (!log || log.shuttles !== played?.log.shuttles) { // else the same live run, further on
       flying.fill(undefined)
     }
@@ -521,14 +533,16 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   const poses = new Map<number, { x: number, y: number, turn: number }>()
   const heights = new Map<Place, number>()
   function follow (next?: Shadow) {
+    if (JSON.stringify(next) !== JSON.stringify(shadow)) { // told ten times a second, also when nothing is another
+      stir()
+    }
     shadow = next
     if (!next) {
       poses.clear()
       heights.clear()
     }
   }
-  function drawShadow (found: Shadow, now: number) {
-    const passed = Math.min(1, (now - drawn) / 1000)
+  function drawShadow (found: Shadow, passed: number) {
     while (shuttles.length < found.shuttles.length) {
       const shuttle = createShuttle()
       shuttles.push(shuttle)
@@ -564,12 +578,23 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
 
+  /** The run's time in the last picture. */
+  let drawnAt = Number.NaN
+  let last = 0
   function frame (now: number) {
+    const passed = Math.min(1, (now - last) / 1000) // since the last frame, drawn or not: else what glides would leap when it starts
+    last = now
+    orbit.update()
+    const moves = now < awake || drag !== undefined || (played !== undefined && time !== drawnAt) || flying.some(Boolean)
+    if (!moves && now - drawn < STILL) {
+      return
+    }
+    drawnAt = time
     for (const found of labels.values()) {
       found.used = false
     }
     if (shadow) {
-      drawShadow(shadow, now)
+      drawShadow(shadow, passed)
     } else if (played) {
       drawRun(played)
     } else if (!drag) {
@@ -590,7 +615,6 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         labels.delete(id)
       }
     }
-    orbit.update()
     isolator?.see(camera.position)
     renderer.render(scene, camera)
   }
@@ -680,6 +704,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     const { kind, from, over, taken, module } = drag
     drag = undefined
+    stir()
     orbit.enabled = true
     for (const plate of plates.values()) {
       plate.visible = false
@@ -754,6 +779,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       if (shown === isolated) {
         return
       }
+      stir()
       isolated = shown
       wearSteel(shown)
       if (shown && !isolator) {
@@ -774,6 +800,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     setBackground: (color: string) => {
       background = color
       paintBackground()
+      stir()
     },
     seek: (t: number) => {
       if (played && t < time) {
@@ -786,6 +813,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     },
     setMessages: (shown: boolean) => {
       showMessages = shown
+      stir()
     },
     close: () => {
       ended.abort()
