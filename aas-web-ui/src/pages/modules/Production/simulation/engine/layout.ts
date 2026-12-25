@@ -84,7 +84,7 @@ export function layOut (table: Table, docks: Record<string, Dock>, shuttles: num
   const far = (a: number, b: number) => Math.hypot(table.x(a) - table.x(b), table.y(a) - table.y(b))
   const free = new Set(slots)
 
-  /** Whether a shuttle gets from this place to every station, the others standing on theirs. */
+  /** Whether a shuttle gets from this place to every dock, the others standing on theirs. */
   function leaves (place: number, places: number[]): boolean {
     const steps = reach(place, places)
     return nodes.every(node => steps[node]! >= 0)
@@ -160,7 +160,7 @@ export function layOut (table: Table, docks: Record<string, Dock>, shuttles: num
     }
   }
   if (!best || 1 + best.queue.length + best.waiting.length < shuttles) {
-    return { queue: [], waiting: [], problems: [`no room on the table for ${shuttles} shuttles beside the stations`] }
+    return { queue: [], waiting: [], problems: [`no room on the table for ${shuttles} shuttles beside the docks`] }
   }
 
   const blocked = new Map<string, { from: string, never: boolean, to: string[] }>()
@@ -171,6 +171,6 @@ export function layOut (table: Table, docks: Record<string, Dock>, shuttles: num
   })
   const problems = [...blocked.values()].map(({ from, never, to }) => never
     ? `from ${from} there is no way to ${to.join(', ')} while others wait`
-    : `from ${from} to ${to.length === names.length - 1 ? 'any station' : to.join(', ')} a shuttle may have to wait for another station's dock`)
+    : `from ${from} to ${to.length === names.length - 1 ? 'any dock' : to.join(', ')} a shuttle may have to wait for another dock`)
   return { queue: best.queue, waiting: best.waiting, problems }
 }

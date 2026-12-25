@@ -3,7 +3,7 @@ import type { Real } from '../../src/pages/modules/Production/simulation/useFiel
 import type { Reading } from '../../src/pages/modules/Production/useHealth'
 import { describe, expect, it } from 'vitest'
 import routes from '../../src/pages/modules/Production/routes'
-import { ago, cycleOf, lineCycle, modulesOf, realOf, slowest, stationsOf, toldOf, troublesOf } from '../../src/pages/modules/Production/simulation/realLine'
+import { ago, cycleOf, lineCycle, modulesOf, realModulesOf, realOf, slowest, toldOf, troublesOf } from '../../src/pages/modules/Production/simulation/realLine'
 
 const real = (name: string, kind: string, more: Partial<Real> = {}): Real => ({ aas: `aas/${name}`, name, kind, connected: true, why: '', state: 6, doing: null, took: null, sensors: {}, ...more })
 const service = (name: string, health?: object, error?: string) => ({ service: { id: `aas/${name}`, name: name.replace('Module', '') }, health, error }) as unknown as Reading
@@ -11,7 +11,7 @@ const placed = (name: string, kind: string, place?: Placed['place']): Placed => 
 /** Steps of 5 s that ended then. */
 const ended = (...at: number[]): Real['steps'] => at.map(to => [to - 5, to, true])
 
-describe('a station of the real line', () => {
+describe('a module of the real line', () => {
   const filling = service('FillingModule', { module: { state: 'Execute', skills: { Home: 'Idle', Dispense: 'Running', Filling: 'Running' }, inputs: { LinearAxis: { ActualPosition: 12 } } }, problems: ['The disk is full'] })
 
   it('is told of by its own service', () => {
@@ -35,7 +35,7 @@ describe('a station of the real line', () => {
   })
 
   it('stands in the way of a vial, the others last', () => {
-    const line = stationsOf([placed('Rejecting', 'rejecting'), placed('Unloading', 'unloading'), placed('Capping', 'capping', 'N1'), placed('Loading', 'loading'), placed('Filling', 'filling', 'N2')], [real('FillingModule', 'filling')], [], [])
+    const line = realModulesOf([placed('Rejecting', 'rejecting'), placed('Unloading', 'unloading'), placed('Capping', 'capping', 'N1'), placed('Loading', 'loading'), placed('Filling', 'filling', 'N2')], [real('FillingModule', 'filling')], [], [])
     expect(line.map(({ name }) => name)).toEqual(['Loading', 'Filling', 'Capping', 'Unloading', 'Rejecting'])
     expect(line.map(({ state }) => state)).toEqual(['Out of reach', 'Execute', 'Out of reach', 'Out of reach', 'Out of reach'])
     expect(modulesOf(line)).toEqual([{ kind: 'filling', place: 'N2', aas: 'aas/FillingModule' }, { kind: 'capping', place: 'N1', aas: 'aas/CappingModule' }])
@@ -49,13 +49,13 @@ describe('the cycle time of the real line', () => {
     expect(cycleOf([{}])).toEqual({ count: 0 })
   })
 
-  it('counts neither what failed nor what only one of two stations was followed for', () => {
+  it('counts neither what failed nor what only one of two modules was followed for', () => {
     expect(cycleOf([{ steps: [[5, 10, true], [20, 25, false], [35, 40, true]], since: 0 }])).toMatchObject({ count: 2, every: 30 })
     expect(cycleOf([{ steps: ended(10, 40, 70), since: 0 }, { steps: ended(55, 85), since: 30 }])).toMatchObject({ count: 4, every: 15 })
   })
 
   it('is that of the last thing seen done to a vial', () => {
-    const line = (...reals: Real[]) => stationsOf(reals.map(({ aas, name, kind }) => ({ aas, name, kind, where: '' })), reals, [], [])
+    const line = (...reals: Real[]) => realModulesOf(reals.map(({ aas, name, kind }) => ({ aas, name, kind, where: '' })), reals, [], [])
     const capping = real('CappingModule', 'capping', { steps: ended(20, 35), since: 0, took: { mean: 9, spread: 0, n: 2 } })
     const unloading = real('UnloadingModule', 'unloading', { steps: ended(30, 46), since: 0 })
     expect(lineCycle(line(capping, unloading))).toMatchObject({ at: 'Unloading', every: 16 })

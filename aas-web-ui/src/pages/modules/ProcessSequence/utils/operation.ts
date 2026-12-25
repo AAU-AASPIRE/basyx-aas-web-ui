@@ -1,7 +1,7 @@
 import type { PlanProcess, StepNode } from '../types/plan'
 import { clearSkill } from './skillAssignment'
 
-/** An operation choice changes the requirements; an old station assignment must be reconsidered. */
+/** An operation choice changes the requirements; an old module assignment must be reconsidered. */
 export function setOperation (node: StepNode, process: PlanProcess | null): void {
   if (JSON.stringify(node.process?.source) === JSON.stringify(process?.source)) {
     return

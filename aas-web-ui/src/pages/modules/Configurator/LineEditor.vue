@@ -265,7 +265,7 @@
     const slot = frame.value?.slot ?? 0
     return processingPoints(module, base, mount.value).some(p => Math.abs(p.x - x) < slot - 0.01 && Math.abs(p.y - y) < slot - 0.01)
   }
-  /** The service point moved to the slot at (x, y), unless a shuttle standing there would be in the way of a station. */
+  /** The service point moved to the slot at (x, y), unless a shuttle standing there would be in the way of a module. */
   function applyService (x: number, y: number) {
     const f = frame.value
     if (props.readonly || !f) return
@@ -275,9 +275,9 @@
       return
     }
     const [sx, sy] = slotCenter(f, slot)
-    const station = placed.value.find(item => inTheWay(item.model, item.pose, sx, sy))
-    if (station) {
-      message.value = `A shuttle there would block ${label(station.model.shell)}.`
+    const module = placed.value.find(item => inTheWay(item.model, item.pose, sx, sy))
+    if (module) {
+      message.value = `A shuttle there would block ${label(module.model.shell)}.`
       return
     }
     moveServicePoint(props.system, sx, sy, mount.value)

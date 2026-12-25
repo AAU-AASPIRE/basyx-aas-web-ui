@@ -13,7 +13,7 @@ describe('the flat ProcessStructure read for the view', () => {
     const filling = graph.processes.find(p => p.name === 'Filling')!
     expect(filling).toMatchObject({ capability: 'Filling', role: 'FillingModule', resourceType: 'Module', origin: 'resource' })
     expect(graph.processes.find(p => p.name === 'MoveToModule')!.resourceType).toBe('PlanarShuttle')
-    expect(graph.lanes).toEqual(['Module', 'PlanarShuttle', 'UnloadingModule', 'RejectionStation'])
+    expect(graph.lanes).toEqual(['Module', 'PlanarShuttle', 'UnloadingModule', 'RejectionModule'])
   })
 
   it('orders the lanes as a Gantt chart: by the column they start in, then the one they end in', () => {

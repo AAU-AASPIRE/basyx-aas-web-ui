@@ -57,7 +57,7 @@ export const NETWORKS = {
 } satisfies Record<string, Network>
 export type NetworkName = keyof typeof NETWORKS
 
-export const POLICIES = { 'earliest-finish': 'Earliest finish', 'nearest': 'Nearest station', 'fastest': 'Fastest station', 'least-loaded': 'Least booked' }
+export const POLICIES = { 'earliest-finish': 'Earliest finish', 'nearest': 'Nearest module', 'fastest': 'Fastest module', 'least-loaded': 'Least booked' }
 export type Policy = keyof typeof POLICIES
 export const RULES = { state: 'Open, filled vials first', fifo: 'First in, first out' }
 export type Rule = keyof typeof RULES

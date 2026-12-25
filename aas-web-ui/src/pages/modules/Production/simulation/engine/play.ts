@@ -74,7 +74,7 @@ export function poseAt ({ start, moves }: ShuttleTrack, t: number, motion: Motio
   return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part, from]
 }
 
-/** What a station does at ``t``. */
-export function stepAt (log: RunLog, station: string, t: number) {
-  return log.stations.find(({ id }) => id === station)?.steps.find(({ t0, t1 }) => t0 <= t && t < t1)
+/** What a module does at ``t``. */
+export function stepAt (log: RunLog, module: string, t: number) {
+  return log.moduleSteps.find(({ id }) => id === module)?.steps.find(({ t0, t1 }) => t0 <= t && t < t1)
 }

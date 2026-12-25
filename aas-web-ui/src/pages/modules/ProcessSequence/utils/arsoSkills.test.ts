@@ -45,7 +45,7 @@ describe('ARSO resources and effective recipes', () => {
     expect(inputSource(input, [{ ...volume, semanticIds: ['urn:unrelated'], name: 'Volume' }])).toBeUndefined()
   })
 
-  // How a recipe's values and tolerances match a station's is the skill service's matcher's
+  // How a recipe's values and tolerances match a module's is the skill service's matcher's
   // (modreg.match in iec61499-mgmt-py, tested there with these cases).
   it('recognizes only the known legacy demo vocabulary', () => {
     expect(canonicalMeaning('https://smartproductionlab.aau.dk/demo/pharma/semantics/Filling')).toBe('https://smartproductionlab.aau.dk/semantics/Filling')

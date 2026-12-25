@@ -91,7 +91,7 @@ describe('Match and plan', () => {
     const unknown = [match('unknown', [offered('BottomUpFilling', 'BottomUp')], ['Additional constraints need evaluation'])]
     const calls = services(unknown, requirement, [skill('BottomUp')])
     calls.check = vi.fn(async () => ({ shell: MODULE, skills: { BottomUp: [{ step: 'Dispense', what: 'BottomUpFilling keeps OutletImmersion >= -2.0, but it comes to -4.0', fix: [] }] } }))
-    // It does not keep it (the station is raised): not bound, and said why.
+    // It does not keep it (the module is raised): not bound, and said why.
     const [outcome] = await matchAndPlan(plan('BottomUpFilling'), 'Syringe', resources, calls, () => [])
     expect(calls.check).toHaveBeenCalledWith(MODULE, requirement)
     expect(outcome!.kind).not.toBe('checked')

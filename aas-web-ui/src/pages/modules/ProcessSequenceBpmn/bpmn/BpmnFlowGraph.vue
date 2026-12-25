@@ -330,7 +330,7 @@
     clearTimeout(refit)
   })
 
-  /** A component's or a station's short name, from its AAS id. */
+  /** A component's or a module's short name, from its AAS id. */
   const component = (aasId: string) => aasId.split('/').at(-1)?.replace(/AAS$/, '') ?? ''
   const groups = computed(() => catalogGroups(props.mode, { processes: props.processes, targets: props.targets, skills: props.catalog }))
   const items = computed(() => new Map(groups.value.flatMap(group => group.items).map(item => [item.key, item])))

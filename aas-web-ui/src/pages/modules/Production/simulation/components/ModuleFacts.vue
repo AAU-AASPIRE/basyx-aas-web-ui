@@ -1,17 +1,17 @@
 <template>
   <v-alert
-    v-if="station.troubles.length > 0"
+    v-if="module.troubles.length > 0"
     class="mb-3"
     density="compact"
-    :type="station.real?.connected ? 'warning' : 'error'"
+    :type="module.real?.connected ? 'warning' : 'error'"
     variant="tonal"
   >
-    <div v-for="trouble in station.troubles" :key="trouble">{{ trouble }}</div>
+    <div v-for="trouble in module.troubles" :key="trouble">{{ trouble }}</div>
   </v-alert>
 
   <div class="now mb-3">
-    <v-chip :color="station.real?.connected ? stateColor(station.state) : 'error'" prepend-icon="mdi-state-machine" size="small" variant="flat">{{ station.state }}</v-chip>
-    <v-chip v-if="station.machine?.mode" size="small" variant="tonal">{{ station.machine.mode }}</v-chip>
+    <v-chip :color="module.real?.connected ? stateColor(module.state) : 'error'" prepend-icon="mdi-state-machine" size="small" variant="flat">{{ module.state }}</v-chip>
+    <v-chip v-if="module.machine?.mode" size="small" variant="tonal">{{ module.machine.mode }}</v-chip>
     <span class="text-body-medium">{{ doing }}</span>
   </div>
 
@@ -36,7 +36,7 @@
     </div>
   </template>
 
-  <div v-for="stock in Object.values(station.machine?.stock ?? {})" :key="stock.name" class="mb-3">
+  <div v-for="stock in Object.values(module.machine?.stock ?? {})" :key="stock.name" class="mb-3">
     <div class="text-body-small">{{ stock.name }}: {{ stockLabel(stock) }}</div>
 
     <v-progress-linear
@@ -48,12 +48,12 @@
     />
   </div>
 
-  <HealthFacts v-if="station.reading" quiet :reading="station.reading" />
+  <HealthFacts v-if="module.reading" quiet :reading="module.reading" />
   <p v-else class="text-body-small text-medium-emphasis">Its AAS names no service that tells of its health.</p>
 </template>
 
 <script setup lang="ts">
-  import type { Station } from '../realLine'
+  import type { Module } from '../realLine'
   import HealthFacts from '../../components/HealthFacts.vue'
   import { stockLabel } from '../../gateway'
   import { stateColor } from '../../health'
@@ -62,19 +62,19 @@
   import { readings } from '../useField'
   import { useSimulation } from '../useSimulation'
 
-  /** One of the real line's stations: what it does, how long its steps take, what it uses up and how it is. */
-  const props = defineProps<{ station: Station }>()
+  /** One of the real line's modules: what it does, how long its steps take, what it uses up and how it is. */
+  const props = defineProps<{ module: Module }>()
   const { now } = useSimulation().realLine.value!
 
   const doing = computed(() => {
-    const { real } = props.station
+    const { real } = props.module
     if (!real?.connected) {
       return ''
     }
     return real.doing ? `${real.doing} runs${real.began ? ` for ${digits(Math.max(0, now.value - real.began))} s` : ''}` : 'No step runs'
   })
   const figures = computed(() => {
-    const { real } = props.station
+    const { real } = props.module
     const found: [string, string][] = []
     if (real?.took) {
       found.push(['A step takes', `${digits(real.took.mean, 1)} ± ${digits(real.took.spread, 1)} s`])
@@ -92,7 +92,7 @@
     }
     return found
   })
-  const bars = computed(() => (props.station.real?.steps ?? []).slice(-24).map(([from, to, done]) => ({ at: to, seconds: to - from, done })))
+  const bars = computed(() => (props.module.real?.steps ?? []).slice(-24).map(([from, to, done]) => ({ at: to, seconds: to - from, done })))
   const longest = computed(() => Math.max(...bars.value.map(({ seconds }) => seconds)))
 </script>
 

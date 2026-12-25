@@ -20,7 +20,7 @@ vi.mock('@/composables/AAS/ReferableUtils', () => ({
   useReferableUtils: () => ({
     checkIdShort: (smc: any, idShort: string) => smc?.idShort === idShort,
     descriptionToDisplay: () => '',
-    nameToDisplay: () => 'Station state',
+    nameToDisplay: () => 'Module state',
   }),
 }))
 vi.mock('@/composables/RequestHandling', () => ({
@@ -50,10 +50,10 @@ function segment (idShort: string, endpoint: string): any {
   }
 }
 
-function stationState (): any {
+function moduleState (): any {
   return {
-    idShort: 'Station', modelType: 'SubmodelElementCollection',
-    path: 'http://aas:8081/submodels/VmFyaWFibGVz/submodel-elements/State.Station',
+    idShort: 'Module', modelType: 'SubmodelElementCollection',
+    path: 'http://aas:8081/submodels/VmFyaWFibGVz/submodel-elements/State.Module',
     semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/variables/TimeSeries/1/0' }] },
     value: [
       {
@@ -88,7 +88,7 @@ function stationState (): any {
 
 function createWrapper () {
   return mount(TimeSeries, {
-    props: { submodelElementData: stationState() },
+    props: { submodelElementData: moduleState() },
     global: { stubs: {
       'v-container': true, 'v-card': true, 'v-card-title': true, 'v-card-text': true, 'v-list': true,
       'v-list-item': true, 'v-divider': true, 'v-select': true, 'v-row': true, 'v-col': true,
@@ -103,7 +103,7 @@ function createWrapper () {
 function csv (): string {
   const time = new Date(Date.now() - 60_000).toISOString()
   return ',result,table,_start,_stop,_time,_value,_field,_measurement,asset\n'
-    + `,_result,0,${time},${time},${time},1.5,Position.X,station_state,imaDispensing\n`
+    + `,_result,0,${time},${time},${time},1.5,Position.X,module_state,imaDispensing\n`
 }
 
 describe('TimeSeries_v1_1.vue on a TimeSeries collection', () => {

@@ -67,7 +67,7 @@ export interface TableLayout { columns: number, rows: number, flyway: number, ho
 
 const point = (found: unknown): found is number[] => Array.isArray(found) && Number.isFinite(found[0]) && Number.isFinite(found[1])
 
-/** Where the shuttles dock (turned as the station asks, any way if it does not), queue, wait and are taken off. */
+/** Where the shuttles dock (turned as the module asks, any way if it does not), queue, wait and are taken off. */
 function placesOf (found: any): BoardPlace[] {
   const places: BoardPlace[] = []
   const add = (kind: BoardPlace['kind'], at: unknown, more: Partial<BoardPlace> = {}) => {
@@ -75,17 +75,17 @@ function placesOf (found: any): BoardPlace[] {
       places.push({ kind, x: at[0]!, y: at[1]!, ...more })
     }
   }
-  for (const [station, spots] of Object.entries<any>(found.queues ?? {})) {
+  for (const [dock, spots] of Object.entries<any>(found.queues ?? {})) {
     for (const [i, at] of (Array.isArray(spots) ? spots : []).entries()) {
-      add('queue', at, { station, number: i + 1 })
+      add('queue', at, { dock, number: i + 1 })
     }
   }
   for (const at of Array.isArray(found.waiting) ? found.waiting : []) {
     add('waiting', at)
   }
   add('service', found.service)
-  for (const [station, at] of Object.entries<any>(found.docks ?? {})) {
-    add('dock', at, { station, ...(Number.isFinite(at?.[2]) ? { rz: at[2] } : {}) })
+  for (const [dock, at] of Object.entries<any>(found.docks ?? {})) {
+    add('dock', at, { dock, ...(Number.isFinite(at?.[2]) ? { rz: at[2] } : {}) })
   }
   return places
 }

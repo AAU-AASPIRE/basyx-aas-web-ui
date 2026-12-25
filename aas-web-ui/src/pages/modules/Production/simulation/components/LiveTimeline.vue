@@ -52,9 +52,9 @@
   import { digits } from '../format'
   import { useSimulation } from '../useSimulation'
 
-  /** The last minutes of the real line: a row for each station, a bar for each step. */
+  /** The last minutes of the real line: a row for each module, a bar for each step. */
   const { realLine, openWindow, field } = useSimulation()
-  const { stations, now } = realLine.value!
+  const { modules, now } = realLine.value!
   const LEFT = 110
   const ROW = 20
   const minutes = ref(5)
@@ -76,7 +76,7 @@
   const clock = (at: number) => new Date((at - field.ahead.value) * 1000).toLocaleTimeString()
   const ticks = computed(() => Array.from({ length: 6 }, (_, i) => i * minutes.value / 5).filter(tick => minutes.value !== 2 || Number.isInteger(tick * 5)))
 
-  const rows = computed(() => stations.value.map(({ aas, name, real }) => ({
+  const rows = computed(() => modules.value.map(({ aas, name, real }) => ({
     id: aas,
     name,
     steps: [

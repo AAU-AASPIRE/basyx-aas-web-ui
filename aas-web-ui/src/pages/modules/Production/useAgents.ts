@@ -16,7 +16,7 @@ export interface ResourceState {
   /** Back on the line, brought up by a person's reset. */
   waits_for_reset?: boolean
   module?: string | null
-  station?: number[] | null
+  dock?: number[] | null
   holds?: string[]
   bookings?: Record<string, any>[]
   time?: number

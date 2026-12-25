@@ -12,7 +12,7 @@ const unit = (n: number, more = {}) => ({ n, shuttle: 1, t0: 0, t1: null, steps:
 const first: LiveRow = {
   t: 0,
   units: [unit(1), unit(2)],
-  stations: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Capping', kind: 'capping', steps: [] }],
+  moduleSteps: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Capping', kind: 'capping', steps: [] }],
   modules: [{ t: 0, id: 'Stoppering', state: 'on', dock: dockOf('stoppering', 'W2') }, { t: 0, id: 'Capping', state: 'on', dock: dockOf('capping', 'N1') }],
   docks: { Capping: dockOf('capping', 'N1') },
 }
@@ -39,7 +39,7 @@ describe('a live run\'s log', () => {
     expect(at(35)).toMatchObject({ place: 'W2', state: 'unplugged', out: true, since: 30 })
     expect(at(89)).toMatchObject({ place: 'W3', state: 'reset', out: false })
     expect(changeAt(log, 'Filling', 89)).toBeUndefined()
-    expect(log.stations.map(({ place }) => place)).toEqual(['W3', 'N1'])
+    expect(log.moduleSteps.map(({ place }) => place)).toEqual(['W3', 'N1'])
     expect(placeOf('filling', [0, 0])).toBeUndefined()
   })
 
@@ -47,7 +47,7 @@ describe('a live run\'s log', () => {
     const line = labLine()
     line.modules[0]!.faultEvery = 7
     let log = grow(emptyLog(began), first)
-    log = grow(log, { t: 50, modules: [change(30, 'unplugged'), change(40, 'starting', 'W3')], stations: [{ id: 'Filling 2', kind: 'filling', steps: [] }] })
+    log = grow(log, { t: 50, modules: [change(30, 'unplugged'), change(40, 'starting', 'W3')], moduleSteps: [{ id: 'Filling 2', kind: 'filling', steps: [] }] })
     log = grow(log, { t: 60, modules: [{ t: 55, id: 'Filling 2', state: 'starting', dock: dockOf('filling', 'E3') }, { t: 58, id: 'Capping', state: 'unplugged', dock: dockOf('capping', 'N1') }] })
     expect(lineAfter(line, log).modules).toEqual([{ kind: 'stoppering', place: 'W3', faultEvery: 7 }, { kind: 'filling', place: 'E3' }])
     expect(nextName('filling', ['Filling', 'Filling 2'])).toBe('Filling 3')

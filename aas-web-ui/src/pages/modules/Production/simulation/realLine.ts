@@ -8,10 +8,10 @@ import { KINDS, RECIPE } from './engine/config'
 import { marked } from './shadow'
 import { STATE_NAMES, stateName } from './useField'
 
-/** The real line's stations for the live view: of each what the simulation's service follows over OPC UA, what its own service says of its
+/** The real line's modules for the live view: of each what the simulation's service follows over OPC UA, what its own service says of its
  * health and what its agent says of its stock, as far as each of them answers. */
 
-export interface Station {
+export interface Module {
   aas: string
   name: string
   kind: string
@@ -79,7 +79,7 @@ const plain = (name: string) => name.replaceAll(/[\s_-]|module|aas$/gi, '').toLo
 export interface Placed { aas: string, name: string, kind: string, where: string, place?: Place, robot?: RobotName }
 /** The way of a vial. */
 const FLOW = ['loading', ...RECIPE, 'unloading']
-export function stationsOf (placed: Placed[], reals: Real[], readings: Reading[], machines: Machine[]): Station[] {
+export function realModulesOf (placed: Placed[], reals: Real[], readings: Reading[], machines: Machine[]): Module[] {
   const turn = ({ kind }: Placed) => FLOW.includes(kind) ? FLOW.indexOf(kind) : FLOW.length // the others last
   return placed.toSorted((a, b) => turn(a) - turn(b)).map(one => {
     const real = reals.find(({ aas }) => aas === one.aas)
@@ -108,9 +108,9 @@ export function cycleOf (reals: Pick<Real, 'steps' | 'since'>[]): Cycle {
 
 /** The line's: that of the last thing done to a vial that is seen here. */
 const ORDER = ['unloading', ...RECIPE.toReversed()]
-export function lineCycle (stations: Station[]): Cycle & { at?: string } {
+export function lineCycle (modules: Module[]): Cycle & { at?: string } {
   for (const kind of ORDER) {
-    const those = stations.flatMap(station => station.kind === kind && station.real ? [station.real] : [])
+    const those = modules.flatMap(module => module.kind === kind && module.real ? [module.real] : [])
     const cycle = those.length > 0 ? cycleOf(those) : undefined
     if (cycle && cycle.count > 0) {
       return { ...cycle, at: kind.charAt(0).toUpperCase() + kind.slice(1) }
@@ -120,17 +120,17 @@ export function lineCycle (stations: Station[]): Cycle & { at?: string } {
 }
 
 /** The step that sets the line's pace: the longest a vial, shared by those that do it. */
-export function slowest (stations: Station[]): { name: string, seconds: number, shared: number } | undefined {
+export function slowest (modules: Module[]): { name: string, seconds: number, shared: number } | undefined {
   return RECIPE.flatMap(kind => {
-    const took = stations.flatMap(({ kind: its, real }) => its === kind && real?.took ? [real.took.mean] : [])
+    const took = modules.flatMap(({ kind: its, real }) => its === kind && real?.took ? [real.took.mean] : [])
     const mean = took.reduce((sum, seconds) => sum + seconds, 0) / took.length
     return took.length > 0 ? [{ name: KINDS[kind].name, seconds: mean / took.length, shared: took.length }] : []
   }).toSorted((a, b) => b.seconds - a.seconds)[0]
 }
 
-/** The stations at the simulation's places, as a line of it. */
-export function modulesOf (stations: Placed[]): LineModule[] {
-  return stations.flatMap(({ kind, place, aas }) => place && kind in KINDS ? [{ kind: kind as LineModule['kind'], place, aas }] : [])
+/** The modules at the simulation's places, as a line of it. */
+export function modulesOf (modules: Placed[]): LineModule[] {
+  return modules.flatMap(({ kind, place, aas }) => place && kind in KINDS ? [{ kind: kind as LineModule['kind'], place, aas }] : [])
 }
 
 /** How long ago, in words. */

@@ -198,7 +198,7 @@
               </v-expansion-panel>
             </v-expansion-panels>
 
-            <div class="text-body-small text-medium-emphasis mb-3">The order names no nests: the loading station's supply nest must hold the material the product's bill of material names. Placing the order plans its process; nothing runs until it is released.</div>
+            <div class="text-body-small text-medium-emphasis mb-3">The order names no nests: the loading module's supply nest must hold the material the product's bill of material names. Placing the order plans its process; nothing runs until it is released.</div>
 
             <v-btn
               block

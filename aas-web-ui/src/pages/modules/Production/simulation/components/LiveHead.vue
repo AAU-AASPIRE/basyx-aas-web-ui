@@ -38,7 +38,7 @@
   onBeforeUnmount(() => {
     realLine.value = undefined
   })
-  const { stations, cycle, slowest, now, tableSays, shape, table: { message, fresh } } = real
+  const { modules, cycle, slowest, now, tableSays, shape, table: { message, fresh } } = real
 
   interface Tile { name: string, value: string, unit?: string, note: string, mark?: 'warning' | 'error' }
   /** Nothing came for so long as three vials take: the line stands. */
@@ -46,8 +46,8 @@
 
   const tiles = computed<Tile[]>(() => {
     const { every, last, count, at } = cycle.value
-    const ready = stations.value.filter(({ real }) => real?.connected && real.state === 6)
-    const look = stations.value.filter(({ troubles }) => troubles.length > 0)
+    const ready = modules.value.filter(({ real }) => real?.connected && real.state === 6)
+    const look = modules.value.filter(({ troubles }) => troubles.length > 0)
     const table = message.value
     return [
       every === undefined
@@ -57,7 +57,7 @@
       slowest.value
         ? { name: 'Slowest step', value: digits(slowest.value.seconds, 1), unit: 's a vial', note: slowest.value.shared > 1 ? `${slowest.value.name}, shared by ${slowest.value.shared}` : slowest.value.name }
         : { name: 'Slowest step', value: '–', note: 'No step seen yet' },
-      { name: 'Modules in Execute', value: `${ready.length} of ${stations.value.length}`, note: stations.value.filter(station => !ready.includes(station)).map(({ name, state }) => `${name} ${state.toLowerCase()}`).join(', ') || 'All of them' },
+      { name: 'Modules in Execute', value: `${ready.length} of ${modules.value.length}`, note: modules.value.filter(module => !ready.includes(module)).map(({ name, state }) => `${name} ${state.toLowerCase()}`).join(', ') || 'All of them' },
       { name: 'Need a look', value: String(look.length), note: look.map(({ name }) => name).join(', ') || 'Nothing', ...(look.length > 0 && { mark: 'warning' as const }) },
       table && fresh.value
         ? { name: 'Planar table', value: table.table.state, note: `${table.shuttles.length} shuttles${shape.value.source === 'lab' ? ', the lab\'s layout assumed' : ''}`, ...(table.table.state === 'Aborted' && { mark: 'error' as const }) }

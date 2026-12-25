@@ -89,7 +89,7 @@ test.beforeAll(async ({ request }) => {
     modelType: 'Submodel', id: skillsId, idShort: 'Skills',
     semanticId: semantic('https://smartproductionlab.aau.dk/SubmodelTemplate/Skills/1/0'),
     submodelElements: [collection('Skill__00__', [
-      property('SkillId', 'Inspect'), property('SkillName', 'Inspection station'),
+      property('SkillId', 'Inspect'), property('SkillName', 'Inspection module'),
       collection('Parameters', [collection('Parameter__00__', [
         property('ParameterId', 'setpoint'), property('DataType', 'xs:string'),
       ])]),
@@ -169,7 +169,7 @@ test('authors assembly sequences and parallel subprocesses, then reloads the ser
   await expect(skill).toBeEnabled()
   await skill.focus()
   await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('option', { name: 'Inspection station', exact: true })).toBeFocused()
+  await expect(page.getByRole('option', { name: 'Inspection module', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('combobox', { name: 'Value source' })).toBeVisible()
   await page.getByRole('textbox', { name: 'Constant value' }).fill('torque-target')

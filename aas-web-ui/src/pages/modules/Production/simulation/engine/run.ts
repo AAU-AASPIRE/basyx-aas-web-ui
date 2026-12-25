@@ -13,7 +13,7 @@ import { headingOf, Table } from './table'
  * baby/transport_agent.py), simplified: shuttles are routed one after another, only the next step is booked, a fault comes
  * before a step starts, loading and unloading take a fixed time. */
 
-/** Between two vials at a station; the travel quoted beyond the quickest way; the share a switch of station has to save. */
+/** Between two vials at a module; the travel quoted beyond the quickest way; the share a switch of module has to save. */
 const CHANGEOVER = 3
 const SLACK = 1.3
 const SWITCH_SHARE = 0.05
@@ -25,7 +25,7 @@ const GIVES_WAY = 3
 export interface Message { t: number, delay: number, from: string, to: string, type: string, lost: boolean }
 /** ``open``: under way in a live run, ``t1`` when it will end; ``cut``: broken off at ``t1`` as its module was unplugged, else done at
  * ``to``. */
-export interface StationStep { unit: number, t0: number, t1: number, fault?: boolean, open?: boolean, cut?: boolean, to?: number }
+export interface ModuleStep { unit: number, t0: number, t1: number, fault?: boolean, open?: boolean, cut?: boolean, to?: number }
 export interface UnitStep { kind: Kind, at: string, t0: number, t1: number, open?: boolean }
 export interface UnitLog { n: number, shuttle: number, t0: number, t1: number | null, steps: UnitStep[], loads?: [number, number], unloads?: [number, number], rejected: boolean, givenUp?: boolean }
 /** ``corner``, ``radius``: driven through without stopping, round a corner this wide (the agents' table). */
@@ -36,14 +36,14 @@ export interface RunLog {
   problems: string[]
   messages: Message[]
   units: UnitLog[]
-  stations: { id: string, kind: Kind, place: LineModule['place'], steps: StationStep[] }[]
+  moduleSteps: { id: string, kind: Kind, place: LineModule['place'], steps: ModuleStep[] }[]
   shuttles: { id: number, start: [number, number], moves: ShuttleMove[] }[]
   motion: Motion
   /** Of a live run: every change of a module, where it stands and whether it is plugged in. */
   modules?: ModuleChange[]
 }
-export interface StationUse { id: string, kind: Kind, place: LineModule['place'], used: number, done: number, down: number }
-/** What the real agents decided in a run: plans made, bookings given up for a vial above, stations changed on the way, bookings
+export interface ModuleUse { id: string, kind: Kind, place: LineModule['place'], used: number, done: number, down: number }
+/** What the real agents decided in a run: plans made, bookings given up for a vial above, modules changed on the way, bookings
  * missed, shuttles held up; and the shuttles that would have touched. */
 export interface AgentsDid { plans: number, gaveWay: number, switched: number, late: number, heldUp: number, collisions: number }
 /** Where a vial's time goes, in seconds. */
@@ -60,7 +60,7 @@ export interface RunResult {
   flow: number
   exposed: number
   parts: Parts
-  stations: StationUse[]
+  modules: ModuleUse[]
   messages: number
   /** Of the services' runs only: what the real agents decided, the vials given up, what is not good about the table's layout,
    * and how long the run took to compute, s. */
@@ -73,9 +73,9 @@ export interface RunResult {
 
 type Key = number[]
 interface Booking { unit: Unit, key: Key, start: number, end: number, started?: boolean }
-interface Station { id: string, kind: Kind, place: LineModule['place'], time: StepTime, faultEvery: number, repair: number, dock: Dock, bookings: Booking[], steps: StationStep[], busy: number, done: number, down: number, downUntil: number, learned: number | null }
-interface Quote { station: Station, seconds: number, busy: [number, number][] }
-interface Planned { station: Station, start: number, travel: number, seconds: number, load: number, finish: number }
+interface Module { id: string, kind: Kind, place: LineModule['place'], time: StepTime, faultEvery: number, repair: number, dock: Dock, bookings: Booking[], steps: ModuleStep[], busy: number, done: number, down: number, downUntil: number, learned: number | null }
+interface Quote { module: Module, seconds: number, busy: [number, number][] }
+interface Planned { module: Module, start: number, travel: number, seconds: number, load: number, finish: number }
 interface Goal { dock: Dock | null, start: number, there: Signal }
 interface Shuttle { id: number, n: number, h: number, t: number, way: Move[], moves: Move[], holds: Hold[], length: number, goal: Goal | null, left?: { node: number, t: number }, arrival?: Scheduled }
 interface Unit extends UnitLog { id: string, on?: Shuttle, talk: number, work: number, quoted: number, open: number, exposed: number, legs: [number, number][] }
@@ -123,7 +123,7 @@ function plant (config: LineConfig): { table: Table, docks: Record<string, Dock>
 }
 
 function failed (seed: number, why: string): RunResult {
-  return { ok: false, why, seed, span: 0, rate: 0, steady: 0, flow: 0, exposed: 0, parts: { work: 0, handling: 0, move: 0, wait: 0, talk: 0 }, stations: [], messages: 0 }
+  return { ok: false, why, seed, span: 0, rate: 0, steady: 0, flow: 0, exposed: 0, parts: { work: 0, handling: 0, move: 0, wait: 0, talk: 0 }, modules: [], messages: 0 }
 }
 
 /** One batch on a line. The same seed gives the same run. ``log``: with everything that happened. */
@@ -181,13 +181,13 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
 
   /** A question to every resource agent (one message, published once): the answers that came before all had answered or the
    * time was up. */
-  function* everybody<T> (from: string, answer: (station?: Station) => T): Process<T[]> {
+  function* everybody<T> (from: string, answer: (module?: Module) => T): Process<T[]> {
     const got = new Signal()
     const answers: T[] = []
     let left = agents.length
     for (const [i, agent] of agents.entries()) {
       send(from, agent.id, 'queryRef', network.answers, () => {
-        const value = answer(agent.station)
+        const value = answer(agent.module)
         send(agent.id, from, 'inform', network.answers, () => {
           answers.push(value)
           if (--left === 0) {
@@ -210,7 +210,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
   // The modules, each with its resource agent and its bookings ----------------------------------------------------
 
   const names = moduleNames(config.modules)
-  const stations: Station[] = config.modules.map((module, i) => ({
+  const modules: Module[] = config.modules.map((module, i) => ({
     id: names[i]!,
     kind: module.kind,
     place: module.place,
@@ -226,36 +226,36 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
     downUntil: 0,
     learned: null,
   }))
-  const agents: { id: string, station?: Station }[] = [
-    ...stations.map(station => ({ id: station.id, station })),
+  const agents: { id: string, module?: Module }[] = [
+    ...modules.map(module => ({ id: module.id, module })),
     ...['Loading', 'Unloading', ...(docks.Reject ? ['Rejecting'] : []), 'Table'].map(id => ({ id })),
   ]
 
   /** How long its skill took lately. */
-  const expected = (station: Station) => station.learned ?? station.time.mean
-  const unbook = (station: Station, unit: Unit) => {
-    station.bookings = station.bookings.filter(booking => booking.unit !== unit)
+  const expected = (module: Module) => module.learned ?? module.time.mean
+  const unbook = (module: Module, unit: Unit) => {
+    module.bookings = module.bookings.filter(booking => booking.unit !== unit)
   }
   /** Whether a booking overlaps one of a vial above it. */
-  const clash = (station: Station, booking: Booking) => station.bookings.some(other => other.unit !== booking.unit
+  const clash = (module: Module, booking: Booking) => module.bookings.some(other => other.unit !== booking.unit
     && other.start < booking.end + CHANGEOVER && booking.start - CHANGEOVER < other.end && above(other.key, booking.key))
 
   function book (planned: Planned, unit: Unit, key: Key): boolean {
-    unbook(planned.station, unit)
+    unbook(planned.module, unit)
     const booking = { unit, key, start: planned.start, end: planned.start + planned.seconds }
-    planned.station.bookings.push(booking)
-    return clash(planned.station, booking)
+    planned.module.bookings.push(booking)
+    return clash(planned.module, booking)
   }
 
-  /** What a station offers a vial: when it is taken by others that do not give way to it; nothing while it is stopped. */
-  function quote (station: Station, unit: Unit, key: Key): Quote | null {
-    if (station.downUntil > sim.now) {
+  /** What a module offers a vial: when it is taken by others that do not give way to it; nothing while it is stopped. */
+  function quote (module: Module, unit: Unit, key: Key): Quote | null {
+    if (module.downUntil > sim.now) {
       return null
     }
-    const busy = station.bookings.filter(booking => booking.unit !== unit && (booking.started || booking.start <= sim.now || above(booking.key, key)))
+    const busy = module.bookings.filter(booking => booking.unit !== unit && (booking.started || booking.start <= sim.now || above(booking.key, key)))
       .map(booking => [booking.start - CHANGEOVER, booking.end + CHANGEOVER] as [number, number])
       .toSorted((a, b) => a[0] - b[0])
-    return { station, seconds: expected(station), busy }
+    return { module, seconds: expected(module), busy }
   }
   function earliest ({ busy, seconds }: Quote, from: number): number {
     let start = from
@@ -268,28 +268,28 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
   }
 
   /** The module's skill, run. False when it stopped for a fault first: the vial is as it was. */
-  function* perform (station: Station, unit: Unit): Process<boolean> {
-    const { faultEvery, repair, time } = station
-    if (faultEvery > 0 && streams.of(`${station.id}fault`).next() < 1 / faultEvery) {
-      station.downUntil = sim.now + repair
-      station.steps.push({ unit: unit.n, t0: sim.now, t1: station.downUntil, fault: true })
-      unbook(station, unit)
+  function* perform (module: Module, unit: Unit): Process<boolean> {
+    const { faultEvery, repair, time } = module
+    if (faultEvery > 0 && streams.of(`${module.id}fault`).next() < 1 / faultEvery) {
+      module.downUntil = sim.now + repair
+      module.steps.push({ unit: unit.n, t0: sim.now, t1: module.downUntil, fault: true })
+      unbook(module, unit)
       yield 0.2
       return false
     }
     const t0 = sim.now
-    const seconds = Math.max(0.3 * time.mean, time.mean + time.spread * streams.of(station.id).normal())
-    const booking = station.bookings.find(booking => booking.unit === unit)
+    const seconds = Math.max(0.3 * time.mean, time.mean + time.spread * streams.of(module.id).normal())
+    const booking = module.bookings.find(booking => booking.unit === unit)
     if (booking) {
       booking.started = true
-      booking.end = Math.max(booking.end, t0 + expected(station))
+      booking.end = Math.max(booking.end, t0 + expected(module))
     }
     yield seconds
-    unbook(station, unit)
-    station.busy += seconds
-    station.done++
-    station.steps.push({ unit: unit.n, t0, t1: sim.now })
-    station.learned = station.learned === null ? seconds : 0.7 * station.learned + 0.3 * seconds
+    unbook(module, unit)
+    module.busy += seconds
+    module.done++
+    module.steps.push({ unit: unit.n, t0, t1: sim.now })
+    module.learned = module.learned === null ? seconds : 0.7 * module.learned + 0.3 * seconds
     return true
   }
 
@@ -439,7 +439,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
   // A vial's product agent ------------------------------------------------------------------------------------------
 
   const { recipe } = config
-  const quickest = (kind: Kind) => Math.min(...stations.filter(station => station.kind === kind).map(station => station.time.mean))
+  const quickest = (kind: Kind) => Math.min(...modules.filter(module => module.kind === kind).map(module => module.time.mean))
   const remaining = (from: number) => recipe.slice(from).reduce((sum, kind) => sum + quickest(kind), 0)
 
   /** A vial's place among the others at a step: with the state rule, filled and open vials first. */
@@ -471,21 +471,21 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
     return [-way.length, ...first, ...rest].map(value => round(value))
   }
 
-  /** Quotes for the next steps, and the station for the next one by the policy over all of them. */
+  /** Quotes for the next steps, and the module for the next one by the policy over all of them. */
   function* plan (unit: Unit, step: number, offset: number, from: From): Process<Planned | null> {
     const ahead = recipe.slice(step, step + 1 + config.lookAhead)
     const keys = ahead.map((_, j) => keyOf(unit, step + j))
     const quotes: Quote[][] = []
     if (central) {
       for (const [j, kind] of ahead.entries()) {
-        quotes.push(stations.filter(station => station.kind === kind).map(station => quote(station, unit, keys[j]!)).filter(found => found !== null))
+        quotes.push(modules.filter(module => module.kind === kind).map(module => quote(module, unit, keys[j]!)).filter(found => found !== null))
       }
     } else {
       if (sim.now >= unit.quoted) {
         yield* ask(unit.id, 'Table', 'queryRef', 'inform', () => 0)
         unit.quoted = sim.now + QUOTE_HOLDS
       }
-      const asked = ahead.map((kind, j) => sim.spawn(everybody(unit.id, station => station?.kind === kind ? quote(station, unit, keys[j]!) : null)))
+      const asked = ahead.map((kind, j) => sim.spawn(everybody(unit.id, module => module?.kind === kind ? quote(module, unit, keys[j]!) : null)))
       for (const answers of asked) {
         quotes.push(((yield answers) as (Quote | null)[]).filter(found => found !== null))
       }
@@ -505,17 +505,17 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
         return
       }
       for (const found of fits) {
-        const { station, seconds, busy } = found
-        const ride = travel(at, station.dock)
+        const { module, seconds, busy } = found
+        const ride = travel(at, module.dock)
         const start = earliest(found, t + ride)
-        look(j + 1, start + seconds, station.dock, [...way, { station, start, travel: ride, seconds, load: busy.length, finish: start + seconds }])
+        look(j + 1, start + seconds, module.dock, [...way, { module, start, travel: ride, seconds, load: busy.length, finish: start + seconds }])
       }
     }
     look(0, sim.now + offset, from, [])
     return best?.first ?? null
   }
 
-  /** Planned and booked: the next step's station; planned again when a vial above this one has the same time. */
+  /** Planned and booked: the next step's module; planned again when a vial above this one has the same time. */
   function* settle (unit: Unit, step: number, offset: () => number, from: From): Process<Planned> {
     for (let tries = 0; ; tries++) {
       const planned: Planned | null = yield* plan(unit, step, offset(), from)
@@ -524,18 +524,18 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
         tries = 0
         continue
       }
-      const { station } = planned
+      const { module } = planned
       const key = keyOf(unit, step)
       if (central) {
         if (book(planned, unit, key) && tries < GIVES_WAY) {
-          unbook(station, unit)
+          unbook(module, unit)
           continue
         }
         return planned
       }
-      const over: boolean = yield* ask(unit.id, station.id, 'book', 'agree', () => book(planned, unit, key))
+      const over: boolean = yield* ask(unit.id, module.id, 'book', 'agree', () => book(planned, unit, key))
       if (over && tries < GIVES_WAY) {
-        unbook(station, unit)
+        unbook(module, unit)
         continue
       }
       return planned
@@ -590,18 +590,18 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
         yield config.load
       }
       const here = () => ({ node: shuttle.n, h: shuttle.h })
-      const { station } = planned
-      const there = sendTo(shuttle, station.dock, 1e4 + planned.start)
-      const underWay = () => shuttle.n === station.dock.node
+      const { module } = planned
+      const there = sendTo(shuttle, module.dock, 1e4 + planned.start)
+      const underWay = () => shuttle.n === module.dock.node
       if (!there.fired && !underWay()) {
-        // Held up, the dock being taken: another station, if it finishes the step clearly sooner.
+        // Held up, the dock being taken: another module, if it finishes the step clearly sooner.
         const other: Planned | null = yield* talk(unit, plan(unit, step, 0, here()))
-        if (other && other.station !== station && !underWay() && shuttle.goal
+        if (other && other.module !== module && !underWay() && shuttle.goal
           && other.finish - sim.now < (1 - SWITCH_SHARE) * (Math.max(planned.start, sim.now) + planned.seconds - sim.now)) {
           if (central) {
-            unbook(station, unit)
+            unbook(module, unit)
           } else {
-            yield* talk(unit, ask(unit.id, station.id, 'cancel', 'agree', () => unbook(station, unit)))
+            yield* talk(unit, ask(unit.id, module.id, 'cancel', 'agree', () => unbook(module, unit)))
           }
           if (shuttle.goal) {
             planned = yield* talk(unit, settle(unit, step, () => 0, here()))
@@ -616,14 +616,14 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
       }
       yield* ride(unit, there)
       yield* talk(unit, done(unit, 'Table'))
-      yield* talk(unit, order(unit, station.id))
+      yield* talk(unit, order(unit, module.id))
       const t = sim.now
-      const finished: boolean = yield* perform(station, unit)
-      yield* talk(unit, done(unit, station.id))
+      const finished: boolean = yield* perform(module, unit)
+      yield* talk(unit, done(unit, module.id))
       if (finished) {
         const kind = recipe[step]!
         unit.work += sim.now - t
-        unit.steps.push({ kind, at: station.id, t0: t, t1: sim.now })
+        unit.steps.push({ kind, at: module.id, t0: t, t1: sim.now })
         if (kind === 'filling') {
           unit.open = sim.now
         }
@@ -638,7 +638,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
         step++
       }
       if (step < recipe.length) {
-        planned = yield* talk(unit, settle(unit, step, () => 0, station.dock))
+        planned = yield* talk(unit, settle(unit, step, () => 0, module.dock))
       }
     }
     yield* talk(unit, order(unit, 'Table'))
@@ -695,7 +695,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
     flow,
     exposed: mean(unit => unit.exposed),
     parts: { work, handling, move: flow - work - handling - talked - wait, wait, talk: talked },
-    stations: stations.map(({ id, kind, place, busy, done, steps }) => ({
+    modules: modules.map(({ id, kind, place, busy, done, steps }) => ({
       id,
       kind,
       place,
@@ -711,7 +711,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
             problems: layout.problems,
             messages,
             units: units.map(({ n, shuttle, t0, t1, steps, loads, unloads, rejected }) => ({ n, shuttle, t0, t1, steps, loads, unloads, rejected })),
-            stations: stations.map(({ id, kind, place, steps }) => ({ id, kind, place, steps })),
+            moduleSteps: modules.map(({ id, kind, place, steps }) => ({ id, kind, place, steps })),
             shuttles: shuttles.map((shuttle, i) => ({ id: shuttle.id, start: point(starts[i]!), moves: shuttle.moves.map(({ t0, t1, a, b, h, g }) => ({ t0, t1, a: point(a), b: point(b), h, g })) })),
             motion: table.motion,
           },

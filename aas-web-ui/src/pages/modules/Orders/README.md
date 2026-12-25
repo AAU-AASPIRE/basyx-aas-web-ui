@@ -8,7 +8,7 @@ Process (pddl-planner, PR2) and runs it on the backend (bt-controller).
 - **New order**: a product type AAS (those on the manager's AAS server), the quantity, which units are sampled (every
   unit, every n-th, or a share), and optionally a due date, a priority, how many units run at once, and its goal (done
 when every unit ended or when as many were delivered as ordered, the rejects allowed, what the scheduler minimizes). An order names no
-  nests: the stations own theirs (D57).
+  nests: the modules own theirs (D57).
 - **Orders**: each order's state (Created → Planning → Checked → Scheduled → Released → Running → Finished; Refused,
   Aborted, Held), its progress (delivered and rejected once the manager reads the state store), whether it fulfilled
   its goal and in time, and the commands its state allows: release a checked order, hold, unhold, abort.

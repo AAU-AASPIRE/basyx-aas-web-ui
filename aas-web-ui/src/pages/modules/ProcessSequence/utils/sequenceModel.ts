@@ -246,7 +246,7 @@ export function readSequenceSubmodel (submodel: AasElement): ProcessPlan {
         ...(field(element, 'Outputs') ? { outputs: children(element, 'Outputs').map(output => ({ id: value(output, 'OutputId'), name: value(output, 'Name'), type: value(output, 'DataType') as 'boolean', unit: value(output, 'Unit'), ...(field(output, 'ResultReference') ? { source: field(output, 'ResultReference')!.value } : {}) })) } : {}),
         resourceAasId: field(element, 'Resource')?.value?.keys?.[0]?.value ?? '', skillId: value(element, 'SkillId'),
         ...(field(element, 'Skill') ? { skillReference: field(element, 'Skill')!.value } : {}),
-        ...(field(element, 'ExecutionMode') ? { executionMode: value(element, 'ExecutionMode') as 'manual' | 'station' } : {}),
+        ...(field(element, 'ExecutionMode') ? { executionMode: value(element, 'ExecutionMode') === 'manual' ? 'manual' as const : 'module' as const } : {}),
         ...(readRequirements(element) ? { requiredCapabilities: readRequirements(element) } : {}),
         bindings: children(element, 'Bindings').map(binding => ({ name: value(binding, 'Name'), value: value(binding, 'Value'), source: field(binding, 'SourceElement') ? sourceFrom(binding) : null, ...(field(binding, 'InputReference') ? { target: field(binding, 'InputReference')!.value } : {}) })),
       }

@@ -977,7 +977,7 @@
                 ]
               },
               "valueType": "xs:string",
-              "value": "station",
+              "value": "module",
               "qualifiers": [
                 {
                   "type": "SMT/Cardinality",

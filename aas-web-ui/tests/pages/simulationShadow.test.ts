@@ -218,7 +218,7 @@ describe('real modules in a live run', () => {
     socket.tell({ began: { shuttles: [], motion: {}, vials: 12, problems: [] } })
     socket.tell({
       t: 0,
-      stations: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Filling', kind: 'filling', steps: [] }],
+      moduleSteps: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Filling', kind: 'filling', steps: [] }],
       modules: [{ t: 0, id: 'Stoppering', state: 'at the module', dock: dockOf('stoppering', 'W2') }, { t: 0, id: 'Filling', state: 'on', dock: dockOf('filling', 'N2') }],
       real: [{ id: 'Stoppering', ...stoppering, state: 2 }],
     })

@@ -11,10 +11,10 @@ const process: PlanProcess = {
 }
 
 describe('operation choices and result connections', () => {
-  it('refreshes inputs and requirements without retaining an incompatible station or bindings', () => {
+  it('refreshes inputs and requirements without retaining an incompatible module or bindings', () => {
     const step = newNode('step') as StepNode
     step.name = 'Custom operation'
-    step.resourceAasId = 'old station'
+    step.resourceAasId = 'old module'
     step.skillId = 'old skill'
     step.skillReference = process.requiredCapabilities![0]!.reference
     step.requiredCapabilities = []
@@ -27,9 +27,9 @@ describe('operation choices and result connections', () => {
     expect(step).not.toHaveProperty('requiredCapabilities')
     expect(step.process).not.toBe(process)
     expect(decision.condition).toMatchObject({ operand: { stepId: step.id, outputId: step.outputs[0]!.id } })
-    step.resourceAasId = 'new station'
+    step.resourceAasId = 'new module'
     setOperation(step, process)
-    expect(step.resourceAasId).toBe('new station')
+    expect(step.resourceAasId).toBe('new module')
     setOperation(step, null)
     expect(step).toMatchObject({ process: null, resourceAasId: '', outputs: [{ id: 'result' }] })
   })

@@ -9,7 +9,7 @@ import { useGateway } from '../useGateway'
 import { useHealth } from '../useHealth'
 import { useTable } from '../useTable'
 import { placeAt } from './fromAas'
-import { lineCycle, modulesOf, slowest, stationsOf, toldOf } from './realLine'
+import { lineCycle, modulesOf, realModulesOf, slowest, toldOf } from './realLine'
 import { ROBOT_KINDS, shadowOf } from './shadow'
 
 /** What of the page's state it fills: the picture, and what the service tells. */
@@ -49,7 +49,7 @@ export function createRealLine ({ field, followed, shadow, tracks, realModules }
     })
     return [...modules, ...robots]
   })
-  const stations = computed(() => stationsOf(placed.value, reals.value, readings.value, gateway.value?.machines ?? []))
+  const modules = computed(() => realModulesOf(placed.value, reals.value, readings.value, gateway.value?.machines ?? []))
 
   watch(message, message => message && tracks.told(message), { immediate: true })
   watch(reals, reals => {
@@ -61,7 +61,7 @@ export function createRealLine ({ field, followed, shadow, tracks, realModules }
     shadow.value = shadowOf(modulesOf(placed.value), reals.value, message.value)
   })
   // The same list while nothing in it is another: a new one puts every module down anew.
-  watch(() => stations.value.flatMap(({ kind, place, name }): Shown[] => modulesOf([{ aas: '', name, kind, where: '', place }]).map(module => ({ kind: module.kind, place: module.place, id: name }))), (next, before) => {
+  watch(() => modules.value.flatMap(({ kind, place, name }): Shown[] => modulesOf([{ aas: '', name, kind, where: '', place }]).map(module => ({ kind: module.kind, place: module.place, id: name }))), (next, before) => {
     if (JSON.stringify(next) !== JSON.stringify(before)) {
       realModules.value = next
     }
@@ -85,9 +85,9 @@ export function createRealLine ({ field, followed, shadow, tracks, realModules }
     return fresh.value ? '' : `The planar controller was last heard of ${Math.round(age.value ?? 0)} s ago: the shuttles stand where they were then`
   })
   return {
-    stations, now, board, shape, table, tableSays, gateway,
-    cycle: computed(() => lineCycle(stations.value)),
-    slowest: computed(() => slowest(stations.value)),
+    modules, now, board, shape, table, tableSays, gateway,
+    cycle: computed(() => lineCycle(modules.value)),
+    slowest: computed(() => slowest(modules.value)),
   }
 }
 export type RealLine = ReturnType<typeof createRealLine>

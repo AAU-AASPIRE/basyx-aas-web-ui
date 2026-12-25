@@ -1,5 +1,5 @@
 import type { Kind, Place, Source } from './engine/config'
-import type { RunLog, StationStep, UnitLog } from './engine/run'
+import type { ModuleStep, RunLog, UnitLog } from './engine/run'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
@@ -305,7 +305,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const shuttle = shuttles[(log.units[Number(vial[1]) - 1]?.shuttle ?? 0) - 1]?.object.position
       return shuttle ? [shuttle.x, 0.13, shuttle.z] : [0.12, 0.13, -0.12]
     }
-    const place = named.get(id)?.place ?? log.stations.find(station => station.id === id)?.place
+    const place = named.get(id)?.place ?? log.moduleSteps.find(module => module.id === id)?.place
     const module = place && modules.get(place)?.object.position
     return module ? [module.x, 0.42, module.z] : DESKS[id]
   }
@@ -392,13 +392,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   /** The CAD's tools are not quite where the AASs put the shuttle: it slides there while it stands. */
   function slideAt (log: RunLog, id: string): [number, number] {
-    const station = log.stations.find(station => station.id === id)
+    const module = log.moduleSteps.find(module => module.id === id)
     const dock = changeAt(log, id, time)?.dock ?? log.docks[id]
-    if (!station || !dock) {
+    if (!module || !dock) {
       return [0, 0]
     }
     const [x, y, turn] = dock
-    const [toolX, toolY] = underTool((log.modules && placeOf(station.kind, dock)) ?? station.place)
+    const [toolX, toolY] = underTool((log.modules && placeOf(module.kind, dock)) ?? module.place)
     return turn === 0 ? [0, toolY - y / 1000] : [toolX - x / 1000, 0]
   }
 
@@ -468,7 +468,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   }
 
   /** What a module's label says: its state while that is not on, else what it does. */
-  function labelModule (place: Place, id: string, step?: StationStep) {
+  function labelModule (place: Place, id: string, step?: ModuleStep) {
     const state = shown.get(place)?.state ?? 'on'
     const { x, z } = modules.get(place)!.object.position
     let [text, mark]: string[] = [STATES[state], markOf(state)]
@@ -514,7 +514,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         label(`shuttle ${track.id}`, 'vial', [String(unit.n)], [x, 0.17, -y])
       }
     }
-    for (const { id, place: last, kind } of log.stations) {
+    for (const { id, place: last, kind } of log.moduleSteps) {
       const place = log.modules ? named.get(id)?.place : last
       const module = place && modules.get(place)
       if (!module) {

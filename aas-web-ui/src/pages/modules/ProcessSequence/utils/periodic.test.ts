@@ -79,7 +79,7 @@ describe('periodic optional flows', () => {
     expect(interval).toMatchObject({ semanticId: { keys: [{ value: sequenceSemantic('EveryNProducts') }] }, value: String(flow.condition.every), valueType: 'xs:positiveInteger' })
     interval.idShort = 'RenamedInterval'
     expect(readSequenceSubmodel(model).scopes[0].nodes[1]).toEqual(flow)
-    condition.value.find((element: { idShort: string }) => element.idShort === 'CounterScope').value = 'stationVisits'
+    condition.value.find((element: { idShort: string }) => element.idShort === 'CounterScope').value = 'moduleVisits'
     expect(() => readSequenceSubmodel(model)).toThrow('counter scope')
   })
 

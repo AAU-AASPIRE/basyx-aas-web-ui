@@ -134,7 +134,7 @@
    "description": [
     {
      "language": "en",
-     "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate: a component of the Filling module, which carries out its skills"
+     "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate: a component of the Filling module, which carries out its skills"
     }
    ],
    "modelType": "AssetAdministrationShell",
@@ -269,7 +269,7 @@
        "description": [
         {
          "language": "en",
-         "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate"
+         "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate"
         }
        ],
        "modelType": "Entity",
@@ -5984,7 +5984,7 @@
      "description": [
       {
        "language": "en",
-       "text": "Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired)"
+       "text": "Dispense a volume at the module's flow rate (open loop, by time, until a pump is wired)"
       }
      ],
      "modelType": "SubmodelElementCollection",
@@ -6193,7 +6193,7 @@
             "description": [
              {
               "language": "en",
-              "text": "Flow rate of the station (calibration)"
+              "text": "Flow rate of the module (calibration)"
              }
             ],
             "modelType": "Property",

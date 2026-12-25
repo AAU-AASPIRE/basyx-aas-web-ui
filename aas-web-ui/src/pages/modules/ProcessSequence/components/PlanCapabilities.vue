@@ -2,7 +2,7 @@
   <InspectorSection
     collapsible
     color="success"
-    help="The skill service matches capability meanings, values, ranges and units across all resources, and says which are offered only after a reconfiguration. Choose one station skill per step. Additional constraints require separate checks."
+    help="The skill service matches capability meanings, values, ranges and units across all resources, and says which are offered only after a reconfiguration. Choose one module skill per step. Additional constraints require separate checks."
     :initially-open="false"
     :summary="`${requirements.length} required`"
     title="Capabilities"
@@ -170,10 +170,10 @@
       }
       node.value.resourceAasId = match.aasId
       assignSkill(node.value, skill)
-      node.value.executionMode = 'station'
+      node.value.executionMode = 'module'
       showMatches.value = false
     } catch {
-      error.value = 'The station skill could not be loaded.'
+      error.value = 'The module skill could not be loaded.'
     } finally {
       binding.value = false
     }

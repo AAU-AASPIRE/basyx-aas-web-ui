@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">{{ shadowing ? 'Live' : 'Simulation' }}</h1>
-        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a station set to be the real one is ever moved from here.' }}</p>
+        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a module set to be the real one is ever moved from here.' }}</p>
       </div>
 
       <v-spacer />

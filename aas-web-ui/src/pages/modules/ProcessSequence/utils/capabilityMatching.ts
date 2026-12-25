@@ -17,7 +17,7 @@ export type CapabilityProperty = {
   semanticId: string
   unit: string
   dataType: string
-  /** A value, a range, or the values it takes (a list: the container types a station holds). */
+  /** A value, a range, or the values it takes (a list: the container types a module holds). */
   kind: 'value' | 'range' | 'values'
   value: string
   min: string

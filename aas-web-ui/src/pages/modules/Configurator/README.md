@@ -36,7 +36,7 @@ Besides the zones along the edges, the square outside each corner of the table i
 
 ## The service point
 
-Where a person puts a shuttle on the line or takes it out (D66 (4)), drawn on the Modules board. **Move the service point**, then click a slot; one where a shuttle would stand in a placed station's way is refused. It is the coordinate of the line's AAS that means `lab:ServicePoint`, relative to the table's TableBase (aas-model's `service_point`); saving writes that element only, and the DMP puts the new position into the state store. A line whose AAS has none shows none.
+Where a person puts a shuttle on the line or takes it out (D66 (4)), drawn on the Modules board. **Move the service point**, then click a slot; one where a shuttle would stand in a placed module's way is refused. It is the coordinate of the line's AAS that means `lab:ServicePoint`, relative to the table's TableBase (aas-model's `service_point`); saving writes that element only, and the DMP puts the new position into the state store. A line whose AAS has none shows none.
 
 ## Repository behavior
 
@@ -47,7 +47,7 @@ Placement changes modify shared resource AASs; they affect every line referencin
 ## Current boundaries
 
 - Line configuration opens existing System AASs and creates new ones referencing an existing planar table. OPC UA deployment is not included; Process AASs are written by the skill service (above).
-- Supports the reference planar table's regular square flyway lattice, with coordinates measured from its corner. Module placement is currently a top view for ModuleBase directly relative to that table. Resources with other coordinate chains remain in the composition but are not projected onto the board. Table and shuttle assets are not offered as perimeter stations.
+- Supports the reference planar table's regular square flyway lattice, with coordinates measured from its corner. Module placement is currently a top view for ModuleBase directly relative to that table. Resources with other coordinate chains remain in the composition but are not projected onto the board. Table and shuttle assets are not offered as perimeter modules.
 - Product visuals are schematic. Reference models contain process-related diameters, not full component geometry. No new geometry submodel is invented. Added components do not automatically gain recipe steps or capability requirements.
 - Product quantity edits do not imply a new recipe. Recipe quantity references and units must remain consistent; the parameter editor synchronizes referenced material amounts when editing a shared product fact.
 - Creating products and lines currently requires a separate submodel repository endpoint, rather than the AAS superpath transport.

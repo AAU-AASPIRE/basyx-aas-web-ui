@@ -12,7 +12,7 @@ The graph is a view of a structured definition: an ordered sequence containing n
 
 | Type | Meaning | When the following step becomes eligible |
 | --- | --- | --- |
-| Operation | Perform one manual or station task, using process parameters and capability requirements. | The task reports successful completion and its outputs are accepted. |
+| Operation | Perform one manual or module task, using process parameters and capability requirements. | The task reports successful completion and its outputs are accepted. |
 | Subprocess | Invoke a local or shared sequence with explicit inputs. | The invocation returns an outcome accepted by the caller. |
 | Decision | Evaluate available data once; choose exactly one branch. Initially Yes/No, later named cases with Otherwise. | The selected branch completes. |
 | Optional | Decision preset with one Run branch and an empty Skip branch. Presets include Every N products and a custom condition. | The Run branch completes, or Skip is selected. |
@@ -69,25 +69,25 @@ Distinguish production run ID, product-instance ID, definition revision, materia
 
 ## Events, failures and outcomes
 
-Wait declares its event source, payload schema, correlation keys and timeout. Events correlate to the intended product/invocation/attempt, not just a station name. Delivery is durable and deduplicated; an event/timeout race commits one winner. Late events cannot restart the losing path. Timeouts are persisted deadlines, so restarting an executor does not restart a timer.
+Wait declares its event source, payload schema, correlation keys and timeout. Events correlate to the intended product/invocation/attempt, not just a module name. Delivery is durable and deduplicated; an event/timeout race commits one winner. Late events cannot restart the losing path. Timeouts are persisted deadlines, so restarting an executor does not restart a timer.
 
 A condition wait states whether an already-true value satisfies it immediately, or whether a new transition is required. A monitor declares its active scope, interrupting or notification-only behavior, and recovery handler. Subscription lifetime and cancellation are part of the contract.
 
-Separate technical failure from product outcome. A successful inspection may report a failed product. A failed inspection command may provide no usable quality result. Author-defined policies handle timeout, retryable failure, unknown physical result, rejection and operator hold separately. Never automatically retry every station action.
+Separate technical failure from product outcome. A successful inspection may report a failed product. A failed inspection command may provide no usable quality result. Author-defined policies handle timeout, retryable failure, unknown physical result, rejection and operator hold separately. Never automatically retry every module action.
 
-These are future execution requirements. The web editor currently authors and previews plans; it does not provide event delivery, station control, resource reservations or execution guarantees.
+These are future execution requirements. The web editor currently authors and previews plans; it does not provide event delivery, module control, resource reservations or execution guarantees.
 
 ## Resources and capabilities
 
-Keep resource selection independent of flow branching. Two stations able to fill a vial are alternatives for one Operation, not two parallel filling branches.
+Keep resource selection independent of flow branching. Two modules able to fill a vial are alternatives for one Operation, not two parallel filling branches.
 
 Proposed assignment modes:
 
-- **Unassigned:** valid draft; a station operation needs a binding before dispatch.
+- **Unassigned:** valid draft; a module operation needs a binding before dispatch.
 - **Fixed:** use the selected resource and skill, subject to capability validation.
 - **Eligible pool:** retain compatible resource/skill alternatives; execution chooses and reserves one using an explicit allocation policy.
 
-Requirements describe what the process needs. Offered capabilities describe what stations can do; skills provide the invocation and input/output interface. All alternatives must satisfy the same requirement set and expose compatible logical outputs, through explicit mappings if necessary. Matching does not prove current availability. Reservation and revalidation happen before dispatch; availability changes never silently redirect work already in progress.
+Requirements describe what the process needs. Offered capabilities describe what modules can do; skills provide the invocation and input/output interface. All alternatives must satisfy the same requirement set and expose compatible logical outputs, through explicit mappings if necessary. Matching does not prove current availability. Reservation and revalidation happen before dispatch; availability changes never silently redirect work already in progress.
 
 The current matcher can compare several resources, but each saved operation currently has one fixed assignment. Pools and allocation are proposed additions.
 
@@ -147,7 +147,7 @@ Required behavioral checks for implementation:
 - False chooses No, missing data holds, and overlapping named cases report ambiguity.
 - An unused optional output cannot be read downstream without an explicit alternative mapping.
 - Parallel waits for slow enabled branches, ignores disabled branches and does not treat failures as success.
-- Two compatible filling stations result in one reserved execution, never duplicate filling.
+- Two compatible filling modules result in one reserved execution, never duplicate filling.
 - Two-dose syringe executes Fill/Stopper twice; a cartridge rejects a two-dose recipe.
 - Timeout and matching event produce one committed outcome; a late event has no effect.
 - Editing a shared child updates both authoring views; an already-started execution retains its pinned revision.
@@ -160,4 +160,4 @@ Required behavioral checks for implementation:
 2. Bounded Repeat, Wait definitions, named outcomes and recovery policies. Simulation supplies outputs/events and advances time without calling equipment.
 3. Conditional parallelism, eligible resource pools, scoped monitors and batch coordination, implemented with an executor contract and integration tests.
 
-This set targets discrete and batch orchestration. Continuous control loops, motion timing and interlocks remain responsibilities of station control systems. More flow shapes alone do not supply those execution semantics.
+This set targets discrete and batch orchestration. Continuous control loops, motion timing and interlocks remain responsibilities of module control systems. More flow shapes alone do not supply those execution semantics.

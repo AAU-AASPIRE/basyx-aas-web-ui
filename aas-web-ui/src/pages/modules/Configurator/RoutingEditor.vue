@@ -9,7 +9,7 @@
     >{{ parseError }} Drawing a new routing replaces it.</v-alert>
 
     <div v-if="!routing" class="mb-3">
-      <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table and a free one waits where it was. Set a waiting area to keep the free ones out of the others' way, or lay out lanes so the way between two stations is always the same; a line can have both.</p>
+      <p class="mb-3">This line has no routing: the shuttles may travel anywhere on the table and a free one waits where it was. Set a waiting area to keep the free ones out of the others' way, or lay out lanes so the way between two modules is always the same; a line can have both.</p>
 
       <div class="d-flex ga-2 flex-wrap">
         <v-btn :disabled="readonly" prepend-icon="mdi-format-list-numbered" @click="start('idle')">Set a waiting area</v-btn>

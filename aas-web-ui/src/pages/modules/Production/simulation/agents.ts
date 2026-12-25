@@ -36,11 +36,11 @@ export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, r
   }
 }
 
-/** A run as the page has one: its stations at their places. */
+/** A run as the page has one: its modules at their places. */
 export function placed ({ modules }: LineConfig, run: RunResult): RunResult {
   const names = moduleNames(modules)
-  const at = <T extends { id: string }>(station: T) => ({ ...station, place: modules[names.indexOf(station.id)]!.place })
-  return { ...run, stations: run.stations.map(station => at(station)), ...(run.log && { log: { ...run.log, stations: run.log.stations.map(station => at(station)), problems: run.problems ?? [] } }) }
+  const at = <T extends { id: string }>(module: T) => ({ ...module, place: modules[names.indexOf(module.id)]!.place })
+  return { ...run, modules: run.modules.map(module => at(module)), ...(run.log && { log: { ...run.log, moduleSteps: run.log.moduleSteps.map(module => at(module)), problems: run.problems ?? [] } }) }
 }
 
 /** The rows of a text that comes in pieces. */

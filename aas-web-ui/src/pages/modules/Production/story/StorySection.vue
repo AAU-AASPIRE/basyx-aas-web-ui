@@ -1,6 +1,6 @@
 <template>
   <v-tabs v-model="part" class="mb-4" color="primary" show-arrows>
-    <v-tab value="one">One vial, two stations</v-tab>
+    <v-tab value="one">One vial, two modules</v-tab>
     <v-tab value="choice">The negotiation</v-tab>
     <v-tab value="inside">Inside the agents</v-tab>
   </v-tabs>
@@ -35,7 +35,7 @@
 
   const ABOUT = {
     one: 'One shuttle takes one vial to filling and to stoppering. The messages were recorded from the real agents with simulated modules; here they are played slowly.',
-    choice: 'Two vials and two stoppering stations. Each vial\'s agent asks all stations, weighs their quotes and books the one where it is done first.',
+    choice: 'Two vials and two stoppering modules. Each vial\'s agent asks all modules, weighs their quotes and books the one where it is done first.',
     inside: 'What each kind of agent reads, works out and sends. The signs behind the values show where they come from.',
   }
 

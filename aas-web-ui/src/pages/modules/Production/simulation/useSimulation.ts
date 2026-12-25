@@ -63,7 +63,7 @@ const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '
 const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
-/** What the simulated line is (Kritzinger et al., 2018): simulated only, or some of its stations following their real ones or being them. */
+/** What the simulated line is (Kritzinger et al., 2018): simulated only, or some of its modules following their real ones or being them. */
 export const MODES = { simulation: 'Simulation', mixed: 'Mixed' }
 /** ``shadow``: the live view, the real line only watched. */
 export type Mode = keyof typeof MODES | 'shadow'
@@ -154,7 +154,7 @@ function createSimulation () {
   const realModules = shallowRef<Shown[]>([])
   /** All that is known of the real line, while the live view gathers it. */
   const realLine = shallowRef<RealLine>()
-  /** The windows open over the picture, the last one on top: a station's (its AAS) or a shuttle's (its number); ``at``: where it was asked for. */
+  /** The windows open over the picture, the last one on top: a module's (its AAS) or a shuttle's (its number); ``at``: where it was asked for. */
   const windows = ref<{ id: string | number, at?: { x: number, y: number } }[]>([])
   function openWindow (id: string | number, at?: { x: number, y: number }) {
     const open = windows.value.find(window => window.id === id)
@@ -342,7 +342,7 @@ function createSimulation () {
       say('The line is running live: end that run first', true)
       return
     }
-    const standing = realLine.value ? modulesOf(realLine.value.stations.value) : [] // as they are plugged in now, which the AASs may not have yet
+    const standing = realLine.value ? modulesOf(realLine.value.modules.value) : [] // as they are plugged in now, which the AASs may not have yet
     const modules = followAll(standing.length > 0 ? standing : result.config.modules, field.reals.value)
     shadowing.value = false
     use({ ...result.config, name: 'With the real modules', modules })
@@ -351,7 +351,7 @@ function createSimulation () {
   }
 
   const mode = computed<Mode>(() => shadowing.value ? 'shadow' : (line.value.modules.some(({ source }) => source) ? 'mixed' : 'simulation'))
-  /** Mixed is asked for: until when stations are paired with the real ones as these answer, one after the other, and the line so made. */
+  /** Mixed is asked for: until when modules are paired with the real ones as these answer, one after the other, and the line so made. */
   let mixing = 0
   let mixed: LineConfig | undefined
   function setMode (wanted: Mode) {
@@ -389,7 +389,7 @@ function createSimulation () {
       return
     }
     const placed = fromAas()
-    const standing = 'config' in placed ? placed.config.modules : [] // which real one stands at a station's place
+    const standing = 'config' in placed ? placed.config.modules : [] // which real one stands at a module's place
     const known = line.value.modules.map(module => ({ ...module, aas: module.aas ?? standing.find(({ kind, place }) => kind === module.kind && place === module.place)?.aas }))
     const modules = followAll(known, field.reals.value)
     const many = modules.filter(({ source }) => source).length

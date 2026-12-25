@@ -134,9 +134,9 @@ describe('Production: the table\'s layout from the planar controller', () => {
       waiting: [[300, 300]], service: [690, 420], remarks: ['Capping has no queue'],
     }))!
     expect(layout.places).toEqual([
-      { kind: 'queue', x: 60, y: 300, station: 'Filling', number: 1 }, { kind: 'queue', x: 60, y: 180, station: 'Filling', number: 2 },
+      { kind: 'queue', x: 60, y: 300, dock: 'Filling', number: 1 }, { kind: 'queue', x: 60, y: 180, dock: 'Filling', number: 2 },
       { kind: 'waiting', x: 300, y: 300 }, { kind: 'service', x: 690, y: 420 },
-      { kind: 'dock', x: 60, y: 420, station: 'Filling', rz: 90 }, { kind: 'dock', x: 60, y: 180, station: 'Infeed' },
+      { kind: 'dock', x: 60, y: 420, dock: 'Filling', rz: 90 }, { kind: 'dock', x: 60, y: 180, dock: 'Infeed' },
     ])
     expect(layout.remarks).toEqual(['Capping has no queue'])
     expect(parseLayout('{"columns": 3, "rows": 4, "flyway": 240, "docks": {"Filling": "?"}, "waiting": 3}')).toEqual({ columns: 3, rows: 4, flyway: 240, holes: [] })
@@ -259,7 +259,7 @@ describe('Production: the modules\' drawings', () => {
     expect(['Filling', 'Stoppering2', 'Capping', 'Inspection', 'Other'].map(name => moduleKind(name))).toEqual(['filling', 'stoppering', 'capping', 'inspection', undefined])
   })
 
-  it('names a transfer point as the module\'s station and a processing point after the module', () => {
+  it('names a transfer point as the module\'s dock and a processing point after the module', () => {
     expect(frameLabel({ owner: 'Stoppering2Module', name: 'Transfer', meaning: 'TransferPoint' })).toBe('stoppering2_p')
     expect(frameLabel({ owner: 'FillingModule', name: 'Fill', meaning: 'ProcessingPoint' })).toBe('filling_p')
     expect(frameLabel({ owner: 'FillingModule', name: 'ModuleBase', meaning: 'ModuleBase' })).toBe('filling_base')

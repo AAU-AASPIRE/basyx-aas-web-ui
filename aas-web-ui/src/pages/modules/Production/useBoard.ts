@@ -52,7 +52,7 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
     const known = new Map((view.value?.machines ?? []).flatMap(machine => machine.id ? [[machine.id, machine] as const] : []))
     // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s. One
-    // without that service (a simulated one, a station) is in the state the behaviour tree has of it, while it answers.
+    // without that service (a simulated one) is in the state the behaviour tree has of it, while it answers.
     const state = (id: string) => {
       const reading = byId.get(id)
       if (reading?.health && !reading.error) {

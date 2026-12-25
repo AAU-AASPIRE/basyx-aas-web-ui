@@ -9,7 +9,7 @@
     >The line is running live with these. They can be changed when that run is over.</v-alert>
 
     <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <h3 class="text-title-small">Stations</h3>
+      <h3 class="text-title-small">Modules</h3>
       <v-spacer />
       <v-btn v-if="measured.size > 0" size="small" variant="tonal" @click="takeMeasured">Take the measured times ({{ measured.size }})</v-btn>
       <v-btn v-if="changed" size="small" variant="text" @click="usualTimes">The usual times</v-btn>
@@ -18,7 +18,7 @@
     <div class="wide">
       <table>
         <thead>
-          <tr><th>Station</th><th>Place</th><th>In a live run it is</th><th>Time per vial, s</th><th>Spread, s</th><th>A fault every</th><th>Back after, s</th><th /></tr>
+          <tr><th>Module</th><th>Place</th><th>In a live run it is</th><th>Time per vial, s</th><th>Spread, s</th><th>A fault every</th><th>Back after, s</th><th /></tr>
         </thead>
 
         <tbody>
@@ -180,7 +180,7 @@
           :disabled="ownWay || live.running.value"
           hide-details
           :items="items(POLICIES)"
-          label="Station chosen by"
+          label="Module chosen by"
           :model-value="line.policy"
           variant="outlined"
           @update:model-value="change(line => { line.policy = $event })"
@@ -233,7 +233,7 @@
   import { useSimulation } from '../useSimulation'
   import AmountField from './AmountField.vue'
 
-  /** All that the line on the table is made of and how it goes: its stations in a row each, and what the whole line has. */
+  /** All that the line on the table is made of and how it goes: its modules in a row each, and what the whole line has. */
   const { line, names, selected, freePlaces, change, changeModule, moveModule, removeModule, field, followed, fieldLacks, services, tracks, live } = useSimulation()
   watch(() => line.value.modules.some(({ source }) => source), some => {
     followed.value ||= some
@@ -246,7 +246,7 @@
   }
   const networks = Object.entries(NETWORKS).map(([value, { name }]) => ({ value, title: name }))
 
-  // Stations -----------------------------------------------------------------------------------------------------------------
+  // Modules -----------------------------------------------------------------------------------------------------------------
 
   const timeOf = ({ kind, time }: LineModule): StepTime => time ?? KINDS[kind].time
   function set (module: LineModule, values: Partial<LineModule>) {
@@ -276,7 +276,7 @@
     }, `${found.size} measured ${found.size === 1 ? 'time' : 'times'} taken`)
   }
 
-  /** What a station can be in a live run: simulated only, simulated as the real one goes, or the real one itself. */
+  /** What a module can be in a live run: simulated only, simulated as the real one goes, or the real one itself. */
   function waysOf (module: LineModule) {
     const { commands } = services.value.agents
     const found = [{ value: '', title: 'Simulated', props: {} }]
@@ -302,13 +302,13 @@
   }
   const fieldSays = computed(() => {
     if (!followed.value) {
-      return 'A station can follow its real module, or be it, in a live run. Runs computed ahead only ever simulate.'
+      return 'A module can follow the real one, or be it, in a live run. Runs computed ahead only ever simulate.'
     }
     if (fieldLacks.value) {
       return `${fieldLacks.value}.`
     }
     const answer = field.reals.value.filter(({ connected, kind }) => connected && kind in KINDS).length
-    return field.reals.value.length === 0 ? 'Reading the real modules …' : `${answer} real stations answer. A time is offered once a followed one was seen to do three vials. Runs computed ahead only ever simulate.`
+    return field.reals.value.length === 0 ? 'Reading the real modules …' : `${answer} real modules answer. A time is offered once a followed one was seen to do three vials. Runs computed ahead only ever simulate.`
   })
 
   // The line -----------------------------------------------------------------------------------------------------------------

@@ -57,7 +57,7 @@ export type StepNode = {
   skillId: string
   skillReference?: CapabilityReference
   bindings: PlanBinding[]
-  executionMode?: 'manual' | 'station'
+  executionMode?: 'manual' | 'module'
   /** Undefined inherits process requirements; [] explicitly removes them for this occurrence. */
   requiredCapabilities?: CapabilityRequirement[]
   outputs?: PlanOutput[]
@@ -74,7 +74,7 @@ const nodeSchema: z.ZodType<PlanNode> = z.lazy(() => z.discriminatedUnion('kind'
     id: z.string().min(1), kind: z.literal('step'), name: z.string(), process: processSchema.nullable(),
     resourceAasId: z.string(), skillId: z.string(), bindings: z.array(bindingSchema),
     skillReference: capabilityReferenceSchema.optional(),
-    executionMode: z.enum(['manual', 'station']).optional(),
+    executionMode: z.enum(['manual', 'module']).optional(),
     requiredCapabilities: z.array(requirementSchema).optional(),
     outputs: z.array(outputSchema).optional(),
   }),

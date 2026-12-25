@@ -2,7 +2,7 @@ import { nearestTurn } from '../frames'
 
 /** The agents' story: a recording of the real agents (aaspire-mas, ``python -m aaspire_mas.line.story``) cut into
  * steps to be shown one by one: who asks whom under which key, what the message carries, what an agent decides, and
- * the time that passes while a shuttle moves or a station works. */
+ * the time that passes while a shuttle moves or a module works. */
 
 export type Fields = Record<string, any>
 
@@ -10,9 +10,9 @@ export interface StoryAgent {
   id: string
   kind: 'product' | 'resource' | 'transport'
   shuttle?: number
-  /** Its station on the table, by name, and its pose (x, y in mm, rz in degrees). */
+  /** Its dock on the table, by name, and its pose (x, y in mm, rz in degrees). */
   at?: string
-  station?: number[]
+  dock?: number[]
   resource?: string
   keys?: string[]
 }
@@ -34,7 +34,7 @@ export interface Message {
   plan?: Option[]
 }
 
-/** A station weighed for a step: seconds from the decision. */
+/** A module weighed for a step: seconds from the decision. */
 export interface Option { agent: string, step: string, kind: string, arrival: number, start: number, finish: number, duration: number, distance: number }
 
 export interface StoryCase { agents: StoryAgent[], docks: Record<string, number[]>, end: number, messages: Message[], shuttles: Record<string, number[][]> }
@@ -62,7 +62,7 @@ export interface Step {
   messages: Message[]
 }
 
-const STATIONS = new Set(['Filling', 'Stoppering'])
+const MODULES = new Set(['Filling', 'Stoppering'])
 
 /** Zenoh's key expressions, as far as the recording uses them: ``*`` one chunk, ``**`` any number of them. */
 export function meets (expression: string, key: string): boolean {
@@ -104,7 +104,7 @@ function agentsFor (story: StoryCase, key: string, but: string): string[] {
   return story.agents.filter(agent => agent.id !== but && agent.keys?.some(own => meets(key, own))).map(agent => agent.id)
 }
 
-/** What an agent is doing at time ``t``: the stations between an accepted proposal and its result, the legs under way. */
+/** What an agent is doing at time ``t``: the modules between an accepted proposal and its result, the legs under way. */
 export function working (story: StoryCase, t: number): { agent: string, by: string, step: string, from: number, until: number }[] {
   return story.messages.filter(message => message.type === 'acceptProposal' && message.t <= t + 1e-6).flatMap(accept => {
     const result = story.messages.find(message => message.talk === accept.talk && ['informConfirm', 'failure'].includes(message.type))
@@ -149,7 +149,7 @@ export function vialAt (story: StoryCase, vial: string, t: number): VialState {
     if (message.step === 'Stoppering') {
       state = 'stoppered'
     }
-    if (message.elements?.Result?.Station === 'Outfeed') {
+    if (message.elements?.Result?.Dock === 'Outfeed') {
       return 'none'
     }
   }
@@ -160,7 +160,7 @@ export function vialAt (story: StoryCase, vial: string, t: number): VialState {
 
 const ASKED: Record<string, [string, string]> = {
   carrier: ['Who can carry me?', 'The vial\'s agent knows no names. It asks under the key that every resource agent serves, and the one that offers Transporting says so.'],
-  travel: ['How long are the ways?', 'The transport agent quotes the time between every two stations, by the formula in the table\'s AAS. The vial plans with these.'],
+  travel: ['How long are the ways?', 'The transport agent quotes the time between every two docks, by the formula in the table\'s AAS. The vial plans with these.'],
   pickup: ['When is a shuttle at the Infeed?', 'Its first step can start no sooner than a shuttle is there to take it.'],
 }
 
@@ -200,7 +200,7 @@ function said (message: Message): [string, string] {
     case 'callForProposal': {
       return legs
         ? [`Calls for a way to ${nameOf(String(e.To))}`, 'Now it counts: a call for proposals to the agent it booked with. An answer to it is binding.']
-        : [`Calls ${to} for ${e.Capability}`, 'The vial stands at the station. It asks for the step with the values from its product\'s AAS.']
+        : [`Calls ${to} for ${e.Capability}`, 'The vial stands at the module. It asks for the step with the values from its product\'s AAS.']
     }
     case 'proposal': {
       return legs
@@ -215,7 +215,7 @@ function said (message: Message): [string, string] {
     }
     case 'informConfirm': {
       return legs
-        ? [`Arrived at ${e.Result?.Station}`, e.Result?.Station === 'Outfeed' ? 'The vial is taken off, its shuttle is free.' : 'The shuttle holds the vial there until its next way is accepted.']
+        ? [`Arrived at ${e.Result?.Dock}`, e.Result?.Dock === 'Outfeed' ? 'The vial is taken off, its shuttle is free.' : 'The shuttle holds the vial there until its next way is accepted.']
         : [`${from} reports: done`, 'With what the skill measured. The vial\'s agent decides its next step with it and writes it into the vial\'s own AAS.']
     }
     case 'refuseProposal': {
@@ -256,8 +256,8 @@ function decided (message: Message): [string, string] {
   if (others.length === 0) {
     const wait = best.start - best.arrival
     return [`Plans ${step} at ${whoIs(best.agent)}`, wait > 0.05
-      ? `One station can do it, and it is booked: the vial would be there in ${seconds(best.arrival)} and starts in ${seconds(best.start)}.`
-      : `One station can do it: there in ${seconds(best.arrival)}, done in ${seconds(best.finish)}.`]
+      ? `One module can do it, and it is booked: the vial would be there in ${seconds(best.arrival)} and starts in ${seconds(best.start)}.`
+      : `One module can do it: there in ${seconds(best.arrival)}, done in ${seconds(best.finish)}.`]
   }
   const other = others[0]!
   return [`Chooses ${whoIs(best.agent)} for ${step}`, best.kind === 'Busy'
@@ -331,12 +331,12 @@ export function stepsOf (story: StoryCase, keep: (message: Message) => boolean =
   return steps
 }
 
-/** The second part: only how a station is found, for the steps where there is something to weigh. */
+/** The second part: only how a module is found, for the steps where there is something to weigh. */
 export function negotiation (story: StoryCase): Step[] {
   const decides = (from: string, t: number) => story.messages.some(message => message.type === 'next step' && message.from === from && message.t === t)
   const talks = new Set(story.messages.filter(message =>
-    (message.how === 'query' && decides(message.from, message.t) && message.elements?.Timing && STATIONS.has(message.elements.Capability) && (message.from !== 'vial-1' || message.t > 0))
-    || (message.type === 'book' && STATIONS.has(message.elements?.Step) && (message.from !== 'vial-1' || message.t > 0))).map(message => message.talk))
+    (message.how === 'query' && decides(message.from, message.t) && message.elements?.Timing && MODULES.has(message.elements.Capability) && (message.from !== 'vial-1' || message.t > 0))
+    || (message.type === 'book' && MODULES.has(message.elements?.Step) && (message.from !== 'vial-1' || message.t > 0))).map(message => message.talk))
   return stepsOf(story, message => message.how === 'decision'
     ? message.type === 'next step' && (message.from !== 'vial-1' || message.t > 0)
     : talks.has(message.talk))
@@ -384,7 +384,7 @@ function sourceOf (message: Message, name: string, parent: string): Source | und
   if (parent === 'Arguments') {
     return 'product'
   }
-  if (parent === 'Station') {
+  if (parent === 'Dock') {
     return 'module'
   }
   return name === 'Start' || name === 'EarliestArrival' ? 'computed' : undefined
@@ -417,8 +417,8 @@ export function rowsOf (message: Message): Row[] {
       }
       if (name === 'Travel') {
         rows.push({ name: 'Travel', value: `${Object.keys(value).length} ways, each with its time`, source: 'table' })
-      } else if (name === 'Station' && typeof value === 'object') {
-        rows.push({ name: 'Station', value: `x ${value.X}, y ${value.Y}, turned ${value.Rz}°`, source: sourceOf(message, name, 'Station') })
+      } else if (name === 'Dock' && typeof value === 'object') {
+        rows.push({ name: 'Dock', value: `x ${value.X}, y ${value.Y}, turned ${value.Rz}°`, source: sourceOf(message, name, 'Dock') })
       } else if (name === 'Busy' && typeof value === 'object') {
         const windows = Object.values(value) as [number, number][]
         if (windows.length > 0) {

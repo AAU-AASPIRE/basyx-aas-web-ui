@@ -98,11 +98,11 @@
     if (!log.value) {
       return []
     }
-    const { units, stations } = log.value
+    const { units, moduleSteps } = log.value
     const handled = (what: 'loads' | 'unloads') => units.flatMap(unit => unit[what] ? [{ unit: unit.n, t0: unit[what][0], t1: unit[what][1] }] : [])
     return [
       { name: 'Loading', steps: handled('loads'), away: [] },
-      ...stations.toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)).map(({ id, kind, steps }) => ({
+      ...moduleSteps.toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)).map(({ id, kind, steps }) => ({
         name: id,
         away: awayOf(id),
         steps: steps.map(step => ({ ...step, rejected: kind === 'inspection' && units[step.unit - 1]?.rejected })),
@@ -122,7 +122,7 @@
         }
       } else if (of === id && since) {
         since.t1 = t
-        const kind = log.value!.stations.find(station => station.id === id)!.kind
+        const kind = log.value!.moduleSteps.find(module => module.id === id)!.kind
         since.place = placeOf(kind, dock)
         since = undefined
       }
