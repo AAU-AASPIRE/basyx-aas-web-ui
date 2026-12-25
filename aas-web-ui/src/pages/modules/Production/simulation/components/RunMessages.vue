@@ -23,14 +23,14 @@
   import { isQuestion, MESSAGE_COLORS } from '../view'
 
   /** The messages of the run played, the latest first. */
-  const { played, time } = useSimulation()
+  const { log, time } = useSimulation()
   const MOST = 40
   const SAYS: Record<string, string> = {
     queryRef: 'what could you do, and when?', inform: 'its quote', book: 'books a time', agree: 'agreed', makeFirm: 'makes the booking firm', cancel: 'gives the booking back',
     callForProposal: 'calls for a proposal', proposal: 'proposes', refuseProposal: 'cannot do it now', rejectProposal: 'declines', acceptProposal: 'accepts: go', refuse: 'refuses', failure: 'it failed', informConfirm: 'done', order: 'order', accepted: 'taken', done: 'done',
   }
 
-  const messages = computed(() => played.value?.log?.messages ?? [])
+  const messages = computed(() => log.value?.messages ?? [])
   const until = computed(() => firstAfter(messages.value, message => message.t > time.value))
   /** A question to every resource is one row. */
   const shown = computed(() => {

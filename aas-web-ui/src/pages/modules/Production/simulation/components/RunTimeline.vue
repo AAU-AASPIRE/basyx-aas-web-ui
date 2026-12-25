@@ -25,11 +25,26 @@
       <g v-for="(row, i) in rows" :key="row.name" :transform="`translate(0 ${i * ROW})`">
         <text x="0" y="14">{{ row.name }}</text>
 
-        <g v-for="step in row.steps" :key="`${step.unit} ${step.t0}`">
-          <title>{{ row.name }}, vial {{ step.unit }}: {{ step.fault ? 'stopped for a fault, ' : '' }}{{ digits(step.t0, 1) }} to {{ digits(step.t1, 1) }} s ({{ digits(step.t1 - step.t0, 1) }} s){{ step.rejected ? ', NOK' : '' }}</title>
+        <g v-for="away in row.away" :key="away.t0">
+          <title>{{ row.name }}: unplugged or not ready, {{ digits(away.t0, 1) }} to {{ digits(away.t1, 1) }} s{{ away.place ? `, then at ${away.place}` : '' }}</title>
 
           <rect
-            :class="step.fault ? 'fault' : 'step'"
+            class="away"
+            :height="ROW - 5"
+            rx="2"
+            :width="Math.max(1.5, x(away.t1) - x(away.t0) - 1)"
+            :x="x(away.t0)"
+            y="2"
+          />
+
+          <text v-if="x(away.t1) - x(away.t0) > 60" class="gone" :x="(x(away.t0) + x(away.t1)) / 2" y="14">unplugged</text>
+        </g>
+
+        <g v-for="step in row.steps" :key="`${step.unit} ${step.t0}`">
+          <title>{{ row.name }}, vial {{ step.unit }}: {{ step.fault ? 'stopped for a fault, ' : step.cut ? 'broken off, ' : step.open ? 'under way, ' : '' }}{{ digits(step.t0, 1) }} to {{ digits(step.t1, 1) }} s ({{ digits(step.t1 - step.t0, 1) }} s){{ step.rejected ? ', NOK' : '' }}</title>
+
+          <rect
+            :class="step.fault || step.cut ? 'fault' : step.open ? 'step open' : 'step'"
             :height="ROW - 5"
             rx="2"
             :width="Math.max(1.5, x(step.t1) - x(step.t0) - 1)"
@@ -55,10 +70,13 @@
 <script setup lang="ts">
   import { RECIPE } from '../engine/config'
   import { digits } from '../format'
+  import { placeOf } from '../live'
   import { useSimulation } from '../useSimulation'
 
   /** The run played, as a chart: a row for each module, a bar for each vial it works on. */
-  const { played, time, span, seek } = useSimulation()
+  const { log, live, time, span: told, seek } = useSimulation()
+  /** A live run's chart is as long as whole minutes, for it not to shrink at every step. */
+  const span = computed(() => live.running.value ? Math.ceil((told.value + 5) / 60) * 60 : told.value)
   const LEFT = 96
   const ROW = 20
 
@@ -73,23 +91,43 @@
   })
   onBeforeUnmount(() => watcher?.disconnect())
 
-  interface Bar { unit: number, t0: number, t1: number, fault?: boolean, rejected?: boolean }
-  const log = computed(() => played.value?.log)
-  const rows = computed<{ name: string, steps: Bar[] }[]>(() => {
+  interface Bar { unit: number, t0: number, t1: number, fault?: boolean, cut?: boolean, open?: boolean, rejected?: boolean }
+  interface Away { t0: number, t1: number, place?: string }
+  const rows = computed<{ name: string, steps: Bar[], away: Away[] }[]>(() => {
     if (!log.value) {
       return []
     }
     const { units, stations } = log.value
     const handled = (what: 'loads' | 'unloads') => units.flatMap(unit => unit[what] ? [{ unit: unit.n, t0: unit[what][0], t1: unit[what][1] }] : [])
     return [
-      { name: 'Loading', steps: handled('loads') },
+      { name: 'Loading', steps: handled('loads'), away: [] },
       ...stations.toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)).map(({ id, kind, steps }) => ({
         name: id,
+        away: awayOf(id),
         steps: steps.map(step => ({ ...step, rejected: kind === 'inspection' && units[step.unit - 1]?.rejected })),
       })),
-      { name: 'Unloading', steps: handled('unloads') },
+      { name: 'Unloading', steps: handled('unloads'), away: [] },
     ]
   })
+  /** When a module could do nothing: from its unplugging, or its arrival, until it is on. */
+  function awayOf (id: string): Away[] {
+    const found: Away[] = []
+    let since: Away | undefined
+    for (const { t, state, id: of, dock } of log.value?.modules ?? []) {
+      if (of === id && state !== 'on') {
+        if (!since) {
+          since = { t0: t, t1: told.value }
+          found.push(since)
+        }
+      } else if (of === id && since) {
+        since.t1 = t
+        const kind = log.value!.stations.find(station => station.id === id)!.kind
+        since.place = placeOf(kind, dock)
+        since = undefined
+      }
+    }
+    return found
+  }
   const ticks = computed(() => {
     const step = [10, 20, 30, 60, 120, 300, 600, 1200].find(step => span.value / step <= Math.max(4, width.value / 90)) ?? 3600
     return Array.from({ length: Math.floor(span.value / step) + 1 }, (_, i) => i * step)
@@ -111,7 +149,10 @@ text { font-size: 12px; fill: rgb(var(--v-theme-on-surface)); }
 .soft { font-size: 11px; fill: rgba(var(--v-theme-on-surface), .7); }
 .grid { stroke: rgba(var(--v-theme-on-surface), .12); }
 .step { fill: #2A918B; }
+.open { opacity: .55; }
 .fault { fill: #c23b2e; }
+.away { fill: rgba(var(--v-theme-on-surface), .06); stroke: rgba(var(--v-theme-on-surface), .45); stroke-dasharray: 3 3; }
+.gone { font-size: 11px; text-anchor: middle; fill: rgba(var(--v-theme-on-surface), .75); pointer-events: none; }
 .unit { font-size: 11px; text-anchor: middle; fill: #fff; pointer-events: none; }
 .now { stroke: #F07D2E; stroke-width: 2; }
 </style>

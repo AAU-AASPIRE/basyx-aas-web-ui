@@ -1,5 +1,6 @@
 import type { Kind, Place } from './engine/config'
-import type { RunLog, UnitLog } from './engine/run'
+import type { RunLog, StationStep, UnitLog } from './engine/run'
+import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
 import * as THREE from 'three'
@@ -7,8 +8,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
+import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
 import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
 
@@ -44,7 +47,11 @@ const CENTRE = new THREE.Vector3(0.36, -0.05, -0.47)
 
 interface Handling { from: number, to: number }
 /** What the player needs of a run, prepared once. */
-interface Played { log: RunLog, units: UnitLog[][], slide: Map<string, Point>, hands: Record<RobotName, Handling[]>, next: number }
+interface Played { log: RunLog, units: UnitLog[][], hands: Record<RobotName, Handling[]>, next: number }
+/** A module on the table; of a live run also its name, its state, and whether it is unplugged (``out``: pulled off its place). */
+export interface Shown { kind: Kind, place: Place, id?: string, state?: ModuleState, out?: boolean }
+/** How far an unplugged module is pulled off its place, m. */
+const PULLED = 0.17
 
 export async function createView (host: HTMLElement, overlay: HTMLElement, on: ViewEvents) {
   const detailed = await loadParts(`${import.meta.env.BASE_URL}line-parts/`)
@@ -168,6 +175,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   const ring = flat(0.25, '#F07D2E', 0.55)
 
   const modules = new Map<Place, ModuleObject>()
+  let shown = new Map<Place, Shown>()
+  /** By the names of a live run, in which a module can move. */
+  const named = new Map<string, Shown>()
   const spare: ModuleObject[] = []
   const kinds = new Map<THREE.Object3D, ModuleObject>()
   function take (kind: Kind): ModuleObject {
@@ -191,16 +201,33 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       ring.position.copy(plateOf(selected)).setY(PLATE + 0.004)
     }
   }
-  function setModules (line: { kind: Kind, place: Place }[]) {
+  /** Puts a module at its place, or off it while it is unplugged. */
+  function putDown (module: ModuleObject, place: Place) {
+    stand(module.object, place)
+    if (shown.get(place)?.out) {
+      module.object.translateZ(-PULLED)
+      module.down(0)
+    }
+  }
+  function setModules (line: Shown[]) {
+    if (drag?.from) {
+      endDrag(true)
+    }
     for (const module of modules.values()) {
       putAway(module)
     }
     modules.clear()
-    for (const { kind, place } of line) {
-      const module = take(kind)
-      stand(module.object, place)
+    named.clear()
+    // An unplugged module whose place another one has taken is carried away.
+    shown = new Map(line.toSorted((a, b) => Number(b.out ?? false) - Number(a.out ?? false)).map(module => [module.place, module]))
+    for (const [place, one] of shown) {
+      const module = take(one.kind)
+      putDown(module, place)
       scene.add(module.object)
       modules.set(place, module)
+      if (one.id) {
+        named.set(one.id, one)
+      }
     }
     select(selected)
   }
@@ -256,7 +283,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const shuttle = shuttles[(log.units[Number(vial[1]) - 1]?.shuttle ?? 0) - 1]?.object.position
       return shuttle ? [shuttle.x, 0.13, shuttle.z] : [0.12, 0.13, -0.12]
     }
-    const place = log.stations.find(station => station.id === id)?.place
+    const place = named.get(id)?.place ?? log.stations.find(station => station.id === id)?.place
     const module = place && modules.get(place)?.object.position
     return module ? [module.x, 0.42, module.z] : DESKS[id]
   }
@@ -301,7 +328,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let time = 0
 
   function play (log?: RunLog) {
-    flying.fill(undefined)
+    if (!log || log.shuttles !== played?.log.shuttles) { // else the same live run, further on
+      flying.fill(undefined)
+    }
     if (!log) {
       played = undefined
       for (const { object } of shuttles) {
@@ -330,18 +359,37 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     played = {
       log,
       units: log.shuttles.map(({ id }) => log.units.filter(unit => unit.shuttle === id)),
-      // The CAD's tools are not quite where the AASs put the shuttle: it slides there while it stands.
-      slide: new Map(log.stations.map(({ id, place }) => {
-        const [x, y, turn] = log.docks[id]!
-        const [toolX, toolY] = underTool(place)
-        return [id, turn === 0 ? [0, toolY - y / 1000, 0] : [toolX - x / 1000, 0, 0]]
-      })),
       // A line without a place for rejected vials (the lab's, under its scheduler) takes them off at the outfeed.
       hands: log.docks.Scrap
         ? { load: handling('loads'), unload: handling('unloads', false), scrap: handling('unloads', true) }
         : { load: handling('loads'), unload: [...handling('unloads', false), ...handling('unloads', true)].toSorted((a, b) => a.from - b.from), scrap: [] },
       next: firstAfter(log.messages, ({ t }) => t > time),
     }
+  }
+
+  /** The CAD's tools are not quite where the AASs put the shuttle: it slides there while it stands. */
+  function slideAt (log: RunLog, id: string): [number, number] {
+    const station = log.stations.find(station => station.id === id)
+    const dock = changeAt(log, id, time)?.dock ?? log.docks[id]
+    if (!station || !dock) {
+      return [0, 0]
+    }
+    const [x, y, turn] = dock
+    const [toolX, toolY] = underTool((log.modules && placeOf(station.kind, dock)) ?? station.place)
+    return turn === 0 ? [0, toolY - y / 1000] : [toolX - x / 1000, 0]
+  }
+
+  /** Of a live run nothing is known before it begins, so a hand cannot be on its way in time: it goes after where it should be. */
+  const handsAt: Partial<Record<RobotName, { at: Point, time: number }>> = {}
+  function goAfter (name: RobotName, at: Point): Point {
+    const last = handsAt[name]
+    const passed = last ? time - last.time : -1
+    if (last && passed >= 0 && passed < 2) {
+      const part = 1 - Math.exp(-passed / 0.22)
+      at = [lerp(last.at[0], at[0], part), lerp(last.at[1], at[1], part), lerp(last.at[2], at[2], part)]
+    }
+    handsAt[name] = { at, time }
+    return at
   }
 
   /**
@@ -390,13 +438,27 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     } else if (name === 'unload') {
       nests.unload.show(0, moved > 0 ? (moved - 1) % SLOTS.length + 1 : 0)
     }
-    robot.reach(...at)
+    robot.reach(...(played?.log.modules ? goAfter(name, at) : at))
     robot.grip(holds ? 0 : 1)
     robot.vial.object.visible = holds
     robot.vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
   }
 
-  function drawRun ({ log, units, slide, hands }: Played) {
+  /** What a module's label says: its state while that is not on, else what it does. */
+  function labelModule (place: Place, id: string, step?: StationStep) {
+    const state = shown.get(place)?.state ?? 'on'
+    const { x, z } = modules.get(place)!.object.position
+    let [text, mark]: string[] = [STATES[state], markOf(state)]
+    if (state === 'on') {
+      [text, mark] = step ? [`vial ${step.unit}`, 'busy'] : ['free', '']
+    }
+    if (step?.fault) {
+      [text, mark] = ['fault', 'fault']
+    }
+    label(`module ${place}`, 'module', [id, text!], [x, 0.44, z], mark)
+  }
+
+  function drawRun ({ log, units, hands }: Played) {
     for (const [i, track] of log.shuttles.entries()) {
       const shuttle = shuttles[i]!
       const pose = poseAt(track, time, log.motion)
@@ -410,7 +472,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         const step = unit.steps.find(({ t0, t1 }) => time >= t0 && time < t1)
         if (step) {
           const there = Math.min(between(time, step.t0, step.t0 + 0.4), 1 - between(time, step.t1 - 0.4, step.t1))
-          const [dx, dy] = slide.get(step.at) ?? [0, 0]
+          const [dx, dy] = slideAt(log, step.at)
           x += dx * there
           y += dy * there
           if (step.kind === 'filling') { // weighed: landed on the scale's pedestal
@@ -428,20 +490,20 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         label(`shuttle ${track.id}`, 'vial', [String(unit.n)], [x, 0.17, -y])
       }
     }
-    for (const { id, place, kind } of log.stations) {
-      const module = modules.get(place)
+    for (const { id, place: last, kind } of log.stations) {
+      const place = log.modules ? named.get(id)?.place : last
+      const module = place && modules.get(place)
       if (!module) {
         continue
       }
       const step = stepAt(log, id, time)
-      const part = step && !step.fault ? (time - step.t0) / (step.t1 - step.t0) : 0
+      const part = step && !step.fault ? (time - step.t0) / ((step.to ?? step.t1) - step.t0) : 0
       module.down(STROKE[kind] * Math.min(between(part, 0.08, 0.35), 1 - between(part, 0.65, 0.92)))
       if (module.stopper) {
         module.stopper.visible = part <= 0.45
       }
       if (!drag) {
-        const { x, z } = module.object.position
-        label(`module ${place}`, 'module', [id, step ? (step.fault ? 'fault' : `vial ${step.unit}`) : 'free'], [x, 0.44, z], step ? (step.fault ? 'fault' : 'busy') : '')
+        labelModule(place, id, step)
       }
     }
     for (const name of Object.keys(hands) as RobotName[]) {
@@ -504,6 +566,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     return [...modules].find(([, module]) => module.object === object)?.[0]
   }
 
+  /** Where a module's object is at its place. */
+  function stood (place: Place): THREE.Vector3 {
+    const object = new THREE.Object3D()
+    stand(object, place)
+    return object.position
+  }
   /** Starts to drag a module: the one at a place, or a new one of a kind. */
   function begin (kind: Kind, event: Point2, from?: Place) {
     const module = (from && modules.get(from)) ?? take(kind)
@@ -511,16 +579,17 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     scene.add(module.object)
     drag = { kind, from, taken: false, module, dx: 0, dz: 0 }
     if (from && aim(down ?? event)) { // held where it was taken hold of
-      const plate = plateOf(from)
-      drag.dx = plate.x - hit.x
-      drag.dz = plate.z - hit.z
+      const { x, z } = plateOf(from).add(module.object.position).sub(stood(from))
+      drag.dx = x - hit.x
+      drag.dz = z - hit.z
     }
     orbit.enabled = false
     for (const [place, plate] of plates) {
-      plate.visible = !modules.has(place) || place === from
+      plate.visible = isFree(place) || place === from
     }
     moveDrag(event)
   }
+  const isFree = (place: Place) => !modules.has(place) || shown.get(place)?.out === true
   function moveDrag (event: Point2) {
     if (!drag) {
       return
@@ -534,9 +603,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const x = hit.x + drag.dx
       const z = hit.z + drag.dz
       const near = [...plates].map(([place, plate]) => ({ place, far: Math.hypot(x - plate.position.x, z - plate.position.z) })).toSorted((a, b) => a.far - b.far)[0]!
-      if (near.far < 0.2) {
+      if (near.far < (near.place === drag.from && !isFree(near.place) ? 0.2 : 0.14) || (near.far < 0.2 && near.place !== drag.from)) {
         drag.over = near.place
-        drag.taken = modules.has(near.place) && near.place !== drag.from
+        drag.taken = !isFree(near.place) && near.place !== drag.from
         stand(object, near.place)
         object.position.y = PLATE + (drag.taken ? 0.2 : 0.01)
       } else {
@@ -560,7 +629,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       plate.visible = false
     }
     if (from) {
-      stand(module.object, from)
+      putDown(module, from)
       module.object.visible = true
     } else {
       putAway(module)

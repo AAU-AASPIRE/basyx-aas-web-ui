@@ -1,3 +1,4 @@
+import type { ModuleChange } from '../live'
 import type { DockPose, Kind, LineConfig, LineModule, Network, StepTime } from './config'
 import type { Process, Scheduled } from './des'
 import type { Dock, Layout } from './layout'
@@ -22,8 +23,10 @@ const QUOTE_HOLDS = 10
 const GIVES_WAY = 3
 
 export interface Message { t: number, delay: number, from: string, to: string, type: string, lost: boolean }
-export interface StationStep { unit: number, t0: number, t1: number, fault?: boolean }
-export interface UnitStep { kind: Kind, at: string, t0: number, t1: number }
+/** ``open``: under way in a live run, ``t1`` when it will end; ``cut``: broken off at ``t1`` as its module was unplugged, else done at
+ * ``to``. */
+export interface StationStep { unit: number, t0: number, t1: number, fault?: boolean, open?: boolean, cut?: boolean, to?: number }
+export interface UnitStep { kind: Kind, at: string, t0: number, t1: number, open?: boolean }
 export interface UnitLog { n: number, shuttle: number, t0: number, t1: number | null, steps: UnitStep[], loads?: [number, number], unloads?: [number, number], rejected: boolean, givenUp?: boolean }
 /** ``corner``, ``radius``: driven through without stopping, round a corner this wide (the agents' table). */
 export interface ShuttleMove { t0: number, t1: number, a: [number, number], b: [number, number], h: number, g: number, corner?: [number, number], radius?: number }
@@ -36,6 +39,8 @@ export interface RunLog {
   stations: { id: string, kind: Kind, place: LineModule['place'], steps: StationStep[] }[]
   shuttles: { id: number, start: [number, number], moves: ShuttleMove[] }[]
   motion: Motion
+  /** Of a live run: every change of a module, where it stands and whether it is plugged in. */
+  modules?: ModuleChange[]
 }
 export interface StationUse { id: string, kind: Kind, place: LineModule['place'], used: number, done: number, down: number }
 /** What the real agents decided in a run: plans made, bookings given up for a vial above, stations changed on the way, bookings

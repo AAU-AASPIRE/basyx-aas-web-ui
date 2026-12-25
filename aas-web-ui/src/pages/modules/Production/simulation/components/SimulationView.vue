@@ -25,7 +25,15 @@
         <v-btn size="small" title="The same line in an isolator, in stainless steel" value="isolator">Isolator</v-btn>
       </v-btn-toggle>
 
-      <div v-if="played" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
+      <div v-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? 'Live: the line\'s agents, as they decide' : 'The live run, played again' }}</div>
+      <div v-else-if="log" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
+
+      <div class="asks">
+        <div v-for="module in waiting" :key="module.id" class="ask text-body-medium">
+          {{ module.id }} at {{ module.place }} waits for a reset
+          <v-btn color="primary" size="small" variant="flat" @click="live.reset(module.id)">Reset</v-btn>
+        </div>
+      </div>
 
       <div class="legend text-body-small">
         <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
@@ -60,7 +68,7 @@
         :aria-label="playing ? 'Pause' : 'Play'"
         color="primary"
         density="comfortable"
-        :disabled="!played"
+        :disabled="!log"
         :icon="playing ? 'mdi-pause' : 'mdi-play'"
         variant="flat"
         @click="toggle"
@@ -69,7 +77,7 @@
       <v-slider
         aria-label="Time in the run"
         color="primary"
-        :disabled="!played"
+        :disabled="!log"
         hide-details
         :max="Math.max(1, span)"
         :min="0"
@@ -80,6 +88,26 @@
       />
 
       <span class="clock text-body-small">{{ digits(time, 1) }} / {{ digits(span) }} s</span>
+
+      <v-btn
+        v-if="live.running.value && !live.following.value"
+        size="small"
+        variant="tonal"
+        @click="seek(span)"
+      >Back to live</v-btn>
+
+      <span v-else-if="!live.running.value" :title="liveLacks || 'The agents run the line while you watch: unplug a module, plug it in elsewhere'">
+        <v-btn
+          color="primary"
+          :disabled="Boolean(liveLacks)"
+          prepend-icon="mdi-access-point"
+          size="small"
+          variant="tonal"
+          @click="live.start()"
+        >Run live</v-btn>
+      </span>
+
+      <v-btn v-else size="small" variant="text" @click="live.close()">End it</v-btn>
 
       <v-btn-toggle
         v-model="speed"
@@ -102,7 +130,8 @@
   import { createView, MESSAGE_COLORS } from '../view'
 
   /** The line in 3D and the run played on it. */
-  const { line, played, playedBy, view, selected, hint, over, drop, time, playing, speed, showMessages, span, seek } = useSimulation()
+  const { line, log, playedBy, view, selected, hint, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks } = useSimulation()
+  const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')
   const overlay = useTemplateRef<HTMLElement>('overlay')
@@ -122,28 +151,32 @@
     if (!shown) {
       return
     }
-    if (playing.value && played.value && !shown.dragging()) {
-      time.value = time.value >= span.value ? 0 : Math.min(span.value, time.value + passed * speed.value)
+    if (!shown.dragging() || live.running.value) { // a live run does not wait for the hand
+      tick(passed)
     }
     shown.seek(time.value)
     shown.frame(now)
     request = requestAnimationFrame(frame)
   }
   function toggle () {
+    if (!playing.value && !live.running.value && time.value >= span.value) {
+      seek(0)
+    }
     playing.value = !playing.value
   }
 
   const background = computed(() => theme.current.value.dark ? '#23292d' : '#eef1f2')
   watchEffect(() => view.value?.setBackground(background.value))
   watchEffect(() => view.value?.setIsolator(look.value === 'isolator'))
-  const modules = computed(() => line.value.modules) // the same object while only something else changes
+  const modules = computed(() => live.shown.value ?? run.value?.line.modules ?? line.value.modules) // the same object while only something else changes
+  const waiting = computed(() => live.running.value ? live.now.value.filter(({ state }) => state === 'reset') : [])
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
-  watchEffect(() => view.value?.play(played.value?.log))
+  watchEffect(() => view.value?.play(log.value))
   watchEffect(() => view.value?.setSpeed(speed.value))
   watchEffect(() => view.value?.setMessages(showMessages.value))
   watch(span, end => {
-    if (time.value > end) {
+    if (time.value > end && !live.running.value) {
       time.value = 0
     }
   })
@@ -185,6 +218,10 @@
 .look { position: absolute; top: 8px; right: 8px; background: rgba(var(--v-theme-surface), .88); }
 .legend { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
 .source { position: absolute; left: 8px; bottom: 8px; padding: 6px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
+
+.asks { position: absolute; top: 8px; left: 8px; display: grid; gap: 8px; justify-items: start; }
+.ask { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .92); }
+.on-air { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #c23b2e; }
 .key { display: flex; align-items: center; gap: 6px; }
 .key i { width: 9px; height: 9px; border-radius: 50%; }
 .player { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
@@ -196,6 +233,9 @@
 .overlay :deep(.tag.module span) { color: #5a666d; }
 .overlay :deep(.tag.module[data-state=busy] span) { color: #1f706c; font-weight: 600; }
 .overlay :deep(.tag.module[data-state=fault]), .overlay :deep(.tag.module[data-state=fault] span) { background: #c23b2e; color: #fff; }
+.overlay :deep(.tag.module[data-state=soon] span), .overlay :deep(.tag.module[data-state=out] span) { font-style: italic; }
+.overlay :deep(.tag.module[data-state=asks]), .overlay :deep(.tag.module[data-state=asks] span) { background: #F07D2E; color: #1d2529; }
+.overlay :deep(.tag.module[data-state=wrong]), .overlay :deep(.tag.module[data-state=wrong] span) { background: #c23b2e; color: #fff; }
 .overlay :deep(.tag.vial) { background: #1d2529; color: #fff; border-radius: 9px; padding: 2px 7px; }
 .overlay :deep(.tag.place) { background: #3a454bcc; color: #fff; }
 .overlay :deep(.tag.place[data-state=free]), .overlay :deep(.tag.place[data-state=over]) { background: #2A918B; }

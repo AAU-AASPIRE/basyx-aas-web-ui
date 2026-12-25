@@ -14,6 +14,7 @@ import { against, cost, gather, search, ways } from './engine/experiment'
 import { lowerFirst } from './format'
 import { lineFromAas } from './fromAas'
 import { createPool, Dropped } from './pool'
+import { createLive, follow } from './useLive'
 
 /** The simulation page's state: the line on the table, what came of it, the lines kept beside it and the search.
  *
@@ -40,8 +41,9 @@ export interface Kept { config: LineConfig, outcomes: Partial<Record<Engine, Out
 /** ``checked``: the best lines on the real agents or scheduler, the best first, those that got stuck at the end; ``now``: the line on the table
  * there. */
 export interface SearchResult extends Found { now: Outcome, seconds: number, checked?: { best: Outcome[], now: Outcome } }
-/** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time), or not. */
-export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number }
+/** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time, and whether one can be watched live), or
+ * not. */
+export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number, live: boolean }
 
 const clone = (line: LineConfig): LineConfig => structuredClone(line)
 /** Whether two lines differ in more than their names. */
@@ -124,11 +126,22 @@ function createSimulation () {
   function say (text: string, wrong = false) {
     said.value = { text, wrong, shown: true }
   }
+
+  const time = ref(0)
+  const playing = ref(true)
+  const speed = ref(4)
+  const live = createLive({ line, url: () => services.value.agents.url, time, playing, speed, say })
+
   function put (next: LineConfig) {
+    live.close() // one that has ended: while one runs, nothing else changes the line
     past.value = [...past.value.slice(-60), line.value]
     line.value = next
   }
   function change (how: (line: LineConfig) => void, what = '') {
+    if (live.running.value) {
+      say('The line is running live: end that run first', true)
+      return
+    }
     const next = clone(line.value)
     how(next)
     if (next.name === LAB_NAME) {
@@ -140,18 +153,27 @@ function createSimulation () {
     }
   }
   function use (config: LineConfig) {
+    if (live.running.value) {
+      say('The line is running live: end that run first', true)
+      return
+    }
     put(clone(config))
     selected.value = undefined
     say(config.name)
   }
   function undo () {
     const before = past.value.at(-1)
-    if (before) {
+    if (before && !live.running.value) {
+      live.close()
       past.value = past.value.slice(0, -1)
       line.value = before
     }
   }
   function addModule (kind: Kind, place = freePlaces.value[0]) {
+    if (live.running.value) {
+      live.add(kind)
+      return
+    }
     if (!place) {
       say('Every place is taken')
       return
@@ -184,9 +206,14 @@ function createSimulation () {
   }
 
   function over (drag?: Drag) {
-    hint.value = drag?.taken ? (drag.from ? `Let go: ${drag.from} and ${drag.over} change places` : `${drag.over} is taken`) : ''
+    hint.value = drag?.taken ? (drag.from && !live.running.value ? `Let go: ${drag.from} and ${drag.over} change places` : `${drag.over} is taken`) : ''
   }
-  function drop ({ kind, from, over: to, taken }: Drag) {
+  function drop (drag: Drag) {
+    if (live.running.value) {
+      live.drop(drag)
+      return
+    }
+    const { kind, from, over: to, taken } = drag
     if (to && to === from) {
       return
     }
@@ -219,7 +246,7 @@ function createSimulation () {
   const real = { agents: createAgents(urls.agents), scheduler: createAgents(urls.scheduler) }
   const REALS = Object.keys(real) as Real[]
   const engine = ref<Wanted>(stored.engine)
-  const services = ref<Record<Real, Service>>({ agents: { state: 'asking', url: '', workers: 0 }, scheduler: { state: 'asking', url: '', workers: 0 } })
+  const services = ref<Record<Real, Service>>({ agents: { state: 'asking', url: '', workers: 0, live: false }, scheduler: { state: 'asking', url: '', workers: 0, live: false } })
   /** What a line runs on: its own control when that is asked for and its service is there. */
   function engineFor ({ control }: LineConfig): Engine {
     return engine.value === 'real' && control !== 'central' && services.value[control].state === 'there' ? control : 'model'
@@ -235,9 +262,9 @@ function createSimulation () {
     clearTimeout(again[by])
     const url = urls[by]()
     try {
-      services.value[by] = { state: 'there', url, workers: await real[by].workers() }
+      services.value[by] = { state: 'there', url, ...await real[by].about() }
     } catch {
-      services.value[by] = { state: 'away', url, workers: 0 }
+      services.value[by] = { state: 'away', url, workers: 0, live: false }
       if (!closed) {
         again[by] = setTimeout(() => engine.value === 'real' && needed.value.includes(by) && void findService(by), AGAIN)
       }
@@ -305,7 +332,9 @@ function createSimulation () {
           if (result.log) {
             played.value = result
             playedBy.value = by
-            time.value = 0
+            if (!live.run.value) {
+              time.value = 0
+            }
           }
           if (runs.length > 1) { // one alone says nothing of how far they spread
             outcome.value = gather(config, runs.toSorted((a, b) => a.seed - b.seed), by)
@@ -571,14 +600,38 @@ function createSimulation () {
 
   // The player ---------------------------------------------------------------------------------------------------------------
 
-  const time = ref(0)
-  const playing = ref(true)
-  const speed = ref(4)
   const showMessages = ref(true)
-  const span = computed(() => played.value?.span ?? 0)
+  /** What is shown: the live run while there is one, else the one played. */
+  const log = computed(() => live.run.value?.log ?? played.value?.log)
+  const span = computed(() => live.run.value?.log ? live.run.value.t : played.value?.span ?? 0)
   function seek (t: number) {
     time.value = Math.max(0, Math.min(span.value, t))
+    live.following.value = t >= span.value - 0.05
   }
+  /** The time shown, ``passed`` s of the wall clock later. */
+  function tick (passed: number) {
+    if (!playing.value || !log.value) {
+      return
+    }
+    if (live.running.value) {
+      time.value = live.following.value ? follow(time.value, span.value, passed, speed.value) : Math.min(span.value, time.value + passed * speed.value)
+    } else if (live.run.value && time.value >= span.value) {
+      playing.value = false // it was watched to its end
+    } else {
+      time.value = time.value >= span.value ? 0 : Math.min(span.value, time.value + passed * speed.value)
+    }
+  }
+  /** Why the line cannot be run live, if it cannot. */
+  const liveLacks = computed(() => {
+    const { state, live: offered } = services.value.agents
+    if (line.value.control !== 'agents') {
+      return 'Only the agents run a line live: choose them under Run by'
+    }
+    if (state !== 'there') {
+      return engine.value === 'real' ? 'The simulation service does not answer' : 'The quick model does not run live: choose the real agents'
+    }
+    return offered ? lacks(line.value)[0] ?? '' : 'The simulation service is an older one, without live runs'
+  })
 
   function rename (name: string) {
     line.value = { ...line.value, name: name.trim().slice(0, 80) || 'A line' }
@@ -620,7 +673,7 @@ function createSimulation () {
     kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading,
-    time, playing, speed, showMessages, span, seek,
+    log, time, playing, speed, showMessages, span, seek, tick, live, liveLacks,
   }
 }
 

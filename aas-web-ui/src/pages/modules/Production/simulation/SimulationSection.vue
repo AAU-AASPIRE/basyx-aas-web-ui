@@ -7,16 +7,27 @@
       </div>
 
       <v-spacer />
-      <v-btn :disabled="past.length === 0" prepend-icon="mdi-undo" variant="text" @click="undo">Undo</v-btn>
-      <v-btn prepend-icon="mdi-flask-outline" variant="text" @click="use(labLine())">The lab's line</v-btn>
-      <v-btn :loading="reading" prepend-icon="mdi-database-arrow-down-outline" variant="text" @click="readAas">From the AASs</v-btn>
+      <v-btn :disabled="past.length === 0 || live.running.value" prepend-icon="mdi-undo" variant="text" @click="undo">Undo</v-btn>
+      <v-btn :disabled="live.running.value" prepend-icon="mdi-flask-outline" variant="text" @click="use(labLine())">The lab's line</v-btn>
+
+      <v-btn
+        :disabled="live.running.value"
+        :loading="reading"
+        prepend-icon="mdi-database-arrow-down-outline"
+        variant="text"
+        @click="readAas"
+      >From the AASs</v-btn>
     </div>
 
     <div class="page">
       <div class="left">
         <CatalogueCard />
-        <ModuleCard />
-        <SettingsCard />
+        <LivePanel />
+
+        <template v-if="!live.running.value">
+          <ModuleCard />
+          <SettingsCard />
+        </template>
       </div>
 
       <div class="middle">
@@ -97,6 +108,7 @@
 <script setup lang="ts">
   import CatalogueCard from './components/CatalogueCard.vue'
   import ComparePanel from './components/ComparePanel.vue'
+  import LivePanel from './components/LivePanel.vue'
   import ModuleCard from './components/ModuleCard.vue'
   import ResultPanel from './components/ResultPanel.vue'
   import RunMessages from './components/RunMessages.vue'
@@ -107,7 +119,7 @@
   import { labLine, parseLine } from './engine/config'
   import { provideSimulation } from './useSimulation'
 
-  const { line, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas } = provideSimulation()
+  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas } = provideSimulation()
   const tab = ref<'result' | 'compare' | 'search'>('result')
   const below = ref<'timeline' | 'messages'>('timeline')
   const file = useTemplateRef<HTMLInputElement>('file')
@@ -143,7 +155,12 @@
       event.preventDefault()
       undo()
     } else if (event.key === 'Delete' && selected.value) {
-      removeModule(selected.value)
+      const module = live.running.value ? live.at(selected.value) : undefined
+      if (module) {
+        live.unplug(module.id)
+      } else {
+        removeModule(selected.value)
+      }
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey))

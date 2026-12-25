@@ -92,10 +92,10 @@ export function createAgents (url: () => string) {
     return found
   }
 
-  /** How many runs it does at a time. */
-  async function workers (): Promise<number> {
-    const { workers } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
-    return workers
+  /** How many runs it does at a time, and whether a run can be watched as it is computed. */
+  async function about (): Promise<{ workers: number, live: boolean }> {
+    const { workers, live = false } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
+    return { workers, live }
   }
 
   /** The line's runs with these seeds, in their order. */
@@ -114,6 +114,6 @@ export function createAgents (url: () => string) {
     return found.toSorted((a, b) => a.seed - b.seed)
   }
 
-  return { workers, runs }
+  return { about, runs }
 }
 export type Agents = ReturnType<typeof createAgents>

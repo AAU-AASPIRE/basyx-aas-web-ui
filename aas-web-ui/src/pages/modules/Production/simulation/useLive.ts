@@ -1,0 +1,173 @@
+import type { Kind, LineConfig, Place } from './engine/config'
+import type { RunLog, RunResult } from './engine/run'
+import type { Began, ModuleState, Standing, Watched } from './live'
+import type { Drag } from './view'
+import type { Ref, ShallowRef } from 'vue'
+import { dockOf, KINDS, moduleNames, PLACE_NAMES } from './engine/config'
+import { atTheirPlaces, emptyLog, grow, lineAfter, nextName, standingAt, watchLive } from './live'
+
+/** The live run of the page: its log as it grows, the clock that follows it, and what a person does to its modules. */
+
+export interface LiveRun {
+  /** ``beginning``: the service lays the line out; ``ended``: the batch is done, the run can be played again; ``broken``: no more comes. */
+  state: 'beginning' | 'running' | 'ended' | 'broken'
+  line: LineConfig
+  /** What has been told, and up to when. */
+  t: number
+  log?: RunLog
+  counts: Record<string, number>
+  result?: RunResult
+  why?: string
+}
+
+/** The picture follows so many seconds of the wall clock behind what is told last (a row comes every 0.2 s), and jumps there once it is
+ * further behind than this. */
+const BEHIND = 0.4
+const TOO_FAR = 3
+
+/** The time shown after ``passed`` s of the wall clock: at the run's speed, a little quicker or slower to stay behind ``told``, and never
+ * past it. */
+export function follow (time: number, told: number, passed: number, speed: number): number {
+  const behind = (told - time) / speed
+  if (behind > TOO_FAR || behind < 0) {
+    return Math.max(0, told - BEHIND * speed)
+  }
+  return Math.min(told, time + passed * speed * Math.min(1.5, Math.max(0, 1 + 0.6 * (behind - BEHIND))))
+}
+
+export interface LiveNeeds {
+  line: ShallowRef<LineConfig>
+  url: () => string
+  time: Ref<number>
+  playing: Ref<boolean>
+  speed: Ref<number>
+  say: (text: string, wrong?: boolean) => void
+}
+
+export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds) {
+  const run = shallowRef<LiveRun>()
+  /** The picture follows the run; not after the slider was moved back. */
+  const following = ref(true)
+  const running = computed(() => run.value?.state === 'beginning' || run.value?.state === 'running')
+  let watched: Watched | undefined
+
+  function set (values: Partial<LiveRun>) {
+    run.value = { ...run.value!, ...values }
+  }
+  function start () {
+    close()
+    const config = structuredClone(line.value)
+    run.value = { state: 'beginning', line: config, t: 0, counts: {} }
+    following.value = true
+    playing.value = true
+    watched = watchLive(url(), config, 1 + Math.floor(Math.random() * 1e6), speed.value, {
+      began: (began: Began) => {
+        time.value = 0
+        set({ state: 'running', log: emptyLog(began) })
+      },
+      row: row => {
+        const { log, counts } = run.value!
+        set({ t: row.t, log: grow(log!, row), counts: { ...counts, ...row.counts } })
+        for (const { text, wrong } of row.said ?? []) {
+          say(text, wrong)
+        }
+      },
+      ended: result => {
+        const log = result.log && atTheirPlaces({ ...result.log, problems: result.problems ?? [] })
+        set({ state: 'ended', result, t: result.span || run.value!.t, log: log ?? run.value!.log, why: result.ok ? undefined : result.why })
+      },
+      broke: why => {
+        set({ state: 'broken', why })
+        playing.value = false
+        say(why, true)
+      },
+    })
+  }
+  /** Ends the run where it is, or puts one that has ended away. */
+  function close () {
+    watched?.close()
+    watched = undefined
+    if (run.value) {
+      run.value = undefined
+      time.value = 0
+      playing.value = true
+    }
+  }
+  /** The line as the run left it. */
+  const left = () => run.value?.log ? lineAfter(run.value.line, run.value.log) : undefined
+
+  watch(playing, on => running.value && watched?.order({ do: on ? 'go' : 'pause' }))
+  watch(speed, value => running.value && watched?.order({ do: 'speed', speed: value }))
+
+  // What stands where ----------------------------------------------------------------------------------------------------------
+
+  const changes = computed(() => run.value?.log?.modules ?? [])
+  const told = computed(() => changes.value.filter(({ t }) => t <= time.value).length)
+  /** The same list as before while nothing in it is another: a row comes five times a second. */
+  const kept = (found: Standing[], before?: Standing[]) => before && JSON.stringify(before) === JSON.stringify(found) ? before : found
+  /** The modules at the time shown, once the run has told of them. */
+  const shown = computed<Standing[] | undefined>(before => {
+    const { log } = run.value ?? {}
+    return log && changes.value.length > 0 ? kept(standingAt(log, changes.value[told.value - 1]?.t ?? 0), before) : undefined
+  })
+  /** The modules as they are now, which is what orders are about. */
+  const now = computed<Standing[]>(before => {
+    const { log } = run.value ?? {}
+    return kept(log && changes.value.length > 0 ? standingAt(log, Infinity) : [], before)
+  })
+  const at = (place?: Place) => now.value.find(module => module.place === place && !module.out) ?? now.value.find(module => module.place === place)
+  const free = computed(() => PLACE_NAMES.filter(place => now.value.every(module => module.place !== place || module.out)))
+
+  // What a person does ---------------------------------------------------------------------------------------------------------
+
+  function act (what: () => void) {
+    if (run.value?.state === 'running') {
+      following.value = true // what follows is seen
+      playing.value = true
+      what()
+    }
+  }
+  const unplug = (id: string) => act(() => watched!.order({ do: 'unplug', id }))
+  const reset = (id: string) => act(() => watched!.order({ do: 'reset', id }))
+  /** Plugs a module in, unplugged first if it is not. */
+  function plug ({ id, kind, out }: Standing, place: Place) {
+    act(() => {
+      if (!out) {
+        watched!.order({ do: 'unplug', id })
+      }
+      watched!.order({ do: 'plug', id, dock: dockOf(kind, place) })
+    })
+  }
+  function add (kind: Kind, place = free.value.find(place => !at(place)) ?? free.value[0]) {
+    if (!place) {
+      say('Every place is taken')
+      return
+    }
+    const { mean, spread } = KINDS[kind].time
+    const id = nextName(kind, [...moduleNames(run.value!.line.modules), ...now.value.map(module => module.id)])
+    act(() => watched!.order({ do: 'add', module: { id, kind, dock: dockOf(kind, place), seconds: mean, spread } }))
+  }
+  /** A module dragged: off the table is unplugged, onto a place is plugged in there. */
+  function drop ({ kind, from, over, taken }: Drag) {
+    const module = at(from)
+    if (over && taken) {
+      say(`${over} is taken. Unplug its module first`)
+    } else if (!from) {
+      if (over) {
+        add(kind, over)
+      }
+    } else if (module && over && (module.out || over !== from)) {
+      plug(module, over)
+    } else if (module && !over && !module.out) {
+      unplug(module.id)
+    }
+  }
+
+  onScopeDispose(() => watched?.close())
+  return { run, running, following, start, close, left, shown, now, free, at, unplug, plug, reset, add, drop }
+}
+export type LiveState = ReturnType<typeof createLive>
+/** How a state is marked: at work, something a person has to do, something wrong, or on its way. */
+export function markOf (state: ModuleState): 'good' | 'asks' | 'wrong' | 'soon' | 'out' {
+  return ({ 'on': 'good', 'reset': 'asks', 'no dock': 'wrong', 'unplugged': 'out' } as const)[state as 'on'] ?? 'soon'
+}
