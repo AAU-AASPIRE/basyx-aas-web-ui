@@ -181,6 +181,10 @@ export interface LineView {
   controller?: Controller
   orders?: LineOrder[]
   orders_why?: string
+  /** The order being released: the order manager plans first how its resources come up. */
+  starting?: { order: number, since: number }
+  /** The order whose release failed after its command was answered, and why. */
+  not_started?: { order: number, why: string }
 }
 
 /** What each command does, by who is in charge: the agents, or bt-controller with the order manager. */
@@ -206,6 +210,19 @@ export const HELP: Record<LineView['orchestrator'], Record<string, string>> = {
 /** An order in a list: "Order0078: 6 × Vial2mL". */
 export function orderLabel (order: LineOrder): string {
   return `Order${String(order.number).padStart(4, '0')}: ${order.quantity} × ${order.product}`
+}
+
+/** What becomes of a start: being prepared, or why it did not begin; empty where there is nothing to say. */
+export function startLabel (view: Pick<LineView, 'starting' | 'not_started' | 'orders'> | undefined): string {
+  const name = (order: number) => `Order${String(order).padStart(4, '0')}`
+  if (view?.starting) {
+    return `${name(view.starting.order)} is being prepared since ${new Date(view.starting.since * 1000).toLocaleTimeString()}: how its machines come up is planned first, which can take minutes. Abort calls it off.`
+  }
+  const preparing = view?.orders?.find(order => order.state === 'Scheduled')
+  if (preparing) {
+    return `The machines for ${name(preparing.number)} are being brought up.`
+  }
+  return view?.not_started ? `${name(view.not_started.order)} did not start: ${view.not_started.why}` : ''
 }
 
 /** How far the batch is: "2 of 6 units done, 3 on the line, 1 failed"; empty without one. */

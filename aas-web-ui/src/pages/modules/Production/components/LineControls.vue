@@ -71,6 +71,7 @@
         <template v-if="view?.orders_why">{{ view.orders_why }}. </template>
         <template v-else-if="!running">{{ checked.length > 0 ? `Ready to start: ${checked.map(orderLabel).join('; ')}.` : 'None is checked: place one first.' }}</template>
         <router-link class="ml-1" :to="`${BASE}/orders`">Orders</router-link>
+        <div v-if="start" :class="view?.not_started ? 'text-error' : undefined">{{ start }}</div>
       </template>
     </div>
 
@@ -145,7 +146,7 @@
 
 <script setup lang="ts">
   import type { CommandEntry, UnitMode } from '../gateway'
-  import { batchLabel, HELP, lastReason, machineChips, machinesSummary, machineState, notFollowed, notReady, orderLabel } from '../gateway'
+  import { batchLabel, HELP, lastReason, machineChips, machinesSummary, machineState, notFollowed, notReady, orderLabel, startLabel } from '../gateway'
   import { stateColor } from '../health'
   import { BASE } from '../sections'
   import { useGateway } from '../useGateway'
@@ -158,6 +159,7 @@
   const checked = computed(() => (view.value?.orders ?? []).filter(item => item.state === 'Checked'))
   const running = computed(() => view.value?.orders?.find(item => item.state !== 'Checked'))
   const batch = computed(() => running.value || view.value?.controller?.batch?.running ? batchLabel(view.value?.controller) : '')
+  const start = computed(() => startLabel(view.value))
   const reason = computed(() => view.value ? lastReason(view.value) : '')
 
   // PackML on the line's level (plan-web-ui.md 4); the gateway says which it takes now.
