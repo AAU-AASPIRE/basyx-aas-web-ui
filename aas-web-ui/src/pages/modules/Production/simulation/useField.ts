@@ -17,6 +17,8 @@ export interface Real {
   /** How long that took the last times it was seen, s. */
   took: { mean: number, spread: number, n: number } | null
   sensors: Record<string, number | boolean>
+  /** Where its axis was, mm, and when by its controller's clock (s since 1970). */
+  axis?: { at: number, mm: number } | null
 }
 
 export const EXECUTE = 6

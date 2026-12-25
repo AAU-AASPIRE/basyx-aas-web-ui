@@ -8,11 +8,11 @@ import { EXECUTE, readings, stateName } from './useField'
 
 export type RobotName = 'load' | 'unload' | 'scrap'
 export interface Mark { text: string, mark: string }
-/** ``down``: the tool below its home, m; ``turn`` in degrees, x and y in mm. */
+/** Who is where and in what state; where they are at every moment is in the ``Tracks``. */
 export interface Shadow {
-  modules: Partial<Record<Place, Mark & { down: number }>>
+  modules: Partial<Record<Place, Mark & { aas?: string }>>
   robots: Partial<Record<RobotName, Mark & { name: string }>>
-  shuttles: { id: number, x: number, y: number, turn: number, unit?: string }[]
+  shuttles: { id: number, unit?: string }[]
 }
 
 const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', scrapping: 'scrap' }
@@ -37,8 +37,7 @@ export function shadowOf (modules: LineModule[], reals: Real[], table?: TableMes
   const shadow: Shadow = { modules: {}, robots: {}, shuttles: [] }
   for (const { place, aas } of modules) {
     const real = reals.find(real => real.aas === aas)
-    const at = real?.connected ? real.sensors['LinearAxis/ActualPosition'] : 0
-    shadow.modules[place] = { ...marked(real), down: typeof at === 'number' ? Math.max(0, at / 1000) : 0 }
+    shadow.modules[place] = { ...marked(real), aas }
   }
   for (const real of reals) {
     const robot = ROBOT_KINDS[real.kind]
@@ -46,16 +45,6 @@ export function shadowOf (modules: LineModule[], reals: Real[], table?: TableMes
       shadow.robots[robot] = { name: real.kind.charAt(0).toUpperCase() + real.kind.slice(1), ...marked(real) }
     }
   }
-  shadow.shuttles = boardShuttles(table).map(({ number, x, y, rz, product }) => ({ id: number, x, y, turn: rz, ...(product && { unit: product }) }))
+  shadow.shuttles = boardShuttles(table).map(({ number, product }) => ({ id: number, ...(product && { unit: product }) }))
   return shadow
-}
-
-/** The next value of something followed: most of the way there in 0.15 s, at once when it is far off. */
-export function nearer (from: number, to: number, passed: number, far: number): number {
-  return Math.abs(to - from) > far ? to : to + (from - to) * Math.exp(-passed / 0.05)
-}
-/** The same for a turn in degrees, the short way round. */
-export function turnNearer (from: number, to: number, passed: number): number {
-  const left = ((to - from) % 360 + 540) % 360 - 180
-  return nearer(to - left, to, passed, 181)
 }

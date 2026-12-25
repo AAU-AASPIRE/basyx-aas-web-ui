@@ -173,7 +173,7 @@
   import ResetButton from './ResetButton.vue'
 
   /** The line in 3D and the run played on it. */
-  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, shadowSays, realModules } = useSimulation()
+  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, tracks, shadowSays, realModules } = useSimulation()
   const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')
@@ -228,7 +228,7 @@
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
   watchEffect(() => view.value?.play(shadowing.value ? undefined : log.value))
-  watchEffect(() => view.value?.follow(shadowing.value ? shadow.value : undefined))
+  watchEffect(() => view.value?.follow(shadowing.value ? shadow.value : undefined, tracks))
   watchEffect(() => view.value?.setSpeed(speed.value))
   watchEffect(() => view.value?.setMessages(showMessages.value))
   watch(span, end => {

@@ -15,6 +15,7 @@ import { against, cost, gather, search, ways } from './engine/experiment'
 import { lowerFirst } from './format'
 import { lineFromAas } from './fromAas'
 import { createPool, Dropped } from './pool'
+import { createTracks } from './tracks'
 import { createField, followAll } from './useField'
 import { createLive, follow } from './useLive'
 
@@ -134,6 +135,8 @@ function createSimulation () {
   /** The real line is shown as its data has it, instead of the simulated one. */
   const shadowing = ref(false)
   const shadow = shallowRef<Shadow>()
+  /** Where everything on the real line is at every moment. */
+  const tracks = createTracks()
   /** The modules of the real line where the AASs place them, and what is told of the line in a few words. */
   const realModules = shallowRef<Shown[]>([])
   const shadowSays = ref('')
@@ -732,7 +735,7 @@ function createSimulation () {
     kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading, fromAas,
-    shadowing, shadow, shadowSays, realModules, services, field, followed, fieldLacks, useReal,
+    shadowing, shadow, tracks, shadowSays, realModules, services, field, followed, fieldLacks, useReal,
     log, time, playing, speed, showMessages, span, seek, tick, live, liveLacks,
   }
 }

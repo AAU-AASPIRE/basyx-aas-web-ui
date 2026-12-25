@@ -24,6 +24,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
     simulation: stored('production.simulator') || `http://${host}:8097`,
     scheduler: stored('production.scheduler') || `http://${host}:8099`,
     topic: `aaspire/${LINE}/table`,
+    robots: `aaspire/${LINE}/robot`,
   }
 }
 
@@ -38,6 +39,21 @@ export function parseTable (text: string): TableMessage | undefined {
   try {
     const found = JSON.parse(text)
     return found && typeof found === 'object' && Array.isArray(found.shuttles) && found.table ? found as TableMessage : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** What moves, as fast as it is measured: on ``.../table/motion`` the shuttles (planar/motion.py; x, y and turn of each in mm and degrees), on
+ * ``aaspire/<line>/robot/<Module>/motion`` a robot's joints (modpy/motion.py; ``axes``, degrees). ``at``: the source's clock at the first
+ * sample, s; ``ms``: each sample's time after it; ``of``: their numbers one after the other. Sent only while something moves. */
+export interface Batch { at: number, ms: number[], of: Record<string, number[]> }
+
+export function parseBatch (text: string): Batch | undefined {
+  const numbers = (value: unknown) => Array.isArray(value) && value.every(one => typeof one === 'number')
+  try {
+    const found = JSON.parse(text)
+    return found && typeof found.at === 'number' && numbers(found.ms) && found.of && Object.values(found.of).every(one => numbers(one)) ? found as Batch : undefined
   } catch {
     return undefined
   }

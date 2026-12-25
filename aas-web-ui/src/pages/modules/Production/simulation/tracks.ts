@@ -1,0 +1,121 @@
+import type { Batch, TableMessage } from '../live'
+import type { Real } from './useField'
+
+/** Where the real things were when, by the clocks of those who measured it, so that the picture can go smoothly between two values and
+ * nothing depends on how long a message took. The picture is half a second behind: by then the next value is there. */
+
+const BEHIND = 0.5
+/** After a longer silence something stood still until so long before its next value: who has nothing new to say says nothing. */
+const HOLDS = 0.5
+const KEEPS = 2
+const JUMPS = 5
+
+interface Sample { at: number, values: number[], fine: boolean }
+
+/** The values of one source, which has one clock. ``turns``: which of a sample's numbers are angles that go round (degrees). */
+export function createFeed (turns: number[] = []) {
+  const tracks = new Map<string, Sample[]>()
+  /** This page's clock less the source's, with the shortest way a message took. */
+  let lag: number | undefined
+
+  /** ``samples`` of one thing in the order of their times (s), here at ``now`` (s of this page's clock). ``fine``: measured often, each with
+   * its own time; between them no other is taken. */
+  function push (id: string, samples: { at: number, values: number[] }[], now: number, fine = true) {
+    const first = samples[0]
+    const last = samples.at(-1)
+    if (!first || !last) {
+      return
+    }
+    const took = now - last.at
+    lag = lag === undefined || took < lag ? took : lag + 0.01 * (took - lag)
+    const known = tracks.get(id) ?? []
+    const newest = known.at(-1)
+    if (newest && last.at < newest.at - JUMPS) {
+      known.length = 0 // its clock was set back
+    } else if (newest && !fine && last.at <= newest.at + (newest.fine ? 0.15 : 0)) {
+      return
+    }
+    const shown = now - lag - BEHIND - KEEPS
+    const kept = known.filter(({ at }, i) => at < first.at && (known[i + 1]?.at ?? Infinity) > shown)
+    tracks.set(id, [...kept, ...samples.map(({ at, values }) => ({ at, values, fine }))])
+  }
+
+  /** The values shown at ``now``. */
+  function at (id: string, now: number): number[] | undefined {
+    const samples = tracks.get(id)
+    if (!samples || lag === undefined) {
+      return undefined
+    }
+    const time = now - lag - BEHIND
+    const next = samples.findIndex(sample => sample.at > time)
+    if (next <= 0) {
+      return (next === 0 ? samples[0] : samples.at(-1))!.values
+    }
+    const [a, b] = [samples[next - 1]!, samples[next]!]
+    const from = Math.max(a.at, b.at - HOLDS)
+    const part = Math.max(0, (time - from) / (b.at - from))
+    return a.values.map((value, i) => {
+      const left = b.values[i]! - value
+      return value + part * (turns.includes(i) ? ((left % 360) + 540) % 360 - 180 : left)
+    })
+  }
+  return { push, at }
+}
+
+/** A batch's samples of one thing, ``size`` numbers each. */
+function samplesOf ({ at, ms, of }: Batch, id: string, size: number) {
+  const values = of[id] ?? []
+  return values.length === ms.length * size ? ms.map((after, i) => ({ at: at + after / 1000, values: values.slice(i * size, (i + 1) * size) })) : []
+}
+
+/** Everything that moves on the real line. */
+export function createTracks (clock = () => performance.now() / 1000) {
+  const table = createFeed([2])
+  const feeds = new Map<string, ReturnType<typeof createFeed>>() // a robot, a module's axis: each has its own controller's clock
+  const feed = (id: string) => {
+    const found = feeds.get(id) ?? createFeed()
+    feeds.set(id, found)
+    return found
+  }
+  /** The highest speed of a shuttle seen, mm/s: held for a tenth of a second at least. */
+  const fastest = ref(0)
+
+  function told ({ at, shuttles }: TableMessage) {
+    for (const { id, x, y, rz } of shuttles) {
+      if ([x, y, rz].every(value => Number.isFinite(value))) {
+        table.push(String(id), [{ at, values: [x!, y!, rz!] }], clock(), false)
+      }
+    }
+  }
+  function moved (batch: Batch) {
+    for (const id of Object.keys(batch.of)) {
+      const samples = samplesOf(batch, id, 3)
+      table.push(id, samples, clock())
+      const [a, b] = [samples[0], samples.at(-1)]
+      if (a && b && b.at - a.at >= 0.08) {
+        fastest.value = Math.max(fastest.value, Math.hypot(b.values[0]! - a.values[0]!, b.values[1]! - a.values[1]!) / (b.at - a.at))
+      }
+    }
+  }
+  const robotMoved = (module: string, batch: Batch) => feed(`robot ${module}`).push('axes', samplesOf(batch, 'axes', 6), clock())
+  /** A module's axis, with the time its controller gives; from a service that does not pass it on, when it came. */
+  function followed ({ aas, connected, axis, sensors }: Real) {
+    const mm = axis?.mm ?? sensors['LinearAxis/ActualPosition']
+    if (connected && typeof mm === 'number') {
+      feed(aas).push('axis', [{ at: axis?.at ?? clock(), values: [mm] }], clock(), false)
+    }
+  }
+  return {
+    fastest: readonly(fastest),
+    told,
+    moved,
+    robotMoved,
+    followed,
+    shuttle: (id: number, now = clock()) => table.at(String(id), now),
+    /** mm below its home. */
+    axis: (aas: string, now = clock()) => feeds.get(aas)?.at('axis', now)?.[0],
+    /** The six joints' angles, degrees, as the robot has them. */
+    joints: (module: string, now = clock()) => feeds.get(`robot ${module}`)?.at('axes', now),
+  }
+}
+export type Tracks = ReturnType<typeof createTracks>

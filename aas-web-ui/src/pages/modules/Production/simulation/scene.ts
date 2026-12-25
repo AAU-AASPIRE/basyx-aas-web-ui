@@ -384,6 +384,8 @@ export interface RobotObject {
   grip: (open: number) => void
   /** What it holds put at x, y, z of the scene. */
   reach: (x: number, y: number, z: number) => void
+  /** Its joints at these angles, as the controller gives them (KRL's ``$AXIS_ACT``, degrees): its 1st, 4th and 6th turn the other way than here. */
+  hold: (axes: number[]) => void
 }
 
 /** The robot's links in its joints' frames, when the CAD's are not there. */
@@ -463,16 +465,20 @@ export function createRobot (turned: number): RobotObject {
     }
   }
   grip(0)
-  const target = new THREE.Vector3()
-  const reach = (x: number, y: number, z: number) => {
-    base.updateWorldMatrix(true, false)
-    base.worldToLocal(target.set(x, y, z))
-    for (const [i, frame] of robotFrames(robotAngles(target.x, target.y, target.z)).entries()) {
+  const turn = (angles: number[]) => {
+    for (const [i, frame] of robotFrames(angles).entries()) {
       joints[i + 1]!.matrix.copy(frame)
     }
     object.updateMatrixWorld(true)
   }
-  return { object, vial, grip, reach }
+  const target = new THREE.Vector3()
+  const reach = (x: number, y: number, z: number) => {
+    base.updateWorldMatrix(true, false)
+    base.worldToLocal(target.set(x, y, z))
+    turn(robotAngles(target.x, target.y, target.z))
+  }
+  const hold = (axes: number[]) => turn(axes.map((angle, i) => [0, 3, 5].includes(i) ? -angle : angle))
+  return { object, vial, grip, reach, hold }
 }
 
 // The nests ------------------------------------------------------------------------------------------------------------

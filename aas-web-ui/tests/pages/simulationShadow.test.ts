@@ -2,11 +2,15 @@ import type { TableMessage } from '../../src/pages/modules/Production/live'
 import type { LineModule } from '../../src/pages/modules/Production/simulation/engine/config'
 import type { Real } from '../../src/pages/modules/Production/simulation/useField'
 import { flushPromises } from '@vue/test-utils'
+import { Vector3 } from 'three'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref, shallowRef } from 'vue'
+import { parseBatch } from '../../src/pages/modules/Production/live'
 import { lineRequest } from '../../src/pages/modules/Production/simulation/agents'
 import { dockOf, labLine, parseLine } from '../../src/pages/modules/Production/simulation/engine/config'
-import { nearer, shadowOf, turnNearer } from '../../src/pages/modules/Production/simulation/shadow'
+import { createRobot } from '../../src/pages/modules/Production/simulation/scene'
+import { shadowOf } from '../../src/pages/modules/Production/simulation/shadow'
+import { createTracks } from '../../src/pages/modules/Production/simulation/tracks'
 import { about, candidates, createField, followAll } from '../../src/pages/modules/Production/simulation/useField'
 import { createLive } from '../../src/pages/modules/Production/simulation/useLive'
 
@@ -92,20 +96,91 @@ describe('the digital shadow', () => {
   it('shows every module and shuttle as its data has it', () => {
     const modules: LineModule[] = [{ kind: 'filling', place: 'N2', aas: filling.aas }, { kind: 'stoppering', place: 'E3', aas: second.aas }, { kind: 'inspection', place: 'E2', aas: inspection.aas }, { kind: 'capping', place: 'N1', aas: 'aas/other' }]
     const shadow = shadowOf(modules, reals, table)
-    expect(shadow.modules.N2).toEqual({ text: 'Filling, axis 40.0 mm', mark: 'busy', down: 0.04 })
+    expect(shadow.modules.N2).toEqual({ text: 'Filling, axis 40.0 mm', mark: 'busy', aas: filling.aas })
     expect(shadow.modules.E3).toMatchObject({ text: 'Aborted', mark: 'fault' })
-    expect(shadow.modules.E2).toMatchObject({ text: 'out of reach', mark: 'out', down: 0 })
+    expect(shadow.modules.E2).toMatchObject({ text: 'out of reach', mark: 'out' })
     expect(shadow.modules.N1).toMatchObject({ text: 'not followed' })
     expect(shadow.robots).toEqual({ load: { name: 'Loading', text: 'Stopped', mark: 'soon' } })
-    expect(shadow.shuttles).toEqual([{ id: 1, x: 120, y: 360, turn: 90, unit: 'vial#3' }]) // one without a pose is not guessed at
+    expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3' }]) // one without a pose is not guessed at
     expect(shadowOf(modules, reals).shuttles).toEqual([])
   })
+})
 
-  it('goes after what is told, the short way round', () => {
-    expect(nearer(0, 10, 0.05, 60)).toBeCloseTo(10 - 10 / Math.E)
-    expect(nearer(0, 300, 0.01, 60)).toBe(300)
-    expect(turnNearer(179, -179, 0)).toBeCloseTo(-181)
-    expect(turnNearer(-181, -179, 1)).toBeCloseTo(-179)
+describe('what moves on the real line', () => {
+  /** The source's clock is 1000 s ahead of the page's, a message takes 20 ms. */
+  const AHEAD = 1000
+  let now = 0
+  const tracks = () => createTracks(() => now)
+  const pose = (at: number, x: number, rz = 0) => ({ at: at + AHEAD, table: { name: 'T', state: 'Execute' }, shuttles: [{ id: 1, name: 'S1', state: 'Execute', x, y: 60, rz }] }) as TableMessage
+
+  it('is shown where it was half a second ago by the clock of who measured it, however the messages came', () => {
+    const line = tracks()
+    now = 0.02
+    line.told(pose(0, 100))
+    for (let i = 0; i < 10; i++) { // 1000 mm/s from 9.98 s on, a sample every 20 ms, a batch every 100 ms, each some time under way
+      const from = 9.98 + 0.1 * i
+      now = from + 0.1 + (i % 3 === 0 ? 0.02 : 0.19)
+      line.moved({ at: from + AHEAD, ms: [0, 20, 40, 60, 80, 100], of: { 1: [0, 20, 40, 60, 80, 100].flatMap(ms => [100 + 100 * i + ms, 60, 0]) } })
+    }
+    for (const time of [10, 10.333, 10.5, 10.91]) {
+      const [x] = line.shuttle(1, time + 0.02 + 0.5)!
+      expect(Math.abs(x! - (100 + 1000 * (time - 9.98)))).toBeLessThan(3) // 3 ms
+    }
+    expect(line.shuttle(1, 8)).toEqual([100, 60, 0]) // it stood until it moved
+    expect(line.shuttle(1, 99)![0]).toBe(1100)
+    expect(line.fastest.value).toBeCloseTo(1000)
+  })
+
+  it('needs no fast channel: the states of an older controller will do', () => {
+    const line = tracks()
+    for (const [at, x, rz] of [[0, 100, 179], [5, 110, 179], [5.1, 120, -179]] as const) {
+      now = at + 0.02
+      line.told(pose(at, x, rz))
+    }
+    expect(line.shuttle(1, 4.4 + 0.52)![0]).toBe(100) // nothing was said for five seconds: it stood
+    const [x, , turn] = line.shuttle(1, 5.05 + 0.52)!
+    expect([x, turn]).toEqual([expect.closeTo(115), expect.closeTo(180)]) // the short way round
+    expect(line.shuttle(2, 5)).toBeUndefined()
+  })
+
+  it('is a module\'s axis by its controller\'s time, or when its value came', () => {
+    const line = tracks()
+    for (const [at, mm] of [[0, 0], [0.25, 3], [0.5, 6]] as const) {
+      now = at + 0.1
+      line.followed({ ...filling, axis: { at: at + AHEAD, mm } })
+      line.followed({ ...stoppering, sensors: { 'LinearAxis/ActualPosition': mm } })
+    }
+    expect(line.axis(filling.aas, 0.35 + 0.6)).toBeCloseTo(0.35 * 12)
+    expect(line.axis(stoppering.aas, 0.35 + 0.6)).toBeCloseTo(0.35 * 12)
+    expect(line.axis('aas/CappingModule')).toBeUndefined()
+  })
+
+  it('is a robot\'s six joints', () => {
+    const line = tracks()
+    now = 0.1
+    line.robotMoved('Loading', { at: AHEAD, ms: [0, 50], of: { axes: [0, -90, 90, 0, 90, 0, 10, -90, 90, 0, 90, 0] } })
+    expect(line.joints('Loading', 0.025 + 0.05 + 0.5)![0]).toBeCloseTo(5)
+    expect(line.joints('Unloading')).toBeUndefined()
+    line.robotMoved('Unloading', { at: AHEAD, ms: [0, 50], of: { axes: [1, 2] } }) // not whole: left out
+    expect(line.joints('Unloading')).toBeUndefined()
+  })
+
+  it('is read only when it is a batch', () => {
+    expect(parseBatch('{"at":1,"ms":[0],"of":{"1":[1,2,3]}}')?.of[1]).toEqual([1, 2, 3])
+    for (const text of ['', '{}', '{"at":1,"ms":[0]}', '{"at":1,"ms":[0],"of":{"1":["x"]}}']) {
+      expect(parseBatch(text)).toBeUndefined()
+    }
+  })
+
+  it('puts the robot where its controller says it is', () => {
+    const at = (axes: number[]) => {
+      const robot = createRobot(0)
+      robot.hold(axes)
+      const tip = robot.vial.object.parent!.parent!.getWorldPosition(new Vector3())
+      return [tip.x, tip.y, -tip.z].map(value => Math.round(1000 * value) + 0)
+    }
+    expect(at([0, -90, 90, 0, 0, 0])).toEqual([20 + 260 + 75, 345 + 260 + 20, 0]) // KUKA's drawing: arm up, forearm level
+    expect(at([90, -90, 90, 0, 0, 0])).toEqual([0, 625, -355]) // its first axis turns clockwise, seen from above
   })
 })
 

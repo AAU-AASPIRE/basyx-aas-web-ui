@@ -45,8 +45,8 @@
   import { useSimulation } from '../useSimulation'
 
   /** The real line followed: gathers what is told of it for the picture. */
-  const { field, followed, fieldLacks, fromAas, reading, shadow, shadowSays, realModules, useReal } = useSimulation()
-  const { message, connected, age, fresh } = useTable()
+  const { field, followed, fieldLacks, fromAas, reading, shadow, tracks, shadowSays, realModules, useReal } = useSimulation()
+  const { message, connected, age, fresh } = useTable((batch, robot) => robot ? tracks.robotMoved(robot, batch) : tracks.moved(batch))
   followed.value = true
 
   const found = computed(() => fromAas())
@@ -62,6 +62,12 @@
   const asking = computed(() => !fieldLacks.value && field.reals.value.length === 0)
   const troubles = computed(() => [fieldLacks.value, reading.value || !('problem' in found.value) ? '' : `${found.value.problem}.`, tableSays.value].filter(Boolean))
 
+  watch(message, message => message && tracks.told(message), { immediate: true })
+  watch(field.reals, reals => {
+    for (const real of reals) {
+      tracks.followed(real)
+    }
+  }, { immediate: true })
   watchEffect(() => {
     shadow.value = shadowOf(placed.value, field.reals.value, message.value)
   })

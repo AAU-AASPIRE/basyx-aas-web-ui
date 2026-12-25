@@ -1,8 +1,8 @@
-import type { TableLayout, TableMessage } from './live'
+import type { Batch, TableLayout, TableMessage } from './live'
 import type { MqttClient } from 'mqtt'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { uuid } from '../Configurator/uuid'
-import { liveEndpoints, parseLayout, parseTable } from './live'
+import { liveEndpoints, parseBatch, parseLayout, parseTable } from './live'
 import { sharedConnection } from './shared'
 
 /** The controller publishes at least every 5 s: after twice that its last message is how the table was. */
@@ -20,13 +20,17 @@ const shared = sharedConnection(why => {
   error.value = String(why)
 })
 
+/** Told of every motion as it comes: of the shuttles, or of the robot of the module named. */
+type OnMotion = (batch: Batch, robot?: string) => void
+const listeners = new Set<OnMotion>()
+
 /** The table's live state (the shuttles' poses and states) and its layout (the flyways, as the PMC
- * has them) from the planar controller, over MQTT. */
-export function useTable () {
+ * has them) from the planar controller, over MQTT. ``onMotion``: also what moves, as fast as it is measured. */
+export function useTable (onMotion?: OnMotion) {
   const infrastructure = useInfrastructureStore()
 
   async function open (): Promise<() => void> {
-    const { mqtt: url, topic } = liveEndpoints(infrastructure.getAASRepoURL)
+    const { mqtt: url, topic, robots } = liveEndpoints(infrastructure.getAASRepoURL)
     broker.value = url
     const { connect } = await import('mqtt')
     const ticker = setInterval(() => {
@@ -36,7 +40,7 @@ export function useTable () {
     client.on('connect', () => {
       connected.value = true
       error.value = ''
-      client.subscribe([topic, `${topic}/layout`])
+      client.subscribe([topic, `${topic}/layout`, `${topic}/motion`, `${robots}/+/motion`])
     })
     client.on('close', () => {
       connected.value = false
@@ -48,6 +52,14 @@ export function useTable () {
       const text = new TextDecoder().decode(payload)
       if (at === `${topic}/layout`) {
         layout.value = parseLayout(text) ?? layout.value
+        return
+      }
+      if (at.endsWith('/motion')) {
+        const batch = listeners.size > 0 ? parseBatch(text) : undefined
+        const robot = at.startsWith(`${robots}/`) ? at.slice(robots.length + 1, -'/motion'.length) : undefined
+        for (const listener of batch ? listeners : []) {
+          listener(batch!, robot)
+        }
         return
       }
       const found = parseTable(text)
@@ -62,8 +74,18 @@ export function useTable () {
     }
   }
 
-  onMounted(() => void shared.enter(open))
-  onBeforeUnmount(() => void shared.leave())
+  onMounted(() => {
+    if (onMotion) {
+      listeners.add(onMotion)
+    }
+    void shared.enter(open)
+  })
+  onBeforeUnmount(() => {
+    if (onMotion) {
+      listeners.delete(onMotion)
+    }
+    void shared.leave()
+  })
 
   /** Seconds since the controller last published (it does at least every 5 s), or undefined. */
   const age = computed(() => message.value ? Math.max(0, now.value / 1000 - message.value.at) : undefined)

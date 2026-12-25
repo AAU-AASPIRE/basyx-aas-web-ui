@@ -4,6 +4,7 @@ import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
 import type { Shadow } from './shadow'
+import type { Tracks } from './tracks'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -12,7 +13,6 @@ import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
 import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
-import { nearer, turnNearer } from './shadow'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -517,18 +517,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   // The real line, followed ----------------------------------------------------------------------------------------------------
 
   let shadow: Shadow | undefined
-  let drawn = 0
-  const poses = new Map<number, { x: number, y: number, turn: number }>()
-  const heights = new Map<Place, number>()
-  function follow (next?: Shadow) {
+  let tracks: Tracks | undefined
+  /** The real line shown instead of a run: what it is in ``next``, where everything is at each moment in ``moves``. */
+  function follow (next?: Shadow, moves?: Tracks) {
     shadow = next
-    if (!next) {
-      poses.clear()
-      heights.clear()
-    }
+    tracks = moves
   }
   function drawShadow (found: Shadow, now: number) {
-    const passed = Math.min(1, (now - drawn) / 1000)
     while (shuttles.length < found.shuttles.length) {
       const shuttle = createShuttle()
       shuttles.push(shuttle)
@@ -536,30 +531,31 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     for (const [i, shuttle] of shuttles.entries()) {
       const told = found.shuttles[i]
-      shuttle.object.visible = told !== undefined
-      if (!told) {
+      const pose = told && tracks?.shuttle(told.id, now / 1000)
+      shuttle.object.visible = pose !== undefined
+      if (!told || !pose) {
         continue
       }
       const { id, unit } = told
-      const last = poses.get(id) ?? told
-      const pose = { x: nearer(last.x, told.x, passed, 60), y: nearer(last.y, told.y, passed, 60), turn: turnNearer(last.turn, told.turn, passed) }
-      poses.set(id, pose)
-      const [x, y] = [pose.x / 1000, pose.y / 1000]
+      const [x, y] = [pose[0]! / 1000, pose[1]! / 1000]
       shuttle.vial.object.visible = unit !== undefined
       shuttle.vial.set(0, false, false) // what is in it nobody says
-      shuttle.put(x, y, THREE.MathUtils.degToRad(pose.turn), 0)
+      shuttle.put(x, y, THREE.MathUtils.degToRad(pose[2]!), 0)
       label(`shuttle ${id}`, 'vial', [unit ? `${id}: ${unit.split(/[/#]/).at(-1)}` : String(id)], [x, unit ? 0.17 : 0.11, -y])
     }
     for (const [place, module] of modules) {
-      const { text, mark, down: to } = found.modules[place] ?? { text: 'not followed', mark: 'out', down: 0 }
-      const height = nearer(heights.get(place) ?? to, Math.min(STROKE[module.kind], to), passed, 1)
-      heights.set(place, height)
-      module.down(height)
+      const { text, mark, aas } = found.modules[place] ?? { text: 'not followed', mark: 'out' }
+      const down = (aas && tracks?.axis(aas, now / 1000)) || 0
+      module.down(Math.min(STROKE[module.kind], Math.max(0, down / 1000)))
       const { x, z } = module.object.position
       label(`module ${place}`, 'module', [shown.get(place)?.id ?? module.kind, text], [x, 0.44, z], mark)
     }
     for (const [name, { name: robot, text, mark }] of Object.entries(found.robots)) {
       const { base: [x, y] } = ROBOTS[name as RobotName]
+      const joints = tracks?.joints(robot, now / 1000)
+      if (joints) {
+        robots[name as RobotName].hold(joints)
+      }
       label(`robot ${name}`, 'module', [robot, text], [x, 0.56, -y], mark)
     }
   }
@@ -582,7 +578,6 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         label(`place ${place}`, 'place', [place], [plate.position.x, PLATE + 0.02, plate.position.z], drag ? (drag.over === place ? 'over' : 'free') : '')
       }
     }
-    drawn = now
     drawMessages(now)
     for (const [id, { element, used }] of labels) {
       if (!used) {
