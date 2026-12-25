@@ -96,7 +96,7 @@ export interface LineConfig {
 export const MOST_SHUTTLES = 7
 
 /** The agents' ways, as the lab's line has them. The lab's scheduler takes none of them, so its line is estimated with these. */
-export const AGENTS_WAYS = { policy: 'earliest-finish', rule: 'state', lookAhead: 3, network: 'measured' } as const
+export const AGENTS_WAYS = { policy: 'earliest-finish', rule: 'state', lookAhead: 0, network: 'measured' } as const
 
 /** The lab's line as it ran on 22 Dec 2026. */
 export function labLine (): LineConfig {

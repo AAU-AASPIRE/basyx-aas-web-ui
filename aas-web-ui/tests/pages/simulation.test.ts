@@ -17,7 +17,7 @@ const crowded: LineConfig = {
 }
 
 describe('the simulated line', () => {
-  it('runs as it did when it was last checked against the agents (24 Dec 2026)', () => {
+  it('runs as it did when it was last changed (25 Dec 2026: one booking a step; without the ready places the agents have)', () => {
     for (const { config, seed, span, flow, exposed, messages } of reference) {
       const result = run({ ...labLine(), ...config } as LineConfig, seed)
       expect(result.ok).toBe(true)

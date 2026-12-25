@@ -533,15 +533,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
         }
         return planned
       }
-      let over: boolean = yield* ask(unit.id, station.id, 'book', 'agree', () => book(planned, unit, key))
-      yield* ask(unit.id, 'Table', 'book', 'agree', () => 0)
-      if (over && tries < GIVES_WAY) {
-        unbook(station, unit)
-        continue
-      }
-      const booking = station.bookings.find(booking => booking.unit === unit)
-      over = yield* ask(unit.id, station.id, 'makeFirm', 'agree', () => booking !== undefined && clash(station, booking))
-      yield* ask(unit.id, 'Table', 'makeFirm', 'agree', () => 0)
+      const over: boolean = yield* ask(unit.id, station.id, 'book', 'agree', () => book(planned, unit, key))
       if (over && tries < GIVES_WAY) {
         unbook(station, unit)
         continue
