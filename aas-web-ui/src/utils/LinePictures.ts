@@ -21,7 +21,7 @@ const PICTURES: [RegExp, string][] = [
   [/^order|batch/, batch],
   [/unloading/, unloading],
   [/loading/, loading],
-  [/scrapping/, scrapping],
+  [/scrapping|rejecting/, scrapping],
   [/stoppering/, stoppering],
   [/filling/, filling],
   [/capping/, capping],

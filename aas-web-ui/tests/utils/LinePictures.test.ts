@@ -9,6 +9,7 @@ describe('LinePictures', () => {
     expect(of('stoppering-2')).toBe('stoppering.svg')
     expect(of('Unloading')).toBe('unloading.svg')
     expect(of('Loading')).toBe('loading.svg')
+    expect(of('RejectingModule')).toBe('scrapping.svg')
     expect(of('transport')).toBe('table.svg')
     expect(of('PrefilledSyringe1mLAAS')).toBe('syringe.svg')
     expect(of('Vial2mLAAS')).toBe('vial.svg')
