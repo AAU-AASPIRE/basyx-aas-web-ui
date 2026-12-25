@@ -12,15 +12,15 @@ import { MOTION } from './engine/table'
  * planner's shuttles set off and stop later by themselves than the model's. */
 const OVERHEAD = 0.1
 
-/** A line as the service takes it. */
-export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, reject, policy, rule, lookAhead, network, motion }: LineConfig) {
+/** A line as the service takes it. Only a ``live`` run has to do with real modules. */
+export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, reject, policy, rule, lookAhead, network, motion }: LineConfig, live = false) {
   const names = moduleNames(modules)
   const { answers, orders, think, loss } = NETWORKS[network]
   const { speed, accel, turnSpeed, turnAccel, overhead } = { ...MOTION, ...motion }
   return {
-    modules: modules.map(({ kind, place, time, faultEvery = 0, repair = 60 }, i) => {
+    modules: modules.map(({ kind, place, time, faultEvery = 0, repair = 60, aas, source }, i) => {
       const { mean, spread } = time ?? KINDS[kind].time
-      return { id: names[i]!, kind, dock: dockOf(kind, place), seconds: mean, spread, faultEvery, repair }
+      return { id: names[i]!, kind, dock: dockOf(kind, place), seconds: mean, spread, faultEvery, repair, ...(live && source && { source, aas }) }
     }),
     recipe,
     shuttles,
@@ -92,10 +92,11 @@ export function createAgents (url: () => string) {
     return found
   }
 
-  /** How many runs it does at a time, and whether a run can be watched as it is computed. */
-  async function about (): Promise<{ workers: number, live: boolean }> {
-    const { workers, live = false } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
-    return { workers, live }
+  /** How many runs it does at a time, whether a run can be watched as it is computed, and whether it follows the real modules (``field``)
+   * and may run them (``commands``). */
+  async function about (): Promise<{ workers: number, live: boolean, field: boolean, commands: boolean }> {
+    const { workers, live = false, field = false, commands = false } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
+    return { workers, live, field, commands }
   }
 
   /** The line's runs with these seeds, in their order. */

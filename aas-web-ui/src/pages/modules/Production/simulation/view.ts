@@ -1,8 +1,9 @@
-import type { Kind, Place } from './engine/config'
+import type { Kind, Place, Source } from './engine/config'
 import type { RunLog, StationStep, UnitLog } from './engine/run'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
+import type { Shadow } from './shadow'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -11,6 +12,7 @@ import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
 import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { nearer, turnNearer } from './shadow'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -49,7 +51,7 @@ interface Handling { from: number, to: number }
 /** What the player needs of a run, prepared once. */
 interface Played { log: RunLog, units: UnitLog[][], hands: Record<RobotName, Handling[]>, next: number }
 /** A module on the table; of a live run also its name, its state, and whether it is unplugged (``out``: pulled off its place). */
-export interface Shown { kind: Kind, place: Place, id?: string, state?: ModuleState, out?: boolean }
+export interface Shown { kind: Kind, place: Place, id?: string, state?: ModuleState, out?: boolean, source?: Source }
 /** How far an unplugged module is pulled off its place, m. */
 const PULLED = 0.17
 
@@ -455,7 +457,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     if (step?.fault) {
       [text, mark] = ['fault', 'fault']
     }
-    label(`module ${place}`, 'module', [id, text!], [x, 0.44, z], mark)
+    const source = played?.log.modules && shown.get(place)?.source // a run computed ahead simulates them all
+    label(`module ${place}`, 'module', [source ? `${id} (${source})` : id, text!], [x, 0.44, z], mark)
   }
 
   function drawRun ({ log, units, hands }: Played) {
@@ -511,11 +514,63 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
 
+  // The real line, followed ----------------------------------------------------------------------------------------------------
+
+  let shadow: Shadow | undefined
+  let drawn = 0
+  const poses = new Map<number, { x: number, y: number, turn: number }>()
+  const heights = new Map<Place, number>()
+  function follow (next?: Shadow) {
+    shadow = next
+    if (!next) {
+      poses.clear()
+      heights.clear()
+    }
+  }
+  function drawShadow (found: Shadow, now: number) {
+    const passed = Math.min(1, (now - drawn) / 1000)
+    while (shuttles.length < found.shuttles.length) {
+      const shuttle = createShuttle()
+      shuttles.push(shuttle)
+      scene.add(shuttle.object)
+    }
+    for (const [i, shuttle] of shuttles.entries()) {
+      const told = found.shuttles[i]
+      shuttle.object.visible = told !== undefined
+      if (!told) {
+        continue
+      }
+      const { id, unit } = told
+      const last = poses.get(id) ?? told
+      const pose = { x: nearer(last.x, told.x, passed, 60), y: nearer(last.y, told.y, passed, 60), turn: turnNearer(last.turn, told.turn, passed) }
+      poses.set(id, pose)
+      const [x, y] = [pose.x / 1000, pose.y / 1000]
+      shuttle.vial.object.visible = unit !== undefined
+      shuttle.vial.set(0, false, false) // what is in it nobody says
+      shuttle.put(x, y, THREE.MathUtils.degToRad(pose.turn), 0)
+      label(`shuttle ${id}`, 'vial', [unit ? `${id}: ${unit.split(/[/#]/).at(-1)}` : String(id)], [x, unit ? 0.17 : 0.11, -y])
+    }
+    for (const [place, module] of modules) {
+      const { text, mark, down: to } = found.modules[place] ?? { text: 'not followed', mark: 'out', down: 0 }
+      const height = nearer(heights.get(place) ?? to, Math.min(STROKE[module.kind], to), passed, 1)
+      heights.set(place, height)
+      module.down(height)
+      const { x, z } = module.object.position
+      label(`module ${place}`, 'module', [shown.get(place)?.id ?? module.kind, text], [x, 0.44, z], mark)
+    }
+    for (const [name, { name: robot, text, mark }] of Object.entries(found.robots)) {
+      const { base: [x, y] } = ROBOTS[name as RobotName]
+      label(`robot ${name}`, 'module', [robot, text], [x, 0.56, -y], mark)
+    }
+  }
+
   function frame (now: number) {
     for (const found of labels.values()) {
       found.used = false
     }
-    if (played) {
+    if (shadow) {
+      drawShadow(shadow, now)
+    } else if (played) {
       drawRun(played)
     } else if (!drag) {
       for (const [place, { kind, object }] of modules) {
@@ -527,6 +582,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         label(`place ${place}`, 'place', [place], [plate.position.x, PLATE + 0.02, plate.position.z], drag ? (drag.over === place ? 'over' : 'free') : '')
       }
     }
+    drawn = now
     drawMessages(now)
     for (const [id, { element, used }] of labels) {
       if (!used) {
@@ -650,13 +706,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   }, { signal, capture: true })
   canvas.addEventListener('pointermove', event => {
     if (!drag && !down) {
-      canvas.style.cursor = placeUnder(event) ? 'grab' : ''
+      canvas.style.cursor = !shadow && placeUnder(event) ? 'grab' : ''
     }
   }, { signal })
   window.addEventListener('pointermove', event => {
     if (drag) {
       moveDrag(event)
-    } else if (down?.place && away(event, 6)) {
+    } else if (down?.place && !shadow && away(event, 6)) {
       begin(modules.get(down.place)!.kind, event, down.place)
     }
   }, { signal })
@@ -687,6 +743,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     setModules,
     select,
     play,
+    /** The real line as its data has it, instead of a run; nothing can be moved then. */
+    follow,
     frame,
     begin,
     lookHome,

@@ -66,8 +66,12 @@ export type Rule = keyof typeof RULES
 export const CONTROL = { agents: 'Agents', scheduler: 'Scheduler and behaviour trees', central: 'Simplified central controller' }
 export type Control = keyof typeof CONTROL
 
-/** A module at its place. ``faultEvery``: a fault every so many vials (0: none), over after ``repair`` seconds. */
-export interface LineModule { kind: Kind, place: Place, time?: StepTime, faultEvery?: number, repair?: number }
+/** What a module is in a live run, if not simulated only: ``shadow``: simulated, but it follows the real module; ``real``: the real module
+ * itself, which then moves. */
+export type Source = 'shadow' | 'real'
+/** A module at its place. ``faultEvery``: a fault every so many vials (0: none), over after ``repair`` seconds; ``aas``: the AAS of the
+ * real module that it is, as far as known. */
+export interface LineModule { kind: Kind, place: Place, time?: StepTime, faultEvery?: number, repair?: number, aas?: string, source?: Source }
 
 export interface LineConfig {
   name: string
@@ -137,7 +141,8 @@ export function parseLine (found: any): LineConfig | undefined {
   const line = { ...labLine(), ...found } as LineConfig
   const modules = Array.isArray(found?.modules) && line.modules.every(module => module?.kind in KINDS && module.place in PLACES
     && (!module.time || (within(module.time.mean, 0.1, 600) && within(module.time.spread, 0, 100)))
-    && within(module.faultEvery ?? 0, 0, 10_000) && within(module.repair ?? 60, 1, 3600))
+    && within(module.faultEvery ?? 0, 0, 10_000) && within(module.repair ?? 60, 1, 3600)
+    && ['undefined', 'string'].includes(typeof module.aas) && (!module.source || (module.aas && ['shadow', 'real'].includes(module.source))))
   return modules && new Set(line.modules.map(module => module.place)).size === line.modules.length
     && Array.isArray(line.recipe) && line.recipe.every(kind => kind in KINDS)
     && Number.isInteger(line.shuttles) && within(line.shuttles, 1, MOST_SHUTTLES) && Number.isInteger(line.vials) && within(line.vials, 1, 200)

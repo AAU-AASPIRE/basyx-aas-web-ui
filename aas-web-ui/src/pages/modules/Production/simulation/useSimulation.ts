@@ -1,7 +1,8 @@
 import type { Kind, LineConfig, LineModule, Place, Policy } from './engine/config'
 import type { Engine, Found, Job, Measure, Outcome, Real, Stat } from './engine/experiment'
 import type { RunResult } from './engine/run'
-import type { Drag, View } from './view'
+import type { Shadow } from './shadow'
+import type { Drag, Shown, View } from './view'
 import type { InjectionKey } from 'vue'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { kind, label, pose } from '../../Configurator/model'
@@ -14,6 +15,7 @@ import { against, cost, gather, search, ways } from './engine/experiment'
 import { lowerFirst } from './format'
 import { lineFromAas } from './fromAas'
 import { createPool, Dropped } from './pool'
+import { createField, followAll } from './useField'
 import { createLive, follow } from './useLive'
 
 /** The simulation page's state: the line on the table, what came of it, the lines kept beside it and the search.
@@ -41,13 +43,15 @@ export interface Kept { config: LineConfig, outcomes: Partial<Record<Engine, Out
 /** ``checked``: the best lines on the real agents or scheduler, the best first, those that got stuck at the end; ``now``: the line on the table
  * there. */
 export interface SearchResult extends Found { now: Outcome, seconds: number, checked?: { best: Outcome[], now: Outcome } }
-/** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time, and whether one can be watched live), or
- * not. */
-export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number, live: boolean }
+/** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time, and whether one can be watched live,
+ * and whether it follows the real modules and may run them), or not. */
+export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number, live: boolean, field: boolean, commands: boolean }
+const nothing = { url: '', workers: 0, live: false, field: false, commands: false }
 
 const clone = (line: LineConfig): LineConfig => structuredClone(line)
-/** Whether two lines differ in more than their names. */
-const differs = (a: LineConfig, b?: LineConfig) => JSON.stringify({ ...a, name: '' }) !== JSON.stringify({ ...b, name: '' })
+/** What a line comes to: all of it but its name and which real modules it is made of. */
+const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '', modules: line.modules.map(({ aas: _, source: __, ...module }) => module) })
+const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
 /** What runs the lines: the line's own control as far as its service is there, or always the quick model. */
@@ -126,6 +130,16 @@ function createSimulation () {
   function say (text: string, wrong = false) {
     said.value = { text, wrong, shown: true }
   }
+
+  /** The real line is shown as its data has it, instead of the simulated one. */
+  const shadowing = ref(false)
+  const shadow = shallowRef<Shadow>()
+  /** The modules of the real line where the AASs place them, and what is told of the line in a few words. */
+  const realModules = shallowRef<Shown[]>([])
+  const shadowSays = ref('')
+  watch(shadowing, () => {
+    selected.value = undefined
+  })
 
   const time = ref(0)
   const playing = ref(true)
@@ -246,15 +260,16 @@ function createSimulation () {
   const real = { agents: createAgents(urls.agents), scheduler: createAgents(urls.scheduler) }
   const REALS = Object.keys(real) as Real[]
   const engine = ref<Wanted>(stored.engine)
-  const services = ref<Record<Real, Service>>({ agents: { state: 'asking', url: '', workers: 0, live: false }, scheduler: { state: 'asking', url: '', workers: 0, live: false } })
+  const services = ref<Record<Real, Service>>({ agents: { state: 'asking', ...nothing }, scheduler: { state: 'asking', ...nothing } })
   /** What a line runs on: its own control when that is asked for and its service is there. */
   function engineFor ({ control }: LineConfig): Engine {
     return engine.value === 'real' && control !== 'central' && services.value[control].state === 'there' ? control : 'model'
   }
   /** The service for the line on the table. */
   const service = computed(() => services.value[line.value.control === 'scheduler' ? 'scheduler' : 'agents'])
-  /** The services that the line on the table and those kept need: no other is asked for. */
-  const needed = computed(() => REALS.filter(by => [line.value, ...kept.value.map(row => row.config)].some(({ control }) => control === by)))
+  /** The services that the line on the table, those kept and the shadow need: no other is asked for. */
+  const needed = computed(() => REALS.filter(by => (by === 'agents' && shadowing.value)
+    || (engine.value === 'real' && [line.value, ...kept.value.map(row => row.config)].some(({ control }) => control === by))))
   const again: Partial<Record<Real, ReturnType<typeof setTimeout>>> = {}
   let closed = false
 
@@ -264,17 +279,48 @@ function createSimulation () {
     try {
       services.value[by] = { state: 'there', url, ...await real[by].about() }
     } catch {
-      services.value[by] = { state: 'away', url, workers: 0, live: false }
+      services.value[by] = { state: 'away', ...nothing, url }
       if (!closed) {
-        again[by] = setTimeout(() => engine.value === 'real' && needed.value.includes(by) && void findService(by), AGAIN)
+        again[by] = setTimeout(() => needed.value.includes(by) && void findService(by), AGAIN)
       }
     }
   }
-  watch([engine, () => needed.value.join(' ')], () => {
-    for (const by of needed.value.filter(by => engine.value === 'real' && services.value[by].state !== 'there')) {
+  watch(() => needed.value.join(' '), () => {
+    for (const by of needed.value.filter(by => services.value[by].state !== 'there')) {
       void findService(by)
     }
   }, { immediate: true })
+
+  // The real modules ---------------------------------------------------------------------------------------------------------
+
+  /** Followed from when somebody first asks for them until the page is left. */
+  const followed = ref(false)
+  const field = createField(() => services.value.agents.url, () => followed.value && services.value.agents.state === 'there' && services.value.agents.field)
+  /** Why the real modules are not followed, if they are not. */
+  const fieldLacks = computed(() => {
+    const { state, field: offered } = services.value.agents
+    if (state !== 'there') {
+      return state === 'away' ? 'The simulation service does not answer' : 'The simulation service has not been asked'
+    }
+    return offered ? field.trouble.value : 'The simulation service does not follow the real modules: it was started without --aas'
+  })
+  /** The simulated line made of the modules that stand on the real table, each following its real one. */
+  function useReal () {
+    const result = fromAas()
+    if ('problem' in result) {
+      say(`${result.problem}.`, true)
+      return
+    }
+    if (live.running.value) {
+      say('The line is running live: end that run first', true)
+      return
+    }
+    const modules = followAll(result.config.modules, field.reals.value)
+    shadowing.value = false
+    use({ ...result.config, name: 'With the real modules', modules })
+    const many = modules.filter(module => module.source).length
+    say(`${many} of ${modules.length} modules follow the real ones in a live run${many < modules.length ? ', the others are simulated only' : ''}`)
+  }
 
   // Its result ---------------------------------------------------------------------------------------------------------------
 
@@ -573,14 +619,17 @@ function createSimulation () {
 
   // The line from the AASs ---------------------------------------------------------------------------------------------------
 
+  function fromAas () {
+    const shuttles = aas.models.value.filter(model => /shuttle\d+(?:aas)?$/i.test(model.shell.idShort ?? '')).length
+    return lineFromAas({ geometry: aas.geometry.value, modules: aas.modules.value, shuttles })
+  }
   async function readAas () {
     await aas.refresh()
     if (aas.error.value) {
       say(`The AASs could not be read: ${aas.error.value}`, true)
       return
     }
-    const shuttles = aas.models.value.filter(model => /shuttle\d+(?:aas)?$/i.test(model.shell.idShort ?? '')).length
-    const result = lineFromAas({ geometry: aas.geometry.value, modules: aas.modules.value, shuttles })
+    const result = fromAas()
     if ('problem' in result) {
       say(`${result.problem}.`, true)
       return
@@ -630,7 +679,17 @@ function createSimulation () {
     if (state !== 'there') {
       return engine.value === 'real' ? 'The simulation service does not answer' : 'The quick model does not run live: choose the real agents'
     }
-    return offered ? lacks(line.value)[0] ?? '' : 'The simulation service is an older one, without live runs'
+    if (!offered) {
+      return 'The simulation service is an older one, without live runs'
+    }
+    const sources = line.value.modules.map(module => module.source)
+    if (sources.some(Boolean) && !services.value.agents.field) {
+      return 'Some modules follow real ones, which the simulation service does not: it was started without --aas'
+    }
+    if (sources.includes('real') && !services.value.agents.commands) {
+      return 'One of the modules is the real one, which the simulation service may not run: it was started without --commands'
+    }
+    return lacks(line.value)[0] ?? ''
   })
 
   function rename (name: string) {
@@ -672,7 +731,8 @@ function createSimulation () {
     played, playedBy, problems, outcome, quick, ideas, useIdea,
     kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
-    readAas, reading: aas.loading,
+    readAas, reading: aas.loading, fromAas,
+    shadowing, shadow, shadowSays, realModules, services, field, followed, fieldLacks, useReal,
     log, time, playing, speed, showMessages, span, seek, tick, live, liveLacks,
   }
 }

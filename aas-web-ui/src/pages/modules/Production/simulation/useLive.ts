@@ -1,6 +1,7 @@
-import type { Kind, LineConfig, Place } from './engine/config'
+import type { Kind, LineConfig, Place, Source } from './engine/config'
 import type { RunLog, RunResult } from './engine/run'
 import type { Began, ModuleState, Standing, Watched } from './live'
+import type { Real } from './useField'
 import type { Drag } from './view'
 import type { Ref, ShallowRef } from 'vue'
 import { dockOf, KINDS, moduleNames, PLACE_NAMES } from './engine/config'
@@ -16,6 +17,9 @@ export interface LiveRun {
   t: number
   log?: RunLog
   counts: Record<string, number>
+  /** The real modules in it, by their names in the run. With any the run keeps to the real time (``tied``). */
+  real: Record<string, Real>
+  tied: boolean
   result?: RunResult
   why?: string
 }
@@ -57,7 +61,11 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
   function start () {
     close()
     const config = structuredClone(line.value)
-    run.value = { state: 'beginning', line: config, t: 0, counts: {} }
+    const tied = config.modules.some(module => module.source)
+    run.value = { state: 'beginning', line: config, t: 0, counts: {}, real: {}, tied }
+    if (tied) {
+      speed.value = 1
+    }
     following.value = true
     playing.value = true
     watched = watchLive(url(), config, 1 + Math.floor(Math.random() * 1e6), speed.value, {
@@ -66,8 +74,8 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
         set({ state: 'running', log: emptyLog(began) })
       },
       row: row => {
-        const { log, counts } = run.value!
-        set({ t: row.t, log: grow(log!, row), counts: { ...counts, ...row.counts } })
+        const { log, counts, real } = run.value!
+        set({ t: row.t, log: grow(log!, row), counts: { ...counts, ...row.counts }, real: row.real ? { ...real, ...Object.fromEntries(row.real.map(one => [one.id, one])) } : real })
         for (const { text, wrong } of row.said ?? []) {
           say(text, wrong)
         }
@@ -96,8 +104,10 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
   /** The line as the run left it. */
   const left = () => run.value?.log ? lineAfter(run.value.line, run.value.log) : undefined
 
-  watch(playing, on => running.value && watched?.order({ do: on ? 'go' : 'pause' }))
-  watch(speed, value => running.value && watched?.order({ do: 'speed', speed: value }))
+  // With real modules in it only the picture stops: they go on.
+  const paced = () => running.value && !run.value!.tied
+  watch(playing, on => paced() && watched?.order({ do: on ? 'go' : 'pause' }))
+  watch(speed, value => paced() && watched?.order({ do: 'speed', speed: value }))
 
   // What stands where ----------------------------------------------------------------------------------------------------------
 
@@ -105,15 +115,20 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
   const told = computed(() => changes.value.filter(({ t }) => t <= time.value).length)
   /** The same list as before while nothing in it is another: a row comes five times a second. */
   const kept = (found: Standing[], before?: Standing[]) => before && JSON.stringify(before) === JSON.stringify(found) ? before : found
+  const sources = computed(() => {
+    const modules = run.value?.line.modules ?? []
+    return new Map<string, Source | undefined>(moduleNames(modules).map((name, i) => [name, modules[i]!.source]))
+  })
+  const standing = (log: RunLog, t: number): Standing[] => standingAt(log, t).map(module => sources.value.get(module.id) ? { ...module, source: sources.value.get(module.id) } : module)
   /** The modules at the time shown, once the run has told of them. */
   const shown = computed<Standing[] | undefined>(before => {
     const { log } = run.value ?? {}
-    return log && changes.value.length > 0 ? kept(standingAt(log, changes.value[told.value - 1]?.t ?? 0), before) : undefined
+    return log && changes.value.length > 0 ? kept(standing(log, changes.value[told.value - 1]?.t ?? 0), before) : undefined
   })
   /** The modules as they are now, which is what orders are about. */
   const now = computed<Standing[]>(before => {
     const { log } = run.value ?? {}
-    return kept(log && changes.value.length > 0 ? standingAt(log, Infinity) : [], before)
+    return kept(log && changes.value.length > 0 ? standing(log, Infinity) : [], before)
   })
   const at = (place?: Place) => now.value.find(module => module.place === place && !module.out) ?? now.value.find(module => module.place === place)
   const free = computed(() => PLACE_NAMES.filter(place => now.value.every(module => module.place !== place || module.out)))
@@ -169,5 +184,5 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
 export type LiveState = ReturnType<typeof createLive>
 /** How a state is marked: at work, something a person has to do, something wrong, or on its way. */
 export function markOf (state: ModuleState): 'good' | 'asks' | 'wrong' | 'soon' | 'out' {
-  return ({ 'on': 'good', 'reset': 'asks', 'no dock': 'wrong', 'unplugged': 'out' } as const)[state as 'on'] ?? 'soon'
+  return ({ 'on': 'good', 'reset': 'asks', 'at the module': 'asks', 'no dock': 'wrong', 'unplugged': 'out' } as const)[state as 'on'] ?? 'soon'
 }

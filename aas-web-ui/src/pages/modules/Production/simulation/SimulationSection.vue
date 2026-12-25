@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">Simulation</h1>
-        <p class="text-body-medium">Put modules on the table, let the line's own agents or the lab's scheduler run a batch in simulated time, compare lines and find the best one. Nothing here reaches the real line.</p>
+        <p class="text-body-medium">Put modules on the table, let the line's own agents or the lab's scheduler run a batch in simulated time, compare lines and find the best one. Follow the real line beside it, or let its modules take part. Only a module set to be the real one is ever moved from here.</p>
       </div>
 
       <v-spacer />
@@ -21,10 +21,11 @@
 
     <div class="page">
       <div class="left">
-        <CatalogueCard />
+        <ShadowPanel v-if="shadowing" />
+        <CatalogueCard v-else />
         <LivePanel />
 
-        <template v-if="!live.running.value">
+        <template v-if="!live.running.value && !shadowing">
           <ModuleCard />
           <SettingsCard />
         </template>
@@ -115,11 +116,12 @@
   import RunTimeline from './components/RunTimeline.vue'
   import SearchPanel from './components/SearchPanel.vue'
   import SettingsCard from './components/SettingsCard.vue'
+  import ShadowPanel from './components/ShadowPanel.vue'
   import SimulationView from './components/SimulationView.vue'
   import { labLine, parseLine } from './engine/config'
   import { provideSimulation } from './useSimulation'
 
-  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas } = provideSimulation()
+  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing } = provideSimulation()
   const tab = ref<'result' | 'compare' | 'search'>('result')
   const below = ref<'timeline' | 'messages'>('timeline')
   const file = useTemplateRef<HTMLInputElement>('file')
@@ -148,7 +150,7 @@
   }
 
   function onKey (event: KeyboardEvent) {
-    if ((event.target as HTMLElement).closest('input, textarea, [contenteditable], [role=listbox], [role=combobox]')) {
+    if (shadowing.value || (event.target as HTMLElement).closest('input, textarea, [contenteditable], [role=listbox], [role=combobox]')) {
       return
     }
     if ((event.ctrlKey || event.metaKey) && event.key === 'z') {

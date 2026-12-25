@@ -31,23 +31,39 @@
         <v-btn size="small" title="The same line in an isolator, in stainless steel" value="isolator">Isolator</v-btn>
       </v-btn-toggle>
 
-      <div v-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? 'Live: the line\'s agents, as they decide' : 'The live run, played again' }}</div>
+      <div v-if="shadowing" class="source text-body-small"><i class="on-air" />The real line, as its own data has it. Nothing is sent to it</div>
+      <div v-else-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? (run.tied ? 'Live, in the real time: the line\'s agents, with real modules' : 'Live: the line\'s agents, as they decide') : 'The live run, played again' }}</div>
       <div v-else-if="log" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
 
       <div class="asks">
+        <v-btn-toggle
+          v-model="shadowing"
+          aria-label="What is shown"
+          class="mode"
+          density="compact"
+          mandatory
+          variant="outlined"
+        >
+          <v-btn size="small" title="The line of this page, run by its agents or scheduler" :value="false">Simulation</v-btn>
+          <v-btn size="small" title="The real line, followed by its own data" :value="true">Digital shadow</v-btn>
+        </v-btn-toggle>
+
         <div v-for="module in waiting" :key="module.id" class="ask text-body-medium">
           {{ module.id }} at {{ module.place }} waits for a reset
-          <v-btn color="primary" size="small" variant="flat" @click="live.reset(module.id)">Reset</v-btn>
+          <ResetButton :real="module.source === 'real'" @reset="live.reset(module.id)" />
         </div>
 
         <div v-if="full && said.shown" class="ask text-body-medium" role="status">{{ said.text }}</div>
       </div>
 
       <div class="legend text-body-small">
-        <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
-        <span class="key"><i :style="{ background: MESSAGE_COLORS.does }" />books, orders, done</span>
+        <template v-if="!shadowing">
+          <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
+          <span class="key"><i :style="{ background: MESSAGE_COLORS.does }" />books, orders, done</span>
+        </template>
 
         <v-btn
+          v-if="!shadowing"
           aria-label="Messages in the picture"
           density="comfortable"
           :icon="showMessages ? 'mdi-message-outline' : 'mdi-message-off-outline'"
@@ -72,17 +88,22 @@
     <v-divider />
 
     <div class="player">
+      <div v-if="shadowing" class="told text-body-medium">{{ shadowSays }}</div>
+
       <v-btn
+        v-if="!shadowing"
         :aria-label="playing ? 'Pause' : 'Play'"
         color="primary"
         density="comfortable"
         :disabled="!log"
         :icon="playing ? 'mdi-pause' : 'mdi-play'"
+        :title="tied ? 'Stops only the picture: the real modules go on' : undefined"
         variant="flat"
         @click="toggle"
       />
 
       <v-slider
+        v-if="!shadowing"
         aria-label="Time in the run"
         color="primary"
         :disabled="!log"
@@ -95,16 +116,16 @@
         @update:model-value="seek"
       />
 
-      <span class="clock text-body-small">{{ digits(time, 1) }} / {{ digits(span) }} s</span>
+      <span v-if="!shadowing" class="clock text-body-small">{{ digits(time, 1) }} / {{ digits(span) }} s</span>
 
       <v-btn
-        v-if="live.running.value && !live.following.value"
+        v-if="!shadowing && live.running.value && !live.following.value"
         size="small"
         variant="tonal"
         @click="seek(span)"
       >Back to live</v-btn>
 
-      <span v-else-if="!live.running.value" :title="liveLacks || 'The agents run the line while you watch: unplug a module, plug it in elsewhere'">
+      <span v-else-if="!shadowing && !live.running.value" :title="liveLacks || 'The agents run the line while you watch: unplug a module, plug it in elsewhere'">
         <v-btn
           color="primary"
           :disabled="Boolean(liveLacks)"
@@ -115,13 +136,16 @@
         >Run live</v-btn>
       </span>
 
-      <v-btn v-else size="small" variant="text" @click="live.close()">End it</v-btn>
+      <v-btn v-else-if="!shadowing" size="small" variant="text" @click="live.close()">End it</v-btn>
 
       <v-btn-toggle
+        v-if="!shadowing"
         v-model="speed"
         aria-label="Speed"
         density="compact"
+        :disabled="tied"
         mandatory
+        :title="tied ? 'With real modules in it the run keeps to the real time' : undefined"
         variant="outlined"
       >
         <v-btn v-for="value in [0.25, 1, 4, 16]" :key="value" size="small" :value="value">{{ value === 0.25 ? '¼' : value }}×</v-btn>
@@ -146,9 +170,10 @@
   import { digits } from '../format'
   import { useSimulation } from '../useSimulation'
   import { createView, MESSAGE_COLORS } from '../view'
+  import ResetButton from './ResetButton.vue'
 
   /** The line in 3D and the run played on it. */
-  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks } = useSimulation()
+  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, shadowSays, realModules } = useSimulation()
   const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')
@@ -169,7 +194,7 @@
     if (!shown) {
       return
     }
-    if (!shown.dragging() || live.running.value) { // a live run does not wait for the hand
+    if (live.running.value || (!shown.dragging() && !shadowing.value)) { // a live run does not wait for the hand
       tick(passed)
     }
     shown.seek(time.value)
@@ -186,7 +211,8 @@
   const background = computed(() => theme.current.value.dark ? '#23292d' : '#eef1f2')
   watchEffect(() => view.value?.setBackground(background.value))
   watchEffect(() => view.value?.setIsolator(look.value === 'isolator'))
-  const modules = computed(() => live.shown.value ?? run.value?.line.modules ?? line.value.modules) // the same object while only something else changes
+  const tied = computed(() => live.running.value && run.value!.tied)
+  const modules = computed(() => shadowing.value ? realModules.value : live.shown.value ?? run.value?.line.modules ?? line.value.modules) // the same object while only something else changes
   const waiting = computed(() => live.running.value ? live.now.value.filter(({ state }) => state === 'reset') : [])
 
   /** The scene and the player alone, on the whole screen. */
@@ -201,7 +227,8 @@
   }
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
-  watchEffect(() => view.value?.play(log.value))
+  watchEffect(() => view.value?.play(shadowing.value ? undefined : log.value))
+  watchEffect(() => view.value?.follow(shadowing.value ? shadow.value : undefined))
   watchEffect(() => view.value?.setSpeed(speed.value))
   watchEffect(() => view.value?.setMessages(showMessages.value))
   watch(span, end => {
@@ -254,6 +281,8 @@
 
 .asks { position: absolute; top: 8px; left: 8px; display: grid; gap: 8px; justify-items: start; }
 .ask { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .92); }
+.mode { background: rgba(var(--v-theme-surface), .88); }
+.told { flex: 1; }
 .on-air { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #c23b2e; }
 .key { display: flex; align-items: center; gap: 6px; }
 .key i { width: 9px; height: 9px; border-radius: 50%; }

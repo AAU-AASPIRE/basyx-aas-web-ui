@@ -1,6 +1,7 @@
 import type { Kind, LineConfig, LineModule, Place } from './engine/config'
 import type { Message, RunLog, RunResult, ShuttleMove, StationStep, UnitLog } from './engine/run'
 import type { Motion } from './engine/table'
+import type { Real } from './useField'
 import { lineRequest } from './agents'
 import { dockOf, KINDS, moduleNames, PLACE_NAMES } from './engine/config'
 
@@ -9,7 +10,7 @@ import { dockOf, KINDS, moduleNames, PLACE_NAMES } from './engine/config'
  * place, reset. */
 
 /** A module's state in a live run: see ``baby/live.py``. */
-export type ModuleState = 'on' | 'unplugged' | 'starting' | 'reset' | 'homing' | 'joining' | 'no dock'
+export type ModuleState = 'on' | 'unplugged' | 'starting' | 'reset' | 'homing' | 'joining' | 'no dock' | 'at the module'
 export interface ModuleChange { t: number, id: string, state: ModuleState, dock: [number, number, number] }
 
 /** What the states are called. */
@@ -21,6 +22,7 @@ export const STATES: Record<ModuleState, string> = {
   'homing': 'homing',
   'joining': 'waits for its dock',
   'no dock': 'no way to it',
+  'at the module': 'the real one is not in Execute',
 }
 
 /** From power to its computer's answer, and from the reset to Execute, s: both measured on the lab's modules on 22 Dec 2026. */
@@ -41,6 +43,8 @@ export interface LiveRow {
   problems?: string[]
   counts?: Record<string, number>
   said?: Said[]
+  /** What is known of the real modules in the run, of each that changed. */
+  real?: (Real & { id: string })[]
 }
 export interface Began { shuttles: { id: number, start: [number, number] }[], motion: Motion, vials: number, problems: string[] }
 
@@ -163,7 +167,7 @@ export function watchLive (url: string, line: LineConfig, seed: number, speed: n
       tell()
     }
   }
-  socket.addEventListener('open', () => socket.send(JSON.stringify({ line: { ...lineRequest(line), live: { speed, starts: STARTS, homes: HOMES } }, seed })))
+  socket.addEventListener('open', () => socket.send(JSON.stringify({ line: { ...lineRequest(line, true), live: { speed, starts: STARTS, homes: HOMES } }, seed })))
   socket.addEventListener('message', ({ data }) => {
     if (over) {
       return

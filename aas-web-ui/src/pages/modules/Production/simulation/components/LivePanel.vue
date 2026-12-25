@@ -27,27 +27,22 @@
         >{{ run.why }}</v-alert>
 
         <template v-if="running">
-          <p class="text-body-small text-medium-emphasis mb-2">Drag a module off the table to unplug it, onto a place to plug it in there. A new one comes from the catalogue.</p>
+          <p class="text-body-small text-medium-emphasis mb-2">Drag a module off the table to unplug it, onto a place to plug it in there. A new one comes from the catalogue.{{ run.tied ? ' The real ones are unplugged where they stand.' : '' }}</p>
 
           <ul class="modules">
             <li v-for="module in live.now.value" :key="module.id">
-              <div class="d-flex align-center ga-2">
+              <div class="d-flex align-center flex-wrap ga-2">
                 <i :class="markOf(module.state)" />
 
                 <div class="what">
                   <div class="text-body-medium">{{ module.id }}</div>
                   <div class="text-body-small text-medium-emphasis">{{ module.out ? '' : `${module.place}, ` }}{{ STATES[module.state] }}</div>
+                  <div v-if="module.source" class="text-body-small">{{ module.source === 'real' ? 'The real one' : 'Follows the real one' }}: {{ about(run.real[module.id]) }}</div>
                 </div>
 
-                <v-btn
-                  v-if="module.state === 'reset'"
-                  color="primary"
-                  size="small"
-                  variant="flat"
-                  @click="live.reset(module.id)"
-                >Reset</v-btn>
+                <ResetButton v-if="module.state === 'reset'" :real="module.source === 'real'" @reset="live.reset(module.id)" />
 
-                <v-menu v-if="module.out">
+                <v-menu v-if="module.out && !module.source">
                   <template #activator="{ props }">
                     <v-btn v-bind="props" append-icon="mdi-menu-down" size="small" variant="tonal">Plug in</v-btn>
                   </template>
@@ -63,7 +58,7 @@
                 </v-menu>
 
                 <v-btn
-                  v-else
+                  v-else-if="!module.source"
                   :aria-label="`Unplug ${module.id}`"
                   density="comfortable"
                   icon="mdi-power-plug-off-outline"
@@ -90,8 +85,10 @@
 <script setup lang="ts">
   import { digits } from '../format'
   import { STATES } from '../live'
+  import { about } from '../useField'
   import { markOf } from '../useLive'
   import { useSimulation } from '../useSimulation'
+  import ResetButton from './ResetButton.vue'
 
   /** The run watched as it is computed: how far it is, and its modules to be unplugged, plugged in and reset. */
   const { live, liveLacks, use } = useSimulation()
@@ -111,7 +108,7 @@
 
 <style scoped>
 .modules { list-style: none; padding: 0; display: grid; gap: 10px; }
-.what { flex: 1; min-width: 0; }
+.what { flex: 1; min-width: 120px; }
 i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #8a979e; }
 i.good { background: #2A918B; }
 i.asks { background: #F07D2E; }

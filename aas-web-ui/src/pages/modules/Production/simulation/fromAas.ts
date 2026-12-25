@@ -18,7 +18,7 @@ export function placeAt ({ x, y, yaw }: Pose): Place | undefined {
   })
 }
 
-export interface AasLine { geometry?: { columns: number, rows: number }, modules: { name: string, pose: Pose }[], shuttles: number }
+export interface AasLine { geometry?: { columns: number, rows: number }, modules: { id?: string, name: string, pose: Pose }[], shuttles: number }
 
 /** What the AASs give the simulation, or why they give nothing; ``left``: modules that stand at none of its places. */
 export function lineFromAas ({ geometry, modules, shuttles }: AasLine): { config: LineConfig, left: string[] } | { problem: string } {
@@ -30,14 +30,14 @@ export function lineFromAas ({ geometry, modules, shuttles }: AasLine): { config
   }
   const placed: LineModule[] = []
   const left: string[] = []
-  for (const { name, pose } of modules) {
+  for (const { id, name, pose } of modules) {
     const kind = moduleKind(name)
     if (!kind) {
       continue // a robot: the simulation has the lab's
     }
     const place = placeAt(pose)
     if (place && placed.every(module => module.place !== place)) {
-      placed.push({ kind, place })
+      placed.push({ kind, place, ...(id && { aas: id }) })
     } else {
       left.push(name)
     }
