@@ -155,6 +155,8 @@ export interface CommandEntry {
   mode?: string
   refused?: string
   not_followed?: string[]
+  /** A confirmation's: what becomes of what the unit holds ("follows", "waits for …", "none: …"). */
+  release?: string
 }
 
 /** An order that is Checked (it can be started) or under way, from the order manager. */
