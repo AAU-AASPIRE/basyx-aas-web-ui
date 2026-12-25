@@ -1,11 +1,12 @@
 <template>
   <v-number-input
-    control-variant="stacked"
+    :aria-label="bare ? label : undefined"
+    :control-variant="bare ? 'hidden' : 'stacked'"
     density="compact"
-    :disabled="disabled"
+    :disabled="disabled || undefined"
     hide-details
     inset
-    :label="label"
+    :label="bare ? undefined : label"
     :max="max"
     :min="min"
     :model-value="value"
@@ -18,8 +19,8 @@
 </template>
 
 <script setup lang="ts">
-  /** A number of the line that is only given on when it is one. */
-  const props = withDefaults(defineProps<{ label: string, value: number, min: number, max: number, step?: number, places?: number, unit?: string, disabled?: boolean }>(), { step: 1, places: 0, unit: undefined })
+  /** A number of the line that is only given on when it is one. ``bare``: in a table, whose head says what it is. */
+  const props = withDefaults(defineProps<{ label: string, value: number, min: number, max: number, step?: number, places?: number, unit?: string, disabled?: boolean, bare?: boolean }>(), { step: 1, places: 0, unit: undefined })
   const emit = defineEmits<{ change: [value: number] }>()
 
   function set (value: number | null) {

@@ -80,6 +80,7 @@ describe('the real modules', () => {
       { kind: 'stoppering', place: 'E3', aas: stoppering.aas, source: 'shadow' },
       { kind: 'capping', place: 'N1' },
     ])
+    expect(followAll([{ kind: 'inspection', place: 'E2', aas: inspection.aas }], [inspection, { ...inspection, aas: 'aas/Another', connected: true }])).toEqual([{ kind: 'inspection', place: 'E2', aas: inspection.aas }]) // not taken for another
     const followed = followAll(line, reals)
     expect(candidates(followed[0]!, followed, reals)).toEqual([second]) // the other one is taken
   })

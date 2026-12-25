@@ -50,8 +50,8 @@ export function about (real?: Real): string {
 export function candidates (module: LineModule, modules: LineModule[], reals: Real[]): Real[] {
   return reals.filter(real => real.kind === module.kind && modules.every(other => other === module || !other.source || other.aas !== real.aas))
 }
-/** Every module of the line follows its real one, as far as one answers: the one it is known to be, else the next of its kind. The others
- * are simulated only, such as those that are not built yet. */
+/** Every module of the line follows its real one, as far as one answers: the one it is known to be, or where that is not known the next of
+ * its kind. The others are simulated only, such as those that are not built yet. */
 export function followAll (modules: LineModule[], reals: Real[]): LineModule[] {
   const left = reals.filter(real => real.connected && real.kind in KINDS)
   const take = (find: (real: Real) => boolean) => {
@@ -60,7 +60,7 @@ export function followAll (modules: LineModule[], reals: Real[]): LineModule[] {
   }
   const known = modules.map(module => module.aas ? take(real => real.aas === module.aas && real.kind === module.kind) : undefined)
   return modules.map((module, i) => {
-    const real = known[i] ?? take(real => real.kind === module.kind)
+    const real = known[i] ?? (reals.some(({ aas }) => aas === module.aas) ? undefined : take(real => real.kind === module.kind))
     const { source: _, ...plain } = module
     return real ? { ...plain, aas: real.aas, source: 'shadow' } : plain
   })

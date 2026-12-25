@@ -1,18 +1,5 @@
 <template>
   <div>
-    <v-btn-toggle
-      v-model="engine"
-      aria-label="Run on"
-      class="mb-2"
-      color="primary"
-      density="compact"
-      mandatory
-      variant="outlined"
-    >
-      <v-btn size="small" value="real">{{ line.control === 'scheduler' ? 'Real scheduler' : 'Real agents' }}</v-btn>
-      <v-btn size="small" value="model">Quick model</v-btn>
-    </v-btn-toggle>
-
     <p class="note mb-4">
       {{ source }}
       <button v-if="engine === 'real' && line.control !== 'central' && service.state === 'away'" class="link" type="button" @click="findService(line.control)">Try again</button>

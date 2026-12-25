@@ -37,6 +37,7 @@
 
       <div class="asks">
         <v-btn-toggle
+          v-if="full"
           v-model="shadowing"
           aria-label="What is shown"
           class="mode"
@@ -268,7 +269,7 @@
 </script>
 
 <style scoped>
-.scene { position: relative; height: clamp(360px, calc(100vh - 430px), 760px); overflow: hidden; }
+.scene { position: relative; height: clamp(340px, calc(100vh - 545px), 760px); overflow: hidden; }
 .full { display: flex; flex-direction: column; height: 100vh; border-radius: 0 !important; }
 .full .scene { flex: 1; height: auto; }
 .canvas, .overlay { position: absolute; inset: 0; }

@@ -36,6 +36,8 @@ export const CHECKS: Record<Real, { seeds: number, lines: number, enough: number
 /** So long a line has to stay as it is before a service runs it, and so long until a service that was not there is asked again. */
 const SETTLES = 600
 const AGAIN = 20_000
+/** So long after it was asked for a mixed line takes in the real modules that answer. */
+const MIXES = 40_000
 const STORED = 'production.simulation'
 const LAB_NAME = labLine().name
 
@@ -54,6 +56,11 @@ const clone = (line: LineConfig): LineConfig => structuredClone(line)
 const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '', modules: line.modules.map(({ aas: _, source: __, ...module }) => module) })
 const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
+
+/** What the line of the page is (Kritzinger et al., 2018): simulated only; some of its stations following their real ones or being them; or
+ * the real line, only watched. */
+export const MODES = { simulation: 'Simulation', mixed: 'Mixed', shadow: 'Digital shadow' }
+export type Mode = keyof typeof MODES
 
 /** What runs the lines: the line's own control as far as its service is there, or always the quick model. */
 export type Wanted = 'real' | 'model'
@@ -143,6 +150,8 @@ function createSimulation () {
   watch(shadowing, () => {
     selected.value = undefined
   })
+  /** The real modules are followed from when somebody first asks for them until the page is left. */
+  const followed = ref(false)
 
   const time = ref(0)
   const playing = ref(true)
@@ -271,7 +280,7 @@ function createSimulation () {
   /** The service for the line on the table. */
   const service = computed(() => services.value[line.value.control === 'scheduler' ? 'scheduler' : 'agents'])
   /** The services that the line on the table, those kept and the shadow need: no other is asked for. */
-  const needed = computed(() => REALS.filter(by => (by === 'agents' && shadowing.value)
+  const needed = computed(() => REALS.filter(by => (by === 'agents' && (shadowing.value || followed.value))
     || (engine.value === 'real' && [line.value, ...kept.value.map(row => row.config)].some(({ control }) => control === by))))
   const again: Partial<Record<Real, ReturnType<typeof setTimeout>>> = {}
   let closed = false
@@ -296,8 +305,6 @@ function createSimulation () {
 
   // The real modules ---------------------------------------------------------------------------------------------------------
 
-  /** Followed from when somebody first asks for them until the page is left. */
-  const followed = ref(false)
   const field = createField(() => services.value.agents.url, () => followed.value && services.value.agents.state === 'there' && services.value.agents.field)
   /** Why the real modules are not followed, if they are not. */
   const fieldLacks = computed(() => {
@@ -324,6 +331,63 @@ function createSimulation () {
     const many = modules.filter(module => module.source).length
     say(`${many} of ${modules.length} modules follow the real ones in a live run${many < modules.length ? ', the others are simulated only' : ''}`)
   }
+
+  const mode = computed<Mode>(() => shadowing.value ? 'shadow' : (line.value.modules.some(({ source }) => source) ? 'mixed' : 'simulation'))
+  /** Mixed is asked for: until when stations are paired with the real ones as these answer, one after the other, and the line so made. */
+  let mixing = 0
+  let mixed: LineConfig | undefined
+  function setMode (wanted: Mode) {
+    mixing = 0
+    if (wanted === 'shadow') {
+      shadowing.value = true
+      return
+    }
+    shadowing.value = false
+    if (wanted === 'simulation' && mode.value === 'mixed') {
+      change(line => {
+        for (const module of line.modules) {
+          delete module.source
+        }
+      }, 'Every station is simulated only')
+    } else if (wanted === 'mixed' && mode.value !== 'mixed') {
+      followed.value = true
+      mixing = Date.now() + MIXES
+      mixed = undefined
+      mix()
+    }
+  }
+  function mix () {
+    if (Date.now() > mixing || (mixed && mixed !== line.value)) { // or it was changed by hand since
+      return
+    }
+    if (field.reals.value.length === 0) {
+      const { state } = services.value.agents
+      if (fieldLacks.value && state !== 'asking') {
+        mixing = 0
+        say(`${fieldLacks.value}: every station is simulated`, true)
+      } else {
+        say('Reading the real modules …')
+      }
+      return
+    }
+    const placed = fromAas()
+    const standing = 'config' in placed ? placed.config.modules : [] // which real one stands at a station's place
+    const known = line.value.modules.map(module => ({ ...module, aas: module.aas ?? standing.find(({ kind, place }) => kind === module.kind && place === module.place)?.aas }))
+    const modules = followAll(known, field.reals.value)
+    const many = modules.filter(({ source }) => source).length
+    if (many === 0) {
+      say('No real station of these kinds has answered yet')
+      return
+    }
+    if (many === line.value.modules.filter(({ source }) => source).length) {
+      return
+    }
+    change(line => {
+      line.modules = modules
+    }, `${many} of ${modules.length} stations follow the real ones in a live run`)
+    mixed = line.value
+  }
+  watch([field.reals, fieldLacks], mix)
 
   // Its result ---------------------------------------------------------------------------------------------------------------
 
@@ -680,7 +744,7 @@ function createSimulation () {
       return 'Only the agents run a line live: choose them under Run by'
     }
     if (state !== 'there') {
-      return engine.value === 'real' ? 'The simulation service does not answer' : 'The quick model does not run live: choose the real agents'
+      return engine.value === 'real' ? 'The simulation service does not answer' : 'The quick model does not run live: choose the real code'
     }
     if (!offered) {
       return 'The simulation service is an older one, without live runs'
@@ -735,7 +799,7 @@ function createSimulation () {
     kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading, fromAas,
-    shadowing, shadow, tracks, shadowSays, realModules, services, field, followed, fieldLacks, useReal,
+    shadowing, shadow, tracks, shadowSays, realModules, services, field, followed, fieldLacks, useReal, mode, setMode,
     log, time, playing, speed, showMessages, span, seek, tick, live, liveLacks,
   }
 }

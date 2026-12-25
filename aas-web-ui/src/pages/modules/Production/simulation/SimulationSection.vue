@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">Simulation</h1>
-        <p class="text-body-medium">Put modules on the table, let the line's own agents or the lab's scheduler run a batch in simulated time, compare lines and find the best one. Follow the real line beside it, or let its modules take part. Only a module set to be the real one is ever moved from here.</p>
+        <p class="text-body-medium">Let a batch run over the table: simulated, or together with the real modules. Only a station set to be the real one is ever moved from here.</p>
       </div>
 
       <v-spacer />
@@ -19,16 +19,13 @@
       >From the AASs</v-btn>
     </div>
 
+    <ControlBar />
+
     <div class="page">
       <div class="left">
         <ShadowPanel v-if="shadowing" />
         <CatalogueCard v-else />
         <LivePanel />
-
-        <template v-if="!live.running.value && !shadowing">
-          <ModuleCard />
-          <SettingsCard />
-        </template>
       </div>
 
       <div class="middle">
@@ -36,13 +33,15 @@
 
         <v-card border class="mt-4" flat rounded="lg">
           <v-tabs v-model="below" color="primary" density="compact">
+            <v-tab value="parameters">Parameters</v-tab>
             <v-tab value="timeline">Timeline</v-tab>
             <v-tab value="messages">Messages</v-tab>
           </v-tabs>
 
           <v-divider />
 
-          <v-card-text v-if="below === 'timeline'"><RunTimeline /></v-card-text>
+          <v-card-text v-if="below === 'parameters'"><ParametersPanel /></v-card-text>
+          <v-card-text v-else-if="below === 'timeline'"><RunTimeline /></v-card-text>
           <RunMessages v-else />
         </v-card>
       </div>
@@ -109,13 +108,13 @@
 <script setup lang="ts">
   import CatalogueCard from './components/CatalogueCard.vue'
   import ComparePanel from './components/ComparePanel.vue'
+  import ControlBar from './components/ControlBar.vue'
   import LivePanel from './components/LivePanel.vue'
-  import ModuleCard from './components/ModuleCard.vue'
+  import ParametersPanel from './components/ParametersPanel.vue'
   import ResultPanel from './components/ResultPanel.vue'
   import RunMessages from './components/RunMessages.vue'
   import RunTimeline from './components/RunTimeline.vue'
   import SearchPanel from './components/SearchPanel.vue'
-  import SettingsCard from './components/SettingsCard.vue'
   import ShadowPanel from './components/ShadowPanel.vue'
   import SimulationView from './components/SimulationView.vue'
   import { labLine, parseLine } from './engine/config'
@@ -123,7 +122,12 @@
 
   const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing } = provideSimulation()
   const tab = ref<'result' | 'compare' | 'search'>('result')
-  const below = ref<'timeline' | 'messages'>('timeline')
+  const below = ref<'parameters' | 'timeline' | 'messages'>('parameters')
+  watch(selected, place => { // its own are among the parameters
+    if (place && !live.running.value) {
+      below.value = 'parameters'
+    }
+  })
   const file = useTemplateRef<HTMLInputElement>('file')
 
   function save () {
