@@ -16,6 +16,8 @@
     <p class="note mb-4">
       {{ source }}
       <button v-if="engine === 'real' && line.control !== 'central' && service.state === 'away'" class="link" type="button" @click="findService(line.control)">Try again</button>
+      <button v-else-if="running" class="link" type="button" @click="rest">Stop</button>
+      <button v-else-if="outcome?.by === 'model' && engineFor(line) !== 'model'" class="link" type="button" @click="simulate">Run it on {{ ENGINES[engineFor(line)] }}</button>
     </p>
 
     <v-alert
@@ -46,6 +48,15 @@
       {{ problems.join('; ') }}.
       <template v-if="line.modules.length < 6"> Drag a module from the catalogue to the table.</template>
     </v-alert>
+
+    <v-btn
+      v-else-if="!ran"
+      class="mb-4"
+      color="primary"
+      prepend-icon="mdi-play-speed"
+      variant="flat"
+      @click="simulate"
+    >Run {{ SEEDS }} batches</v-btn>
 
     <v-progress-linear v-else-if="!outcome" class="mb-4" color="primary" indeterminate />
 
@@ -157,10 +168,10 @@
   import { RECIPE } from '../engine/config'
   import { ENGINES } from '../engine/experiment'
   import { digits, plusMinus, signed, upperFirst } from '../format'
-  import { useSimulation } from '../useSimulation'
+  import { SEEDS, useSimulation } from '../useSimulation'
 
   /** What came of the line on the table. */
-  const { line, engine, service, findService, running, trouble, played, problems, outcome, quick, ideas, useIdea, keep } = useSimulation()
+  const { line, engine, engineFor, service, findService, running, trouble, ran, simulate, rest, played, problems, outcome, quick, ideas, useIdea, keep } = useSimulation()
   const theme = useTheme()
 
   const means = computed(() => outcome.value?.means)
@@ -176,6 +187,9 @@
     }
     if (service.value.state === 'away') {
       return `The simulation service (${service.value.url}) does not answer, so this is ${model}.`
+    }
+    if (!ran.value) {
+      return `Runs ${SEEDS} batches of ${line.value.vials} vials on ${ENGINES[control]}${control === 'scheduler' ? ', each over a minute of computing' : ''}.`
     }
     if (running.value) {
       return `${running.value.done} of ${running.value.of} runs on ${ENGINES[control]} are done${control === 'scheduler' ? ', each over a minute of computing' : ''}.${outcome.value?.by === control ? '' : ` Until then this is ${model}.`}`

@@ -91,11 +91,10 @@
       <div v-if="shadowing" class="told text-body-medium">{{ shadowSays }}</div>
 
       <v-btn
-        v-if="!shadowing"
+        v-if="!shadowing && log"
         :aria-label="playing ? 'Pause' : 'Play'"
         color="primary"
         density="comfortable"
-        :disabled="!log"
         :icon="playing ? 'mdi-pause' : 'mdi-play'"
         :title="tied ? 'Stops only the picture: the real modules go on' : undefined"
         variant="flat"
@@ -103,10 +102,9 @@
       />
 
       <v-slider
-        v-if="!shadowing"
+        v-if="!shadowing && log"
         aria-label="Time in the run"
         color="primary"
-        :disabled="!log"
         hide-details
         :max="Math.max(1, span)"
         :min="0"
@@ -116,7 +114,19 @@
         @update:model-value="seek"
       />
 
-      <span v-if="!shadowing" class="clock text-body-small">{{ digits(time, 1) }} / {{ digits(span) }} s</span>
+      <span v-if="!shadowing && log" class="clock text-body-small">{{ digits(time, 1) }} / {{ digits(span) }} s</span>
+
+      <v-btn
+        v-if="!shadowing && !log && !live.running.value && !ran && problems.length === 0"
+        color="primary"
+        prepend-icon="mdi-play-speed"
+        size="small"
+        :title="`${SEEDS} batches on ${ENGINES[engineFor(line)]}, to see one of them played and what comes of them all`"
+        variant="flat"
+        @click="simulate"
+      >Run {{ SEEDS }} batches</v-btn>
+
+      <v-spacer v-if="!shadowing && !log" />
 
       <v-btn
         v-if="!shadowing && live.running.value && !live.following.value"
@@ -168,12 +178,12 @@
   import { useTheme } from 'vuetify'
   import { ENGINES } from '../engine/experiment'
   import { digits } from '../format'
-  import { useSimulation } from '../useSimulation'
+  import { SEEDS, useSimulation } from '../useSimulation'
   import { createView, MESSAGE_COLORS } from '../view'
   import ResetButton from './ResetButton.vue'
 
   /** The line in 3D and the run played on it. */
-  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, shadowSays, realModules } = useSimulation()
+  const { line, engineFor, ran, problems, simulate, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks, shadowing, shadow, shadowSays, realModules } = useSimulation()
   const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')

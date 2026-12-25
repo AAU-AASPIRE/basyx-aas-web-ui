@@ -22,7 +22,10 @@ import { createLive, follow } from './useLive'
  *
  * Three engines run a line: the real agents (aaspire-mas's service, some ten seconds of computing a run), the lab's scheduler and
  * behaviour trees (modsim's service, over a minute) and the page's own model (thousandths of a second). The model answers at once,
- * tries what would help and narrows the search; the runs of the control that the line has take its place as they arrive. */
+ * tries what would help and narrows the search; the runs of the control that the line has take its place as they arrive.
+ *
+ * Nothing is run until somebody asks for it: ten batches keep the service's computer busy, which may be the one that runs the line. Only
+ * who has chosen the quick model gets a new result after each change. */
 
 /** How often a line is run for its result. */
 export const SEEDS = 10
@@ -336,25 +339,46 @@ function createSimulation () {
   /** The real control's runs under way, and what kept them from coming. */
   const running = ref<{ done: number, of: number }>()
   const trouble = ref('')
+  /** Whether the line as it stands has been run, or is being run. */
+  const ran = ref(false)
   let asked = 0
   let stopReal = new AbortController()
 
-  function simulate () {
-    const ticket = ++asked
-    const config = clone(line.value)
-    const old = () => ticket !== asked
+  /** The line at rest: what is under way is stopped, and what came of an earlier run is put away. */
+  function rest () {
+    asked++
     pool.drop('line')
     stopReal.abort()
     stopReal = new AbortController()
+    ran.value = false
+    played.value = undefined
     outcome.value = undefined
     quick.value = undefined
     ideas.value = undefined
     running.value = undefined
     trouble.value = ''
+    problems.value = lacks(line.value)
+  }
+
+  /** Runs the line on what was chosen. */
+  async function simulate () {
+    rest()
+    if (problems.value.length > 0) {
+      return
+    }
+    ran.value = true
+    const ticket = asked
+    const config = clone(line.value)
+    const old = () => ticket !== asked
+    const { signal } = stopReal
     void simulateQuick(config, old)
+    const { control } = config
+    if (engine.value === 'real' && control !== 'central' && services.value[control].state !== 'there') {
+      await findService(control) // asked for before it had answered, or it is there again
+    }
     const by = engineFor(config)
-    if (lacks(config).length === 0 && by !== 'model') {
-      void simulateReal(by, config, old, stopReal.signal)
+    if (!old() && by !== 'model') {
+      void simulateReal(by, config, old, signal)
     }
   }
 
@@ -404,11 +428,6 @@ function createSimulation () {
   }
 
   async function simulateQuick (config: LineConfig, old: () => boolean) {
-    problems.value = lacks(config)
-    if (problems.value.length > 0) {
-      played.value = undefined
-      return
-    }
     try {
       const [first] = await pool.runs([{ config, seed: 1 }], { log: true, first: true, tag: 'line' })
       if (old()) {
@@ -448,6 +467,9 @@ function createSimulation () {
   }
   function useIdea ({ text, config }: Idea) {
     use({ ...config, name: `${line.value.name}, ${lowerFirst(text)}`.slice(0, 80) })
+    if (!live.running.value && !ran.value) { // with the quick model the change has started it
+      void simulate()
+    }
   }
 
   // The lines kept for comparison --------------------------------------------------------------------------------------------
@@ -475,7 +497,9 @@ function createSimulation () {
     }
     kept.value = row ? kept.value.filter(other => other !== row) : []
   }
-  const beingRun = new Map<LineConfig, { by: Engine, stop: AbortController }>()
+  const beingRun = shallowReactive(new Map<LineConfig, { by: Engine, stop: AbortController }>())
+  /** The kept lines without a result of the engine they are compared on, and not being run on it. */
+  const keptLack = computed(() => kept.value.filter(({ config, outcomes }) => !outcomes[keptBy(config)] && beingRun.get(config)?.by !== keptBy(config)).length)
   /** Runs the kept lines that have no result of the engine they are compared on. The one that is on the table and being run there
    * gets its result from there. */
   async function runKept () {
@@ -701,11 +725,18 @@ function createSimulation () {
       selected.value = undefined
     }
     if (differs(next, before)) {
-      simulate()
+      renew()
     }
-  }, { immediate: true })
-  // The line's service came or went, or the other engine is wanted.
-  watch(() => engineFor(line.value), simulate)
+  }, { flush: 'sync' }) // before who changed it goes on, and may ask for its runs
+  function renew () {
+    if (engine.value === 'model') {
+      void simulate()
+    } else {
+      rest()
+    }
+  }
+  watch(engine, renew)
+  rest()
   watch([line, kept, engine], () => {
     try {
       localStorage.setItem(STORED, JSON.stringify({ line: line.value, kept: kept.value.map(row => row.config), engine: engine.value }))
@@ -727,9 +758,9 @@ function createSimulation () {
 
   return {
     line, past, selected, view, said, hint, names, freePlaces, say, change, rename, use, undo, addModule, changeModule, moveModule, removeModule, over, drop,
-    engine, engineFor, service, findService, running, trouble,
+    engine, engineFor, service, findService, running, trouble, ran, simulate, rest,
     played, playedBy, problems, outcome, quick, ideas, useIdea,
-    kept, keptBy, keptEngines, measure, keep, unkeep, runKept,
+    kept, keptBy, keptEngines, keptLack, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading, fromAas,
     shadowing, shadow, shadowSays, realModules, services, field, followed, fieldLacks, useReal,
