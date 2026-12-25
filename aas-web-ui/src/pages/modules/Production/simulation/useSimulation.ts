@@ -2,6 +2,7 @@ import type { Kind, LineConfig, LineModule, Place, Policy } from './engine/confi
 import type { Engine, Found, Job, Measure, Outcome, Real, Stat } from './engine/experiment'
 import type { RunResult } from './engine/run'
 import type { Shadow } from './shadow'
+import type { RealLine } from './useRealLine'
 import type { Drag, Shown, View } from './view'
 import type { InjectionKey } from 'vue'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
@@ -15,11 +16,13 @@ import { against, cost, gather, search, ways } from './engine/experiment'
 import { lowerFirst } from './format'
 import { lineFromAas } from './fromAas'
 import { createPool, Dropped } from './pool'
+import { modulesOf } from './realLine'
 import { createTracks } from './tracks'
 import { createField, followAll } from './useField'
 import { createLive, follow } from './useLive'
 
-/** The simulation page's state: the line on the table, what came of it, the lines kept beside it and the search.
+/** The state of the line's page, which is both the live view and the simulation, each with its own tools round the same picture: the simulated
+ * line, what came of it, the lines kept beside it and the search; and the real line, which is only watched (``realLine``).
  *
  * Three engines run a line: the real agents (aaspire-mas's service, some ten seconds of computing a run), the lab's scheduler and
  * behaviour trees (modsim's service, over a minute) and the page's own model (thousandths of a second). The model answers at once,
@@ -60,10 +63,10 @@ const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '
 const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
-/** What the line of the page is (Kritzinger et al., 2018): simulated only; some of its stations following their real ones or being them; or
- * the real line, only watched. */
-export const MODES = { simulation: 'Simulation', mixed: 'Mixed', shadow: 'Digital shadow' }
-export type Mode = keyof typeof MODES
+/** What the simulated line is (Kritzinger et al., 2018): simulated only, or some of its stations following their real ones or being them. */
+export const MODES = { simulation: 'Simulation', mixed: 'Mixed' }
+/** ``shadow``: the live view, the real line only watched. */
+export type Mode = keyof typeof MODES | 'shadow'
 
 /** What runs the lines: the line's own control as far as its service is there, or always the quick model. */
 export type Wanted = 'real' | 'model'
@@ -149,9 +152,20 @@ function createSimulation () {
   const tracks = createTracks()
   /** The modules of the real line where the AASs place them, and what is told of the line in a few words. */
   const realModules = shallowRef<Shown[]>([])
-  const shadowSays = ref('')
+  /** All that is known of the real line, while the live view gathers it. */
+  const realLine = shallowRef<RealLine>()
+  /** The windows open over the picture, the last one on top: a station's (its AAS) or a shuttle's (its number); ``at``: where it was asked for. */
+  const windows = ref<{ id: string | number, at?: { x: number, y: number } }[]>([])
+  function openWindow (id: string | number, at?: { x: number, y: number }) {
+    const open = windows.value.find(window => window.id === id)
+    windows.value = [...windows.value.filter(window => window !== open), open ?? { id, at }]
+  }
+  function closeWindow (id: string | number) {
+    windows.value = windows.value.filter(window => window.id !== id)
+  }
   watch(shadowing, () => {
     selected.value = undefined
+    windows.value = []
   })
   /** The real modules are followed from when somebody first asks for them until the page is left. */
   const followed = ref(false)
@@ -328,7 +342,8 @@ function createSimulation () {
       say('The line is running live: end that run first', true)
       return
     }
-    const modules = followAll(result.config.modules, field.reals.value)
+    const standing = realLine.value ? modulesOf(realLine.value.stations.value) : [] // as they are plugged in now, which the AASs may not have yet
+    const modules = followAll(standing.length > 0 ? standing : result.config.modules, field.reals.value)
     shadowing.value = false
     use({ ...result.config, name: 'With the real modules', modules })
     const many = modules.filter(module => module.source).length
@@ -830,7 +845,7 @@ function createSimulation () {
     kept, keptBy, keptEngines, keptLack, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading, fromAas,
-    shadowing, shadow, tracks, shadowSays, realModules, services, field, followed, fieldLacks, useReal, mode, setMode,
+    shadowing, shadow, tracks, realModules, realLine, windows, openWindow, closeWindow, services, field, followed, fieldLacks, useReal, mode, setMode,
     log, time, playing, speed, showMessages, span, seek, tick, live, liveLacks,
   }
 }

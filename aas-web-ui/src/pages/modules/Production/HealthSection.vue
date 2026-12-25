@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-3 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">Health</h1>
-        <p class="text-body-medium">The lab's network and what is on it: each module as its own service on its Pi reports it every 3 s, the other devices are asked every 5 s. Click one for its full status.</p>
+        <p class="text-body-medium">The lab's network, for whoever looks after it: addresses, switch ports and what answers. How the stations do while the line runs is in <router-link :to="{ path: `${BASE}/live`, query: $route.query }">Live</router-link>, where a click on one opens the same facts.</p>
       </div>
 
       <v-spacer />
@@ -72,6 +72,7 @@
   import NetworkTree from './components/NetworkTree.vue'
   import { stateColor } from './health'
   import { byPort, deviceNode, ICONS, LAB_NETWORK, moduleNode } from './network'
+  import { BASE } from './sections'
   import { useHealth } from './useHealth'
   import { useLine } from './useLine'
   import { useNetwork } from './useNetwork'

@@ -2,36 +2,94 @@
   <v-container class="pa-4 pa-md-6" fluid>
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
-        <h1 class="text-headline-medium">Simulation</h1>
-        <p class="text-body-medium">Let a batch run over the table: simulated, or together with the real modules. Only a station set to be the real one is ever moved from here.</p>
+        <h1 class="text-headline-medium">{{ shadowing ? 'Live' : 'Simulation' }}</h1>
+        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a station or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a station set to be the real one is ever moved from here.' }}</p>
       </div>
 
       <v-spacer />
-      <v-btn :disabled="past.length === 0 || live.running.value" prepend-icon="mdi-undo" variant="text" @click="undo">Undo</v-btn>
-      <v-btn :disabled="live.running.value" prepend-icon="mdi-flask-outline" variant="text" @click="use(labLine())">The lab's line</v-btn>
 
-      <v-btn
-        :disabled="live.running.value"
-        :loading="reading"
-        prepend-icon="mdi-database-arrow-down-outline"
-        variant="text"
-        @click="readAas"
-      >From the AASs</v-btn>
+      <template v-if="shadowing">
+        <v-select
+          v-if="lines.length > 1"
+          density="compact"
+          hide-details
+          item-title="name"
+          item-value="id"
+          :items="lines.map(item => ({ name: label(item.shell), id: item.shell.id }))"
+          label="Production line"
+          max-width="320"
+          :model-value="lineId || chosen?.shell.id"
+          variant="outlined"
+          @update:model-value="lineId = $event"
+        />
+
+        <v-btn :loading="reading" prepend-icon="mdi-refresh" variant="text" @click="refresh">Read the AAS server again</v-btn>
+      </template>
+
+      <template v-else>
+        <v-btn :disabled="past.length === 0 || live.running.value" prepend-icon="mdi-undo" variant="text" @click="undo">Undo</v-btn>
+        <v-btn :disabled="live.running.value" prepend-icon="mdi-flask-outline" variant="text" @click="use(labLine())">The lab's line</v-btn>
+
+        <v-btn
+          :disabled="live.running.value"
+          :loading="reading"
+          prepend-icon="mdi-database-arrow-down-outline"
+          variant="text"
+          @click="readAas"
+        >From the AASs</v-btn>
+      </template>
     </div>
 
-    <ControlBar />
+    <template v-if="shadowing">
+      <v-alert
+        v-if="error"
+        class="mb-3"
+        density="compact"
+        type="warning"
+        variant="tonal"
+      >{{ error }}</v-alert>
 
-    <div class="page">
-      <div class="left">
-        <ShadowPanel v-if="shadowing" />
-        <CatalogueCard v-else />
+      <LiveHead />
+    </template>
+
+    <ControlBar v-else />
+
+    <div class="page" :class="{ watched: shadowing }">
+      <div v-if="!shadowing" class="left">
+        <CatalogueCard />
         <LivePanel />
       </div>
 
       <div class="middle">
         <SimulationView />
 
-        <v-card border class="mt-4" flat rounded="lg">
+        <v-card
+          v-if="realLine"
+          border
+          class="mt-4"
+          flat
+          rounded="lg"
+        >
+          <v-tabs v-model="under" color="primary" density="compact">
+            <v-tab value="timeline">Timeline</v-tab>
+            <v-tab value="frames">Coordinates</v-tab>
+          </v-tabs>
+
+          <v-divider />
+
+          <v-card-text>
+            <LiveTimeline v-if="under === 'timeline'" />
+            <LiveFrames v-else />
+          </v-card-text>
+        </v-card>
+
+        <v-card
+          v-else-if="!shadowing"
+          border
+          class="mt-4"
+          flat
+          rounded="lg"
+        >
           <v-tabs v-model="below" color="primary" density="compact">
             <v-tab value="parameters">Parameters</v-tab>
             <v-tab value="timeline">Timeline</v-tab>
@@ -46,7 +104,15 @@
         </v-card>
       </div>
 
-      <v-card border class="right" flat rounded="lg">
+      <LiveTools v-if="realLine" class="right" />
+
+      <v-card
+        v-else-if="!shadowing"
+        border
+        class="right"
+        flat
+        rounded="lg"
+      >
         <div class="d-flex align-center ga-1 px-4 pt-3">
           <v-text-field
             aria-label="The line's name"
@@ -106,21 +172,43 @@
 </template>
 
 <script setup lang="ts">
+  import { useRoute, useRouter } from 'vue-router'
+  import { label } from '../../Configurator/model'
+  import { BASE } from '../sections'
+  import { useLine } from '../useLine'
   import CatalogueCard from './components/CatalogueCard.vue'
   import ComparePanel from './components/ComparePanel.vue'
   import ControlBar from './components/ControlBar.vue'
+  import LiveFrames from './components/LiveFrames.vue'
+  import LiveHead from './components/LiveHead.vue'
   import LivePanel from './components/LivePanel.vue'
+  import LiveTimeline from './components/LiveTimeline.vue'
+  import LiveTools from './components/LiveTools.vue'
   import ParametersPanel from './components/ParametersPanel.vue'
   import ResultPanel from './components/ResultPanel.vue'
   import RunMessages from './components/RunMessages.vue'
   import RunTimeline from './components/RunTimeline.vue'
   import SearchPanel from './components/SearchPanel.vue'
-  import ShadowPanel from './components/ShadowPanel.vue'
   import SimulationView from './components/SimulationView.vue'
   import { labLine, parseLine } from './engine/config'
   import { provideSimulation } from './useSimulation'
 
-  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing } = provideSimulation()
+  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing, realLine } = provideSimulation()
+  const { lines, line: chosen, lineId, error, refresh } = useLine()
+
+  // The live view and the simulation are two addresses of this one page: the picture, and a run in it, stay through the change.
+  const route = useRoute()
+  const router = useRouter()
+  const LIVE = `${BASE}/live`
+  watch(() => route.path, path => {
+    shadowing.value = path.startsWith(LIVE)
+  }, { immediate: true, flush: 'sync' })
+  watch(shadowing, on => {
+    if (on !== route.path.startsWith(LIVE)) {
+      void router.push({ path: on ? LIVE : `${BASE}/simulation`, query: route.query })
+    }
+  })
+  const under = ref<'timeline' | 'frames'>('timeline')
   const tab = ref<'result' | 'compare' | 'search'>('result')
   const below = ref<'parameters' | 'timeline' | 'messages'>('parameters')
   watch(selected, place => { // its own are among the parameters
@@ -175,15 +263,17 @@
 
 <style scoped>
 .page { display: grid; grid-template-columns: 264px minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+.page.watched { grid-template-columns: minmax(0, 1fr) 380px; }
 .left { display: grid; gap: 16px; }
 .middle { min-width: 0; position: sticky; top: 16px; }
 @media (max-width: 1500px) {
   .page { grid-template-columns: 264px minmax(0, 1fr); }
   .right { grid-column: 2; }
+  .page.watched { grid-template-columns: minmax(0, 1fr) 340px; }
   .middle { position: static; }
 }
 @media (max-width: 1000px) {
-  .page { grid-template-columns: minmax(0, 1fr); }
+  .page, .page.watched { grid-template-columns: minmax(0, 1fr); }
   .right { grid-column: 1; }
   .middle { order: -1; }
 }

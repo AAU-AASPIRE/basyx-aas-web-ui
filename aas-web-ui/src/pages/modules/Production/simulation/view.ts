@@ -3,7 +3,7 @@ import type { RunLog, StationStep, UnitLog } from './engine/run'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
-import type { Shadow } from './shadow'
+import type { RobotName, Shadow } from './shadow'
 import type { Tracks } from './tracks'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -26,7 +26,9 @@ export interface Point2 { clientX: number, clientY: number }
 
 /** A module being dragged: from a place, or (none) from the catalogue; over a place, or none. */
 export interface Drag { kind: Kind, from?: Place, over?: Place, taken: boolean }
-export interface ViewEvents { select: (place?: Place) => void, over: (drag?: Drag) => void, drop: (drag: Drag) => void }
+/** What was clicked on the real line, which nobody can move from here. */
+export type Picked = { place: Place } | { robot: RobotName } | { shuttle: number }
+export interface ViewEvents { pick: (what: Picked | undefined, at: Point2) => void, select: (place?: Place) => void, over: (drag?: Drag) => void, drop: (drag: Drag) => void }
 
 const ease = (t: number) => THREE.MathUtils.smoothstep(t, 0, 1)
 const between = (t: number, a: number, b: number) => ease((t - a) / (b - a))
@@ -34,12 +36,11 @@ const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
 /** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or bin (KUKA1, KUKA4, KUKA5). */
-const ROBOTS: Record<'load' | 'unload' | 'scrap', { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
+const ROBOTS: Record<RobotName, { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
   load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [-0.12, -0.12], end: [0.12, 0.12] },
   unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.84, -0.12], end: [0.6, 0.12] },
   scrap: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.08], end: [0.6, 0.84] },
 }
-type RobotName = keyof typeof ROBOTS
 /** The nests' open side, with the lip, is to the table's outer edge (1: to the right), where a mobile robot changes them. */
 const OUTWARD = { load: -1, unload: 1, scrap: 1 }
 /** Where the messages of those without a module leave from. */
@@ -254,6 +255,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     if (!found) {
       const element = document.createElement('div')
       element.className = `tag ${kind}`
+      element.dataset.id = id
       overlay.append(element)
       found = { element, text: '', used: true }
       labels.set(id, found)
@@ -537,6 +539,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     shadow = next
     tracks = moves
+    overlay.classList.toggle('picks', next !== undefined)
   }
   function drawShadow (found: Shadow, now: number) {
     while (shuttles.length < found.shuttles.length) {
@@ -642,6 +645,33 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     return [...modules].find(([, module]) => module.object === object)?.[0]
   }
 
+  /** What of the real line is under the pointer. */
+  function pickUnder (event: Point2): Picked | undefined {
+    if (!aim(event)) {
+      return undefined
+    }
+    const owners = new Map<THREE.Object3D, Picked>([
+      ...[...modules].map(([place, { object }]) => [object, { place }] as const),
+      ...Object.entries(robots).map(([name, { object }]) => [object, { robot: name as RobotName }] as const),
+      ...(shadow?.shuttles ?? []).flatMap(({ id }, i) => shuttles[i]?.object.visible ? [[shuttles[i].object, { shuttle: id }] as const] : []),
+    ])
+    let object: THREE.Object3D | null | undefined = ray.intersectObjects([...owners.keys()], true).find(found => found.object instanceof THREE.Mesh)?.object
+    while (object && !owners.has(object)) {
+      object = object.parent
+    }
+    return object ? owners.get(object) : undefined
+  }
+  // A label is as good as what it names, and easier to hit.
+  overlay.addEventListener('click', event => {
+    const [what, name] = (event.target as HTMLElement).closest<HTMLElement>('.tag')?.dataset.id?.split(' ') ?? []
+    if (shadow && name) {
+      const picked = { module: { place: name as Place }, robot: { robot: name as RobotName }, shuttle: { shuttle: Number(name) } }[what!]
+      if (picked) {
+        on.pick(picked, event)
+      }
+    }
+  }, { signal })
+
   /** Where a module's object is at its place. */
   function stood (place: Place): THREE.Vector3 {
     const object = new THREE.Object3D()
@@ -721,13 +751,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   // Before the camera's own listener, which would else begin to turn.
   canvas.addEventListener('pointerdown', event => {
     if (event.button === 0) {
-      down = { clientX: event.clientX, clientY: event.clientY, place: placeUnder(event) }
+      down = { clientX: event.clientX, clientY: event.clientY, place: shadow ? undefined : placeUnder(event) } // the real line is only looked at
       orbit.enabled = down.place === undefined
     }
   }, { signal, capture: true })
   canvas.addEventListener('pointermove', event => {
     if (!drag && !down) {
-      canvas.style.cursor = !shadow && placeUnder(event) ? 'grab' : ''
+      canvas.style.cursor = shadow ? (pickUnder(event) ? 'pointer' : '') : (placeUnder(event) ? 'grab' : '')
     }
   }, { signal })
   window.addEventListener('pointermove', event => {
@@ -741,7 +771,11 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     if (drag) {
       endDrag()
     } else if (down && !away(event, 6)) {
-      on.select(down.place)
+      if (shadow) {
+        on.pick(pickUnder(event), event)
+      } else {
+        on.select(down.place)
+      }
     }
     down = undefined
     orbit.enabled = true
