@@ -67,9 +67,10 @@ export function useGateway () {
     }
   }
 
-  /** A command (``mode`` with the unit mode), with why: the gateway journals both. */
-  function command (name: string, why: string, mode?: UnitMode) {
-    return send('/line/command', { command: name, why, ...(mode ? { mode } : {}) })
+  /** A command (``mode`` with the unit mode; ``order``: the one a start under the behaviour tree releases), with why: the
+   * gateway journals both. */
+  function command (name: string, why: string, mode?: UnitMode, order?: number) {
+    return send('/line/command', { command: name, why, ...(mode ? { mode } : {}), ...(order === undefined ? {} : { order }) })
   }
 
   function orchestrator (name: 'mas' | 'bt', why: string) {

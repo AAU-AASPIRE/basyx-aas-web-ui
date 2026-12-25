@@ -9,7 +9,7 @@
           :key="item.name"
           location="bottom"
           open-delay="600"
-          :text="item.help"
+          :text="help[item.name]"
         >
           <template #activator="{ props: tip }">
             <v-btn
@@ -24,7 +24,7 @@
         </v-tooltip>
       </v-btn-group>
 
-      <v-tooltip location="bottom" open-delay="600" text="PackML's unit mode, for the line and every module: changed only while the line is Stopped or Aborted. Outside Production the modules are the operators' (BCO, refilling, reconfiguring, a product change) and the line does not start.">
+      <v-tooltip v-if="!tree" location="bottom" open-delay="600" text="PackML's unit mode, for the line and every module: changed only while the line is Stopped or Aborted. Outside Production the modules are the operators' (BCO, refilling, reconfiguring, a product change) and the line does not start.">
         <template #activator="{ props: tip }">
           <v-btn-toggle
             v-bind="tip"
@@ -63,17 +63,29 @@
       <span v-if="!connected" class="text-body-small text-medium-emphasis">{{ error || 'No connection to the line\'s gateway: the commands wait for it.' }}</span>
     </div>
 
+    <div v-if="connected && tree" class="mt-2 text-body-small" :class="view?.controller?.why ? 'text-error' : 'text-medium-emphasis'">
+      <template v-if="view?.controller?.why">{{ view.controller.why }}</template>
+
+      <template v-else>
+        {{ running ? orderLabel(running) : 'No order runs' }}<template v-if="batch">, {{ batch }}</template>.
+        <template v-if="view?.orders_why">{{ view.orders_why }}. </template>
+        <template v-else-if="!running">{{ checked.length > 0 ? `Ready to start: ${checked.map(orderLabel).join('; ')}.` : 'None is checked: place one first.' }}</template>
+        <router-link class="ml-1" :to="`${BASE}/orders`">Orders</router-link>
+      </template>
+    </div>
+
     <div v-if="connected && view" class="d-flex align-center ga-2 mt-2 flex-wrap text-body-small">
       <v-icon :color="behind.length === 0 ? 'success' : 'warning'" :icon="behind.length === 0 ? 'mdi-check-circle-outline' : 'mdi-progress-clock'" size="small" />
-      <span class="text-medium-emphasis">Machines: {{ machinesSummary(view.machines ?? [], view.mode) }}<template v-if="behind.length > 0">. Not yet with the line: {{ behind.map(machine => machine.agent).join(', ') }}</template></span>
+      <span class="text-medium-emphasis">Machines: {{ machinesSummary(view.machines ?? [], view.mode) }}<template v-if="behind.length > 0">. {{ tree ? 'Not ready' : 'Not yet with the line' }}: {{ machineChips(behind).map(chip => chip.name).join(', ') }}</template></span>
 
       <v-chip
-        v-for="machine in view.machines ?? []"
-        :key="machine.agent"
+        v-for="{ key, name, machine } in machineChips(view.machines ?? [])"
+        :key="key"
         :color="machine.connected === false ? 'error' : (machine.waits_for_reset ? 'warning' : stateColor(machine.state ?? undefined))"
         size="x-small"
+        :title="machine.why"
         variant="tonal"
-      >{{ machine.agent }} · {{ machineState(machine) }}<template v-if="machine.mode && machine.mode !== 'Production'"> · {{ machine.mode }}</template></v-chip>
+      >{{ name }} · {{ machineState(machine) }}<template v-if="machine.mode && machine.mode !== 'Production'"> · {{ machine.mode }}</template></v-chip>
     </div>
 
     <div v-if="connected && view && reason" class="mt-1 text-body-small" :class="view.state === 'Aborted' ? 'text-error' : 'text-medium-emphasis'">Last command: {{ reason }}</div>
@@ -96,6 +108,19 @@
         <v-card-text>
           <p class="text-body-medium mb-3">{{ pendingHelp }}</p>
 
+          <v-select
+            v-if="choosing"
+            v-model="order"
+            class="mb-3"
+            density="compact"
+            hide-details
+            :item-title="orderLabel"
+            item-value="number"
+            :items="checked"
+            label="Order"
+            variant="outlined"
+          />
+
           <v-text-field
             v-model="why"
             autofocus
@@ -111,7 +136,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="asking = false">Cancel</v-btn>
-          <v-btn color="primary" :disabled="!why.trim()" variant="flat" @click="go">{{ pending?.title }}</v-btn>
+          <v-btn color="primary" :disabled="!why.trim() || (choosing && !order)" variant="flat" @click="go">{{ pending?.title }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -120,22 +145,29 @@
 
 <script setup lang="ts">
   import type { CommandEntry, UnitMode } from '../gateway'
-  import { lastReason, machinesSummary, machineState, notFollowed } from '../gateway'
+  import { batchLabel, HELP, lastReason, machineChips, machinesSummary, machineState, notFollowed, notReady, orderLabel } from '../gateway'
   import { stateColor } from '../health'
+  import { BASE } from '../sections'
   import { useGateway } from '../useGateway'
 
   const { view, connected, error, sending, command, orchestrator } = useGateway()
-  const behind = computed(() => view.value ? notFollowed(view.value) : [])
+  /** The behaviour tree is in charge: the gateway passes the commands to bt-controller and the order manager. */
+  const tree = computed(() => view.value?.orchestrator === 'bt')
+  const help = computed(() => HELP[view.value?.orchestrator ?? 'mas'])
+  const behind = computed(() => view.value ? (tree.value ? notReady(view.value.machines ?? []) : notFollowed(view.value)) : [])
+  const checked = computed(() => (view.value?.orders ?? []).filter(item => item.state === 'Checked'))
+  const running = computed(() => view.value?.orders?.find(item => item.state !== 'Checked'))
+  const batch = computed(() => running.value || view.value?.controller?.batch?.running ? batchLabel(view.value?.controller) : '')
   const reason = computed(() => view.value ? lastReason(view.value) : '')
 
   // PackML on the line's level (plan-web-ui.md 4); the gateway says which it takes now.
   const commands = [
-    { name: 'start', title: 'Start', icon: 'mdi-play', color: 'success', help: 'The orchestrator takes orders and admits units (Production only).' },
-    { name: 'hold', title: 'Hold', icon: 'mdi-pause', color: undefined, help: 'Units finish the step running and wait.' },
-    { name: 'unhold', title: 'Unhold', icon: 'mdi-play-pause', color: undefined, help: 'Units go on.' },
-    { name: 'stop', title: 'Stop', icon: 'mdi-stop', color: undefined, help: 'No new units; the ones on the line finish; then every module and the table are stopped.' },
-    { name: 'abort', title: 'Abort', icon: 'mdi-alert-octagon-outline', color: 'error', help: 'Every module and the table aborted at once, whatever runs (a stop, a reset, a mode change under way).' },
-    { name: 'reset', title: 'Reset', icon: 'mdi-restore', color: undefined, help: 'Every module and the table back to Execute; the line Idle (Production only).' },
+    { name: 'start', title: 'Start', icon: 'mdi-play', color: 'success' },
+    { name: 'hold', title: 'Hold', icon: 'mdi-pause', color: undefined },
+    { name: 'unhold', title: 'Unhold', icon: 'mdi-play-pause', color: undefined },
+    { name: 'stop', title: 'Stop', icon: 'mdi-stop', color: undefined },
+    { name: 'abort', title: 'Abort', icon: 'mdi-alert-octagon-outline', color: 'error' },
+    { name: 'reset', title: 'Reset', icon: 'mdi-restore', color: undefined },
   ]
   const modes: { name: UnitMode, icon: string, help: string }[] = [
     { name: 'Production', icon: 'mdi-factory', help: 'The agents run the line: after Reset and Start.' },
@@ -148,6 +180,9 @@
   const asking = ref(false)
   const why = ref('')
   const wanted = ref('')
+  /** The order a start under the behaviour tree releases. */
+  const order = ref<number>()
+  const choosing = computed(() => tree.value && pending.value?.name === 'start')
   const answer = ref<CommandEntry>()
 
   const pendingHelp = computed(() => {
@@ -161,7 +196,7 @@
     if (found.kind === 'orchestrator') {
       return 'Switched only while the line is Idle or Stopped.'
     }
-    return commands.find(item => item.name === found.name)?.help ?? ''
+    return help.value[found.name] ?? ''
   })
 
   function taken (name: string): boolean {
@@ -175,6 +210,7 @@
     }
     pending.value = what
     why.value = ''
+    order.value = checked.value[0]?.number
     asking.value = true
   }
 
@@ -188,7 +224,7 @@
     try {
       answer.value = what.kind === 'mode'
         ? await command('mode', why.value.trim(), what.name as UnitMode)
-        : (what.kind === 'orchestrator' ? await orchestrator(what.name as 'mas' | 'bt', why.value.trim()) : await command(what.name, why.value.trim()))
+        : (what.kind === 'orchestrator' ? await orchestrator(what.name as 'mas' | 'bt', why.value.trim()) : await command(what.name, why.value.trim(), undefined, choosing.value ? order.value : undefined))
     } catch (error_) {
       answer.value = { command: what.name, by: '', why: why.value, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
     } finally {

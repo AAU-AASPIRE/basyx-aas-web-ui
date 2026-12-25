@@ -8,6 +8,8 @@ export type UnitMode = typeof UNIT_MODES[number]
 /** A machine below the line, as its agent publishes it (``resource/<agent>/state``). */
 export interface Machine {
   agent: string
+  /** Its AAS, where the state is the state store's (under the behaviour tree, which has no agents). */
+  id?: string
   kind: string
   state?: string | null
   mode?: string | null
@@ -15,8 +17,12 @@ export interface Machine {
   available?: boolean
   /** Taken out of the line by a person's order: the operator's, not followed by the line. */
   taken_out?: boolean
-  /** As the registration found it: false once it was unplugged (absent: nobody registers it). */
+  /** As the registration found it: false once it was unplugged (absent: nobody registers it). Under the behaviour tree:
+   * whether it answers at its address, simulated or real, and why not. */
   connected?: boolean
+  why?: string
+  /** The task that occupies it (under the behaviour tree). */
+  task?: string
   /** Back on the line (or new to it): brought up by a person's reset. */
   waits_for_reset?: boolean
   /** What its skills use up or fill, by name (aaspire-mas ``protocols/stock.py``). */
@@ -150,6 +156,17 @@ export interface CommandEntry {
   not_followed?: string[]
 }
 
+/** An order that is Checked (it can be started) or under way, from the order manager. */
+export interface LineOrder { number: number, product: string, quantity: number, state: string, progress?: Record<string, number> }
+
+/** bt-controller, as the gateway last read it. */
+export interface Controller {
+  state?: string
+  batch?: { quantity?: number, admitted?: number, running?: number, succeeded?: number, failed?: number, closed?: boolean }
+  /** It does not answer: why. */
+  why?: string
+}
+
 /** What ``GET /line`` answers. */
 export interface LineView {
   state: string
@@ -160,6 +177,45 @@ export interface LineView {
   commands: Record<string, boolean>
   machines?: Machine[]
   last?: CommandEntry[]
+  /** Under the behaviour tree. */
+  controller?: Controller
+  orders?: LineOrder[]
+  orders_why?: string
+}
+
+/** What each command does, by who is in charge: the agents, or bt-controller with the order manager. */
+export const HELP: Record<LineView['orchestrator'], Record<string, string>> = {
+  mas: {
+    start: 'The orchestrator takes orders and admits units (Production only).',
+    hold: 'Units finish the step running and wait.',
+    unhold: 'Units go on.',
+    stop: 'No new units; the ones on the line finish; then every module and the table are stopped.',
+    abort: 'Every module and the table aborted at once, whatever runs (a stop, a reset, a mode change under way).',
+    reset: 'Every module and the table back to Execute; the line Idle (Production only).',
+  },
+  bt: {
+    start: 'Releases a checked order: what it needs is brought into production first, then its units run.',
+    hold: 'Units finish the step running and wait.',
+    unhold: 'Units go on.',
+    stop: 'No new units; the ones on the line finish. The order ends with those it has; the modules stay as they are.',
+    abort: 'No further step is begun, at once. A step that a module has begun goes on to its end: in danger, press the emergency stop.',
+    reset: 'The behaviour tree back to Idle, for the next order. That order brings the modules up again.',
+  },
+}
+
+/** An order in a list: "Order0078: 6 × Vial2mL". */
+export function orderLabel (order: LineOrder): string {
+  return `Order${String(order.number).padStart(4, '0')}: ${order.quantity} × ${order.product}`
+}
+
+/** How far the batch is: "2 of 6 units done, 3 on the line, 1 failed"; empty without one. */
+export function batchLabel (controller: Controller | undefined): string {
+  const batch = controller?.batch
+  if (!batch?.quantity) {
+    return ''
+  }
+  return [`${batch.succeeded ?? 0} of ${batch.quantity} units done`, ...(batch.running ? [`${batch.running} on the line`] : []),
+    ...(batch.failed ? [`${batch.failed} failed`] : []), ...(batch.closed ? ['no more to come'] : [])].join(', ')
 }
 
 /** Who gives the commands from here (the gateway journals it with each). */
@@ -189,6 +245,23 @@ export function machineState (machine: Pick<Machine, 'state' | 'connected' | 'wa
     return `${machine.state ?? 'no state'}, taken out`
   }
   return machine.waits_for_reset ? 'waits for a reset' : (machine.state ?? 'no state')
+}
+
+/** Under the behaviour tree: the machines a unit could not use now. */
+export function notReady (machines: Machine[]): Machine[] {
+  return machines.filter(machine => machine.available === false)
+}
+
+/** The machines as chips: those alike, numbered and in the same state, as one ("6 × PlanarShuttle"). */
+export function machineChips (machines: Machine[]): { key: string, name: string, machine: Machine }[] {
+  const groups = new Map<string, Machine[]>()
+  const unnumbered = (name: string) => name.replace(/\d+$/, '')
+  for (const machine of machines) {
+    const name = unnumbered(machine.agent)
+    const key = name === machine.agent ? name : `${name} ${machineState(machine)} ${machine.mode}`
+    groups.set(key, [...(groups.get(key) ?? []), machine])
+  }
+  return [...groups].map(([key, [first, ...more]]) => ({ key, name: more.length > 0 ? `${more.length + 1} × ${unnumbered(first!.agent)}` : first!.agent, machine: first! }))
 }
 
 /** The machines that have not followed the line: not in its state's resting counterpart, or not in its mode. While
