@@ -166,7 +166,11 @@ export interface Controller {
   batch?: { quantity?: number, admitted?: number, running?: number, succeeded?: number, failed?: number, closed?: boolean }
   /** It does not answer: why. */
   why?: string
+  /** Calls whose result is not known (no answer, or left by an earlier run) and units that never ended. */
+  in_question?: { units?: string[], calls?: CallInQuestion[] }
 }
+
+export interface CallInQuestion { call: string, unit?: string, task?: string, capability?: string, operation?: string, answered?: boolean, outcome?: string, error?: string, message?: string }
 
 /** What ``GET /line`` answers. */
 export interface LineView {
