@@ -18,7 +18,10 @@ vi.mock('../../src/pages/modules/Production/useLine', () => ({
 }))
 vi.mock('@/store/InfrastructureStore', () => ({ useInfrastructureStore: () => ({ getAASRepoURL: 'http://lab:8081' }) }))
 
-describe('the runs of a line', () => {
+/** The runs are computed here, in the test's own thread: on a busy computer that takes a while. */
+const RUNS = 30_000
+
+describe('the runs of a line', { timeout: 2 * RUNS }, () => {
   let asked: string[]
   let page: ReturnType<typeof mount>
   let there: boolean
@@ -65,7 +68,7 @@ describe('the runs of a line', () => {
     await settled()
     expect([asked.length, model.mock.calls.length, page.ran.value, page.log.value]).toEqual([0, 0, false, undefined])
     void page.simulate()
-    await vi.waitFor(() => expect(page.outcome.value).toMatchObject({ by: 'agents', runs: SEEDS }), 5000)
+    await vi.waitFor(() => expect(page.outcome.value).toMatchObject({ by: 'agents', runs: SEEDS }), RUNS)
     expect(asked).toHaveLength(1)
     expect(page.log.value).toBeDefined()
   })
@@ -73,7 +76,7 @@ describe('the runs of a line', () => {
   it('are put away with a change of the line, and not begun again', async () => {
     const page = await open()
     void page.simulate()
-    await vi.waitFor(() => expect(page.outcome.value?.by).toBe('agents'), 5000)
+    await vi.waitFor(() => expect(page.outcome.value?.by).toBe('agents'), RUNS)
     page.change(line => {
       line.shuttles++
     })

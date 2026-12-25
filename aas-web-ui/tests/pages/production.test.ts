@@ -2,7 +2,7 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { followed, inspectionMachine, lastReason, machinesSummary, machineState, notFollowed, shuttleRows, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
+import { batchLabel, followed, HELP, inspectionMachine, lastReason, machineChips, machinesSummary, machineState, notFollowed, notReady, orderLabel, shuttleRows, startLabel, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -322,6 +322,30 @@ describe('Production: the line\'s machines under its state machine', () => {
     expect(followed({ ...view, state: 'Idle', mode: 'Production', machines: [{ agent: 'filler', kind: 'resource', state: 'Execute', mode: 'Production' }] })).toBe(true)
     // A machine taken out of the line is its operator's: the line does not wait for it.
     expect(followed({ ...view, machines: [...machines.slice(0, 2), { agent: 'capper', kind: 'resource', state: 'Execute', mode: 'Production', taken_out: true }] })).toBe(true)
+  })
+})
+
+describe('Production: the line under the behaviour tree', () => {
+  it('names the order to start and how far the batch is', () => {
+    expect(orderLabel({ number: 78, product: 'Vial2mL', quantity: 6, state: 'Checked' })).toBe('Order0078: 6 × Vial2mL')
+    expect(batchLabel({ state: 'EXECUTE', batch: { quantity: 6, admitted: 5, running: 3, succeeded: 2, failed: 0 } })).toBe('2 of 6 units done, 3 on the line')
+    expect(batchLabel({ batch: { quantity: 6, running: 1, succeeded: 2, failed: 1, closed: true } })).toBe('2 of 6 units done, 1 on the line, 1 failed, no more to come')
+    expect(batchLabel({ why: 'it does not answer' })).toBe('')
+    expect(startLabel({ starting: { order: 78, since: 0 } })).toContain('Order0078 is being prepared')
+    expect(startLabel({ orders: [{ number: 78, product: 'Vial2mL', quantity: 4, state: 'Scheduled' }] })).toBe('The machines for Order0078 are being brought up.')
+    expect(startLabel({ not_started: { order: 78, why: 'no plan' } })).toBe('Order0078 did not start: no plan')
+    expect(startLabel({ orders: [] })).toBe('')
+    expect(Object.keys(HELP.bt)).toEqual(Object.keys(HELP.mas))
+  })
+
+  it('shows the shuttles alike as one, and which machines a unit could not use', () => {
+    const shuttle = (n: number, state: string): Machine => ({ agent: `PlanarShuttle${n}`, kind: 'resource', state, mode: 'Production', available: state === 'Execute' })
+    const machines: Machine[] = [
+      { agent: 'FillingModule', kind: 'resource', state: 'Execute', connected: false, available: false },
+      shuttle(1, 'Execute'), shuttle(2, 'Aborted'), shuttle(3, 'Execute'),
+    ]
+    expect(machineChips(machines).map(chip => `${chip.name} ${machineState(chip.machine)}`)).toEqual(['FillingModule disconnected', '2 × PlanarShuttle Execute', 'PlanarShuttle2 Aborted'])
+    expect(notReady(machines).map(machine => machine.agent)).toEqual(['FillingModule', 'PlanarShuttle2'])
   })
 })
 

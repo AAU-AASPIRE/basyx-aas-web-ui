@@ -59,7 +59,8 @@
   const WHY = 'to show how a rejected vial is handled'
 
   const { view, connected, sending, skill } = useGateway()
-  const inspection = computed(() => inspectionMachine(view.value?.machines ?? []))
+  // An order to its agent: under the behaviour tree there is none to take it.
+  const inspection = computed(() => view.value?.orchestrator === 'bt' ? undefined : inspectionMachine(view.value?.machines ?? []))
 
   const every = ref<number | ''>(0)
   const valid = computed(() => Number.isInteger(every.value) && Number(every.value) >= 0)

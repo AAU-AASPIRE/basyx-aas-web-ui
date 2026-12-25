@@ -5,9 +5,11 @@ import type { AasRobot, Robot } from './robots'
 import type { Ref } from 'vue'
 import { asset, children, entry, kind, label, TABLE_AAS } from '../Configurator/model'
 import { moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
+import { machineState } from './gateway'
 import { stateColor } from './health'
 import { layoutGeometry } from './live'
 import { describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from './robots'
+import { useGateway } from './useGateway'
 import { useHealth } from './useHealth'
 import { labGeometry, useLine } from './useLine'
 
@@ -18,6 +20,7 @@ export const shortName = (name: string) => name.replace(/(Module)?(AAS)?$/, '')
 export function useBoard (layout: Ref<TableLayout | undefined>) {
   const { models, line, members, table, geometry } = useLine()
   const { list } = useHealth()
+  const { view } = useGateway()
 
   /** The table's flyways: as its PMC has them (the planar controller publishes the layout), else as
    * its AAS has them, else the lab's table. */
@@ -47,10 +50,16 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
 
   const board = computed(() => {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
-    // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s.
+    const known = new Map((view.value?.machines ?? []).flatMap(machine => machine.id ? [[machine.id, machine] as const] : []))
+    // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s. One
+    // without that service (a simulated one, a station) is in the state the behaviour tree has of it, while it answers.
     const state = (id: string) => {
       const reading = byId.get(id)
-      return reading?.error ? 'offline' : reading?.health?.module?.state
+      if (reading?.health && !reading.error) {
+        return reading.health.module?.state
+      }
+      const machine = known.get(id)
+      return machine ? (machine.connected === false ? 'offline' : machineState(machine)) : (reading?.error ? 'offline' : undefined)
     }
     const bases = moduleBases(frames.value)
     const modules: (BoardModule & { from: string })[] = models.value.flatMap(model => {
