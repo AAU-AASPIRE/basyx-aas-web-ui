@@ -106,7 +106,7 @@ function plant (config: LineConfig): { table: Table, docks: Record<string, Dock>
   const at: [string, DockPose][] = [
     ['Infeed', ENDS.Infeed],
     ['Outfeed', ENDS.Outfeed],
-    ...(config.reject > 0 ? [['Scrap', ENDS.Scrap] as [string, DockPose]] : []),
+    ...(config.reject > 0 ? [['Reject', ENDS.Reject] as [string, DockPose]] : []),
     ...config.modules.map((module, i) => [names[i]!, dockOf(module.kind, module.place)] as [string, DockPose]),
   ]
   const docks = Object.fromEntries(at.map(([name, [x, y, rz]]) => [name, { node: table.node(x, y), h: headingOf(rz), at: [x, y, rz] } as Dock]))
@@ -228,7 +228,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
   }))
   const agents: { id: string, station?: Station }[] = [
     ...stations.map(station => ({ id: station.id, station })),
-    ...['Loading', 'Unloading', ...(docks.Scrap ? ['Scrapping'] : []), 'Table'].map(id => ({ id })),
+    ...['Loading', 'Unloading', ...(docks.Reject ? ['Rejecting'] : []), 'Table'].map(id => ({ id })),
   ]
 
   /** How long its skill took lately. */
@@ -642,7 +642,7 @@ export function run (given: LineConfig, seed = 1, log = false): RunResult {
       }
     }
     yield* talk(unit, order(unit, 'Table'))
-    yield* ride(unit, sendTo(shuttle, (unit.rejected ? docks.Scrap : undefined) ?? docks.Outfeed!, 0))
+    yield* ride(unit, sendTo(shuttle, (unit.rejected ? docks.Reject : undefined) ?? docks.Outfeed!, 0))
     unit.unloads = [sim.now, sim.now + config.unload]
     yield config.unload
     yield* talk(unit, done(unit, 'Table'))

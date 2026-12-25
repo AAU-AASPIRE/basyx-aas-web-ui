@@ -6,7 +6,7 @@ import { EXECUTE, readings, stateName } from './useField'
 
 /** The real line as its own data has it, for the picture: a digital shadow. Nothing goes from here to the line. */
 
-export type RobotName = 'load' | 'unload' | 'scrap'
+export type RobotName = 'load' | 'unload' | 'reject'
 export interface Mark { text: string, mark: string }
 /** Who is where and in what state; where they are at every moment is in the ``Tracks``. */
 export interface Shadow {
@@ -15,7 +15,7 @@ export interface Shadow {
   shuttles: { id: number, unit?: string }[]
 }
 
-const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'scrap', scrapping: 'scrap' }
+const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'reject' }
 const ABORTING = new Set([8, 9])
 
 /** What a real module's label says. */

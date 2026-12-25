@@ -34,16 +34,16 @@ const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
 /** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or bin (KUKA1, KUKA4, KUKA5). */
-const ROBOTS: Record<'load' | 'unload' | 'scrap', { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
+const ROBOTS: Record<'load' | 'unload' | 'reject', { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
   load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [-0.12, -0.12], end: [0.12, 0.12] },
   unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.84, -0.12], end: [0.6, 0.12] },
-  scrap: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.08], end: [0.6, 0.84] },
+  reject: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.08], end: [0.6, 0.84] },
 }
 type RobotName = keyof typeof ROBOTS
 /** The nests' open side, with the lip, is to the table's outer edge (1: to the right), where a mobile robot changes them. */
-const OUTWARD = { load: -1, unload: 1, scrap: 1 }
+const OUTWARD = { load: -1, unload: 1, reject: 1 }
 /** Where the messages of those without a module leave from. */
-const DESKS: Record<string, Point> = { Table: [0.36, 0.05, 0.02], Loading: [-0.12, 0.45, 0.12], Unloading: [0.845, 0.45, 0.12], Scrapping: [0.845, 0.45, -1.08], Controller: [0.36, 0.55, -0.48] }
+const DESKS: Record<string, Point> = { Table: [0.36, 0.05, 0.02], Loading: [-0.12, 0.45, 0.12], Unloading: [0.845, 0.45, 0.12], Rejecting: [0.845, 0.45, -1.08], Controller: [0.36, 0.55, -0.48] }
 const DOTS = 160
 const CENTRE = new THREE.Vector3(0.36, -0.05, -0.47)
 
@@ -374,9 +374,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       log,
       units: log.shuttles.map(({ id }) => log.units.filter(unit => unit.shuttle === id)),
       // A line without a place for rejected vials (the lab's, under its scheduler) takes them off at the outfeed.
-      hands: log.docks.Scrap
-        ? { load: handling('loads'), unload: handling('unloads', false), scrap: handling('unloads', true) }
-        : { load: handling('loads'), unload: [...handling('unloads', false), ...handling('unloads', true)].toSorted((a, b) => a.from - b.from), scrap: [] },
+      hands: log.docks.Reject
+        ? { load: handling('loads'), unload: handling('unloads', false), reject: handling('unloads', true) }
+        : { load: handling('loads'), unload: [...handling('unloads', false), ...handling('unloads', true)].toSorted((a, b) => a.from - b.from), reject: [] },
       next: firstAfter(log.messages, ({ t }) => t > time),
     }
   }
@@ -416,7 +416,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     const up = 0.2
     const placeOf = (count: number): Point => {
       const { x, z } = SLOTS[count % SLOTS.length]!
-      return name === 'scrap' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x]
+      return name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x]
     }
     const cup: Point = [endX, CUP_HEIGHT, -endY - 0.0148]
     const over = ([x, , z]: Point): Point => [x, up, z]
@@ -424,8 +424,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     const now = handlings[i]
     const done = i === -1 ? handlings.length : i
     const nest = placeOf(done)
-    let at: Point = name === 'scrap' ? [...rest] : over(nest)
-    const after: Point = name === 'scrap' ? [...rest] : over(placeOf(done + 1))
+    let at: Point = name === 'reject' ? [...rest] : over(nest)
+    const after: Point = name === 'reject' ? [...rest] : over(placeOf(done + 1))
     let holds = false
     let moved = done // vials taken from the nest, or put in it
     if (now) {

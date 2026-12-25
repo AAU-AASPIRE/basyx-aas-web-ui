@@ -7,7 +7,7 @@ import filling from '@/assets/Line/filling.svg'
 import inspection from '@/assets/Line/inspection.svg'
 import line from '@/assets/Line/line.svg'
 import loading from '@/assets/Line/loading.svg'
-import scrapping from '@/assets/Line/scrapping.svg'
+import rejecting from '@/assets/Line/rejecting.svg'
 import shuttle from '@/assets/Line/shuttle.svg'
 import stoppering from '@/assets/Line/stoppering.svg'
 import syringe from '@/assets/Line/syringe.svg'
@@ -21,7 +21,7 @@ const PICTURES: [RegExp, string][] = [
   [/^order|batch/, batch],
   [/unloading/, unloading],
   [/loading/, loading],
-  [/scrapping|rejecting/, scrapping],
+  [/rejecting/, rejecting],
   [/stoppering/, stoppering],
   [/filling/, filling],
   [/capping/, capping],
