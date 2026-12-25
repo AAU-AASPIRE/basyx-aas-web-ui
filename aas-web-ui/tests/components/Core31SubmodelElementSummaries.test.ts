@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import GenericDataVisu from '@/components/UIComponents/GenericDataVisu.vue'
@@ -12,7 +16,7 @@ vi.mock('@/composables/AAS/ConceptDescriptionHandling', () => ({
 }))
 
 vi.mock('@/composables/AAS/ReferableUtils', () => ({
-  useReferableUtils: () => ({ nameToDisplay: (value: any) => value.idShort || value.modelType }),
+  useReferableUtils: () => ({ uniqueNameToDisplay: (value: any) => value.idShort || value.modelType }),
 }))
 
 const slotStub = { template: '<div><slot /></div>' }

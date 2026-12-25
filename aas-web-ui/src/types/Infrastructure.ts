@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BaSyxComponentKey } from '@/types/BaSyx'
 
 /**
@@ -93,6 +97,8 @@ export interface ComponentConfig {
  */
 export interface CatenaXEdcConfig {
   proxyId: string
+  dspEndpoint?: string
+  dataplaneUrl?: string
   defaultCounterPartyId?: string
   defaultCounterPartyAddress?: string
   defaultPartnerId?: string
@@ -261,6 +267,8 @@ export interface YamlInfrastructureConfig {
     accessMode?: CatenaXAccessMode | string
     edc?: {
       proxyId?: string
+      dspEndpoint?: string
+      dataplaneUrl?: string
       defaultCounterPartyId?: string
       defaultCounterPartyAddress?: string
       defaultPartnerId?: string

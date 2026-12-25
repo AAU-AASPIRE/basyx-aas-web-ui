@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AasListSource } from '@/composables/AAS/AASHandling'
 import type { ComponentPublicInstance, Ref } from 'vue'
 import { debounce } from '@/utils/generalUtils'
@@ -64,6 +68,7 @@ export function useAASListPagination<TItem = unknown> (options: UseAASListPagina
   }
 
   function unbindVirtualScrollListener (): void {
+    debouncedTryLoadNextPageIfNeeded.cancel() // A scroll before unbinding loads no page afterwards
     if (scrollContainerEl) {
       scrollContainerEl.removeEventListener('scroll', onVirtualScroll)
       scrollContainerEl = null

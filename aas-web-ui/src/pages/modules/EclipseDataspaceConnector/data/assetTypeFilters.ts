@@ -1,5 +1,11 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXEdcQuerySpec } from '@/composables/Client/CatenaXEdcClient'
-import { CX_TAXO_NAMESPACE, DCT_NAMESPACE } from '@/pages/modules/EclipseDataspaceConnector/data/namespaces'
+import { assetTypeQuerySpec } from '@/utils/Edc/EdcAssetTypeQuerySpec'
+import { CX_TAXO_NAMESPACE } from '@/utils/Edc/EdcNamespaces'
+import { edcResourceId } from '@/utils/Edc/EdcResourceId'
 
 // Values of the filter presets, `all` filters nothing
 export type AssetTypeFilterValue
@@ -20,22 +26,6 @@ export interface AssetTypeFilterPreset {
 
 // Items of the filter select, dividers are rendered by v-select between the groups of presets
 export type AssetTypeFilterItem = AssetTypeFilterPreset | { type: 'divider' }
-
-/**
- * Returns a query spec that only matches catalog datasets or assets of the given Catena-X taxonomy type (`dct:type`).
- */
-function assetTypeQuerySpec (taxonomyType: string): CatenaXEdcQuerySpec {
-  return {
-    filterExpression: [
-      {
-        '@type': 'Criterion', // An EDC term by the `@vocab` of the query
-        'operandLeft': `'${DCT_NAMESPACE}type'.'@id'`,
-        'operator': '=',
-        'operandRight': `${CX_TAXO_NAMESPACE}${taxonomyType}`,
-      },
-    ],
-  }
-}
 
 /**
  * Returns the string values of a JSON-LD value, e.g. the texts of LangStrings, without their `@type`.
@@ -71,10 +61,11 @@ function textMatcher (...searchTerms: Array<string | RegExp>): (asset: any) => b
   const patterns = searchTerms.map(searchTerm => typeof searchTerm === 'string'
     ? new RegExp(searchTerm.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`), 'i')
     : searchTerm)
-  // Catalog datasets have their texts on top level, assets of the management API in `properties`
-  return asset => Object.entries({ ...asset, ...asset?.properties })
-    .filter(([key]) => key === '@id' || ['description', 'displayName'].includes(key.split(/[#/:]/).pop() ?? ''))
-    .flatMap(([, value]) => textValues(value))
+  // Catalog datasets have their texts on top level, assets of the management API in `properties`.
+  // The ID is the one the catalog shows, so a second ID, e.g. `id` next to `@id`, can't change the asset type
+  return asset => [edcResourceId(asset), ...Object.entries({ ...asset, ...asset?.properties })
+    .filter(([key]) => ['description', 'displayName'].includes(key.split(/[#/:]/).pop() ?? ''))
+    .flatMap(([, value]) => textValues(value))]
     .some(text => patterns.some(pattern => pattern.test(text)))
 }
 
@@ -120,14 +111,21 @@ function isSubmodel (asset: any): boolean {
   return hasSubmodelType(asset) || hasSubmodelName(asset)
 }
 const isAssetAdministrationShell = textMatcher('AAS', 'Asset Administration Shell')
-const hasDigitalTwinRegistryType = taxonomyTypeMatcher('DigitalTwinRegistry')
-const isDigitalTwinRegistry = textMatcher('dt-registry', /digital[ -]?twin[ -]?registry/i)
+export const hasDigitalTwinRegistryType = taxonomyTypeMatcher('DigitalTwinRegistry')
+const hasDigitalTwinRegistryName = textMatcher('dt-registry', /digital[ -]?twin[ -]?registry/i)
+function isDigitalTwinRegistry (asset: any): boolean {
+  return hasDigitalTwinRegistryType(asset) || hasDigitalTwinRegistryName(asset)
+}
 // Push assets receive data, e.g. an AAS or Submodel posted to their data plane. Push is matched as a whole word only,
-// so a "Pushbutton assembly" is no push asset.
-export const isPushAsset = textMatcher(wordPattern('push'))
+// so a "Pushbutton assembly" is no push asset. An asset typed as Digital Twin Registry is none, even if its text
+// mentions push, e.g. "Registry for push notifications".
+const hasPushText = textMatcher(wordPattern('push'))
+export function isPushAsset (asset: any): boolean {
+  return !hasDigitalTwinRegistryType(asset) && hasPushText(asset)
+}
 // Data of all other assets can be fetched from their data plane, services and registries are queried by their own API
 export function isFetchAsset (asset: any): boolean {
-  return !isPushAsset(asset) && !isService(asset) && !hasDigitalTwinRegistryType(asset) && !isDigitalTwinRegistry(asset)
+  return !isPushAsset(asset) && !isService(asset) && !isDigitalTwinRegistry(asset)
 }
 
 export const assetTypeFilterItems: AssetTypeFilterItem[] = [

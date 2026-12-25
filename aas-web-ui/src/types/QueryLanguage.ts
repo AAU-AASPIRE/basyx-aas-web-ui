@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 export type QueryTarget = 'aas-repository' | 'aas-registry' | 'submodel-repository'
 
 export type AasSearchScope = 'registry' | 'repository'
@@ -6,6 +10,18 @@ export interface QueryLanguageQuery {
   $condition: Record<string, unknown>
   $filters?: Array<Record<string, unknown>>
   $select?: string
+}
+
+export interface QueryFavorite {
+  id: string
+  name: string
+  target: Exclude<QueryTarget, 'submodel-repository'>
+  query: QueryLanguageQuery
+}
+
+export interface QueryFavoritesStorage {
+  version: 1
+  favorites: QueryFavorite[]
 }
 
 export interface QueryPage<T> {

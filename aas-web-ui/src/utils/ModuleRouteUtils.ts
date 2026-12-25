@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BaSyxComponentKey } from '@/types/BaSyx'
-import type { InfrastructureTemplate } from '@/types/Infrastructure'
+import type { CatenaXAccessMode, InfrastructureTemplate } from '@/types/Infrastructure'
 import type { RouteRecordRaw, RouteRecordSingleView } from 'vue-router'
 
 export type ModuleRouteMeta = {
@@ -14,9 +18,11 @@ export type ModuleRouteMeta = {
   isOnlyVisibleWithSelectedNode?: boolean
   visibleOnRoutes?: Array<string>
   supportedInfrastructureTemplates?: InfrastructureTemplate[]
+  supportedCatenaXAccessModes?: CatenaXAccessMode[]
   preserveRouteQuery?: boolean
   needsInfrastructureEndpoints?: Array<BaSyxComponentKey>
   needsEnvVariables?: Array<string>
+  needsModules?: Array<string>
   needsAuthentication?: boolean
 }
 
@@ -54,8 +60,10 @@ export function buildModuleRouteMeta (
     isOnlyVisibleWithSelectedNode,
     visibleOnRoutes: moduleOptions?.visibleOnRoutes ?? [],
     supportedInfrastructureTemplates: moduleOptions?.supportedInfrastructureTemplates ?? [],
+    supportedCatenaXAccessModes: moduleOptions?.supportedCatenaXAccessModes ?? [],
     needsInfrastructureEndpoints: moduleOptions?.needsInfrastructureEndpoints ?? [],
     needsEnvVariables: moduleOptions?.needsEnvVariables ?? [],
+    needsModules: moduleOptions?.needsModules ?? [],
     needsAuthentication: moduleOptions?.needsAuthentication ?? false,
     preserveRouteQuery,
   }
@@ -136,12 +144,14 @@ export function buildValidatedModuleChildRoutes (moduleName: string,
           childRouteDefinition.meta && Object.hasOwn(childRouteDefinition.meta, 'supportedInfrastructureTemplates')
             ? childRouteDefinition.meta.supportedInfrastructureTemplates
             : parentMeta.supportedInfrastructureTemplates,
+        supportedCatenaXAccessModes: parentMeta.supportedCatenaXAccessModes,
         preserveRouteQuery:
                     childRouteDefinition.meta && Object.hasOwn(childRouteDefinition.meta, 'preserveRouteQuery')
                       ? childRouteDefinition.meta.preserveRouteQuery
                       : parentMeta.preserveRouteQuery,
         needsInfrastructureEndpoints: parentMeta.needsInfrastructureEndpoints,
         needsEnvVariables: parentMeta.needsEnvVariables,
+        needsModules: parentMeta.needsModules,
         needsAuthentication: parentMeta.needsAuthentication,
       },
       component: childRouteDefinition.component,

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <VisualizationHeader
@@ -43,7 +49,7 @@
                     >
                       <td>
                         <div class="text-subtitleText text-body-small">
-                          <span>{{ nameToDisplay(generalProperty) }}</span>
+                          <span>{{ uniqueNameToDisplay(generalProperty, generalInformationProperties) }}</span>
 
                           <DescriptionTooltip
                             :description-array="generalProperty?.description"
@@ -134,7 +140,7 @@
                         :key="classificationProperty.idShort"
                       >
                         <div class="text-body-small">
-                          <span>{{ nameToDisplay(classificationProperty) }}</span>
+                          <span>{{ uniqueNameToDisplay(classificationProperty, productClassifications[0].value) }}</span>
 
                           <DescriptionTooltip
                             :description-array="classificationProperty?.description"
@@ -295,7 +301,7 @@
                       >
                         <td>
                           <div class="text-subtitleText text-body-small">
-                            <span>{{ nameToDisplay(furtherInfo) }}</span>
+                            <span>{{ uniqueNameToDisplay(furtherInfo, furtherInformation) }}</span>
 
                             <DescriptionTooltip
                               :description-array="furtherInfo?.description"
@@ -364,7 +370,7 @@
 
   // Composables
   const { setData } = useSMHandling()
-  const { nameToDisplay, checkIdShort } = useReferableUtils()
+  const { nameToDisplay, uniqueNameToDisplay, checkIdShort } = useReferableUtils()
   const { hasValue, valueToDisplay } = useSME()
   const { valueBlob } = useSMEFile()
 

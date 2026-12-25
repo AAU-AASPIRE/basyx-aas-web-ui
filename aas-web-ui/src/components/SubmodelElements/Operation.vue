@@ -1,70 +1,18 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card v-if="localOperationObject" class="mt-4" color="elevatedCard">
-      <!-- Operation with Variable(s) -->
+      <!-- Warning when Operation has no variable(s) -->
       <v-list
-        v-if="
-          localOperationObject.inputVariables?.length > 0 ||
-            localOperationObject.inoutputVariables?.length > 0 ||
-            localOperationObject.outputVariables?.length > 0
-        "
-        class="bg-elevatedCard py-0"
+        v-if="!variableTypes.some(group => localOperationObject[group.type]?.length)"
+        class="bg-elevatedCard pt-0"
         nav
       >
-        <!-- List with the Variable Types -->
-        <v-container v-for="variableType in variableTypes" :key="variableType.id" class="ma-0 pa-0" fluid>
-          <template
-            v-if="
-              localOperationObject[variableType.type] &&
-                localOperationObject[variableType.type].length > 0
-            "
-          >
-            <!-- Title of the Variable Type -->
-            <v-list-item class="px-1 pb-1 pt-0">
-              <v-list-item-title class="text-title-small mt-2">{{
-                variableType.name + ':'
-              }}</v-list-item-title>
-            </v-list-item>
-            <!-- List with the Fields belonging to the Variable Type -->
-            <v-card v-for="(variable, i) in localOperationObject[variableType.type]" :key="i" class="mb-3">
-              <!-- Variable Description -->
-              <DescriptionElement
-                v-if="variable.value && variable.value.description"
-                :description-array="variable.value.description"
-                :description-title="'Description'"
-                :small="true"
-              />
-
-              <v-divider v-if="variable.value && variable.value.description" class="mt-1" />
-              <!-- Variable Value -->
-              <!-- Value Representation depending on the ModelType -->
-              <Property
-                v-if="variable.value.modelType === 'Property'"
-                :is-editable="variablesEditable"
-                :is-operation-variable="true"
-                :property-object="variable.value"
-                :variable-type="variableType.type"
-                @update-value="updateOperationVariable($event, variable.value)"
-              />
-
-              <ReferenceElement
-                v-else-if="variable.value.modelType === 'ReferenceElement'"
-                :is-editable="variablesEditable"
-                :is-operation-variable="true"
-                :reference-element-object="variable.value"
-                :variable-type="variableType.type"
-                @update-value="
-                  updateOperationVariable($event, variable.value)
-                "
-              />
-
-              <SubmodelElementSummary v-else :element="variable.value" />
-            </v-card>
-          </template>
-        </v-container>
-      </v-list>
-      <!-- Warning when Operation has no variable(s) -->
-      <v-list v-else class="bg-elevatedCard pt-0" nav>
         <v-list-item>
           <v-list-item-title class="pt-2">
             <v-alert
@@ -77,14 +25,13 @@
         </v-list-item>
       </v-list>
 
-      <v-divider />
-      <!-- Action Buttons for the Operation -->
-      <v-list v-if="invocationAvailable" class="bg-elevatedCard pa-0" nav>
-        <v-list-item>
-          <template #append>
+      <template v-for="variableType in variableTypes" :key="variableType.type">
+        <template v-if="variableType.type === actionsBefore">
+          <!-- Action Buttons for the Operation -->
+          <v-card-actions v-if="invocationAvailable" class="flex-wrap justify-end ga-2 pa-2">
             <v-switch
               v-model="invokeAsynchronously"
-              class="mr-3"
+              class="flex-grow-0"
               color="primary"
               density="compact"
               :disabled="loading"
@@ -92,50 +39,156 @@
               label="Run asynchronously"
               title="Run in the background and poll for the result"
             />
-            <!-- Clear-Button -->
-            <v-btn
-              v-if="isEditable"
-              class="mr-3"
-              color="primary"
-              size="small"
-              variant="outlined"
-              @click="clearFields()"
-            >clear</v-btn>
-            <!-- Execute-Button -->
-            <v-btn
-              class="text-buttonText"
-              color="primary"
-              :loading="loading"
-              size="small"
-              @click="executeOperation()"
-            >execute</v-btn>
-          </template>
-        </v-list-item>
-      </v-list>
 
-      <v-alert
-        v-else
-        class="ma-3"
-        density="compact"
-        type="info"
-        variant="tonal"
-      >
-        This nested Operation is owned by another Operation. Invoke the repository-backed owning
-        Operation instead.
-      </v-alert>
+            <div class="d-flex ga-2">
+              <v-btn
+                v-if="isEditable"
+                border
+                color="surface-light"
+                rounded="lg"
+                size="small"
+                variant="flat"
+                @click="clearFields()"
+              >Clear</v-btn>
+
+              <v-btn
+                class="text-buttonText"
+                :color="actionColor"
+                :disabled="rangeIncomplete"
+                :loading="loading"
+                rounded="lg"
+                size="small"
+                variant="flat"
+                @click="executeOperation()"
+              >Execute</v-btn>
+            </div>
+          </v-card-actions>
+
+          <v-alert
+            v-else
+            class="ma-3"
+            density="compact"
+            type="info"
+            variant="tonal"
+          >
+            This nested Operation is owned by another Operation. Invoke the repository-backed owning
+            Operation instead.
+          </v-alert>
+
+          <v-divider v-if="localOperationObject[variableType.type]?.length || localOperationObject.outputVariables?.length" />
+
+          <OperationResultNotice
+            v-if="lastInvocation && (lastInvocation.result.outputArguments?.length || lastInvocation.result.inoutputArguments?.length)"
+            class="px-3 py-2"
+            :completed-at="lastInvocation.completedAt"
+          />
+        </template>
+
+        <v-list v-if="localOperationObject[variableType.type]?.length" class="bg-elevatedCard py-0" nav>
+          <!-- Title of the Variable Type -->
+          <v-list-item class="px-1 pb-1 pt-0">
+            <v-list-item-title class="text-title-small mt-2">{{
+              variableType.name + ':'
+            }}</v-list-item-title>
+          </v-list-item>
+          <!-- List with the Fields belonging to the Variable Type -->
+          <v-card v-for="(variable, i) in localOperationObject[variableType.type]" :key="i" class="mb-3">
+            <!-- Variable Description -->
+            <DescriptionElement
+              v-if="variable.value && variable.value.description"
+              :description-array="variable.value.description"
+              :description-title="'Description'"
+              :small="true"
+            />
+
+            <v-divider v-if="variable.value && variable.value.description" class="mt-1" />
+            <!-- Variable Value -->
+            <!-- Value Representation depending on the ModelType -->
+            <DateTimeRangePicker
+              v-if="variableType.type === 'inputVariables' && isDateTimeRange(variable.value) && variablesEditable"
+              :key="rangePickerKey(Number(i))"
+              :disabled="loading"
+              :end-value="typeof variable.value.max === 'string' ? variable.value.max : ''"
+              :label="nameToDisplay(variable.value) || (isTimespanRange(variable.value) ? 'Timespan' : 'Date range')"
+              :saved-draft="rangeDraft(Number(i))"
+              :start-value="typeof variable.value.min === 'string' ? variable.value.min : ''"
+              :timespan="isTimespanRange(variable.value)"
+              @draft-change="updateDateTimeRangeDraft(Number(i), $event)"
+              @editing="updateDateTimeRangeDraftState(Number(i), variable.value, $event)"
+              @update-range="updateOperationRange({ min: $event.start, max: $event.end }, variable.value, Number(i))"
+            />
+
+            <Property
+              v-else-if="variable.value.modelType === 'Property'"
+              :is-editable="variablesEditable"
+              :is-operation-variable="true"
+              :property-object="variable.value"
+              :variable-type="variableType.type"
+              @update-value="updateOperationVariable($event, variable.value)"
+            />
+
+            <ReferenceElement
+              v-else-if="variable.value.modelType === 'ReferenceElement'"
+              :is-editable="variablesEditable"
+              :is-operation-variable="true"
+              :reference-element-object="variable.value"
+              :variable-type="variableType.type"
+              @update-value="
+                updateOperationVariable($event, variable.value)
+              "
+            />
+
+            <Range
+              v-else-if="variable.value.modelType === 'Range' && variable.value.valueType === 'xs:dateTime'"
+              :range-object="variable.value"
+            />
+
+            <OperationResultValue
+              v-else-if="
+                variableType.type !== 'inputVariables'
+                  && hasReturnedArgument(variableType.type, i)
+                  && isTableVariable(variable)
+              "
+              :element="variable.value"
+              :operation-path="operationObject.path"
+            />
+
+            <SubmodelElementSummary v-else :element="variable.value" />
+          </v-card>
+        </v-list>
+      </template>
     </v-card>
   </v-container>
 </template>
 
 <script lang="ts" setup>
+  import type { PickerDraftEvent } from '@/components/SubmodelElements/DateTimeRange/DateTimeRangePicker.vue'
+  import type { OperationResultArgument } from '@/types/OperationResult'
+  import { useTheme } from 'vuetify'
+  import { validDateTimeRange } from '@/components/SubmodelElements/DateTimeRange/dateTimeRange'
+  import { isDateTimeRange, isTimespanRange, readablePrimaryColor } from '@/components/SubmodelElements/DateTimeRange/timespan'
+  import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
   import { useRequestHandling } from '@/composables/RequestHandling'
   import { useNavigationStore } from '@/store/NavigationStore'
+  import { type DateTimeRangeDraft, useOperationInputStore } from '@/store/OperationInputStore'
+  import { useOperationResultStore } from '@/store/OperationResultStore'
+  import { canonicalTreeElementJson, serializeOperationLocator } from '@/utils/AAS/OperationTreeUtils'
 
   // Stores
   const navigationStore = useNavigationStore()
+  const operationInputStore = useOperationInputStore()
+  const operationResultStore = useOperationResultStore()
+
+  // Vuetify
+  const theme = useTheme()
+  const isDark = computed(() => Boolean(theme?.global?.current?.value?.dark))
+  const actionColor = computed(() => hasDateTimeInput.value
+    ? readablePrimaryColor(theme?.current?.value?.colors?.primary, isDark.value)
+    : 'primary')
 
   // Composables
   const { postRequest, getRequest, errorHandler } = useRequestHandling()
+  const { nameToDisplay } = useReferableUtils()
 
   const props = defineProps({
     operationObject: {
@@ -153,16 +206,29 @@
   })
 
   const localOperationObject = ref({} as any)
-  const variableTypes = ref([
-    { type: 'inputVariables', name: 'Input Variables', id: 0 },
-    { type: 'inoutputVariables', name: 'In-/Output Variables', id: 1 },
-    { type: 'outputVariables', name: 'Output Variables', id: 2 },
-  ])
+  const variableTypes = [
+    { type: 'inputVariables', name: 'Input Variables' },
+    { type: 'inoutputVariables', name: 'In-/Output Variables' },
+    { type: 'outputVariables', name: 'Output Variables' },
+  ]
   const loading = ref(false)
   const invokeAsynchronously = ref(true)
+  // Drafts of Operations without a repository path stay local to this view.
+  const clearGeneration = ref(0)
+  const localDateTimeRangeDrafts = ref<Record<string, DateTimeRangeDraft>>({})
+  const hasDateTimeInput = computed(() => localOperationObject.value.inputVariables?.some((variable: any) => isDateTimeRange(variable.value)))
+  // Incomplete edits block invocation. Generic date-time ranges may be open-ended.
+  const rangeIncomplete = computed(() => (localOperationObject.value.inputVariables ?? []).some((variable: any, index: number) =>
+    isDateTimeRange(variable.value) && (rangeDraft(index)?.incomplete === true || !rangeValid(variable.value))))
   const variablesEditable = computed(() => props.isEditable && props.invocationAvailable)
+  // In/out collections can also expand into tables. Keep editable scalar groups above the actions.
+  const actionsBefore = computed(() => props.operationObject.inoutputVariables?.some((variable: OperationResultArgument) => isTableVariable(variable))
+    ? 'inoutputVariables'
+    : 'outputVariables')
+  const lastInvocation = computed(() => operationResultStore.forOperation(props.operationObject.path, props.operationObject))
   let invocationController: AbortController | undefined
   let invocationGeneration = 0
+  let invocationSessionGeneration = 0
 
   // Watchers
   watch(
@@ -172,6 +238,16 @@
       initOperation()
     },
     { deep: true },
+  )
+
+  watch(
+    () => operationResultStore.sessionGeneration,
+    () => {
+      cancelInvocation()
+      localDateTimeRangeDrafts.value = {}
+      initOperation()
+    },
+    { flush: 'sync' },
   )
 
   onMounted(() => {
@@ -199,40 +275,146 @@
     if (!localOperationObject.value.outputVariables) {
       localOperationObject.value.outputVariables = []
     }
+
+    // Restore transient date-time drafts made earlier this session (not persisted). Each draft is
+    // matched against the argument's definition fingerprint so reordered arguments cannot inherit
+    // another argument's selection, while cleared and partial edits survive Auto Sync intact.
+    for (const [i, variable] of localOperationObject.value.inputVariables.entries()) {
+      if (!isDateTimeRange(variable.value)) continue
+      const draft = rangeDraft(i)
+      if (!draft || draft.editState) continue
+      variable.value.min = draft.min
+      variable.value.max = draft.max
+    }
+    const previous = operationResultStore.forOperation(props.operationObject.path, props.operationObject)
+    if (previous) {
+      applyResultArguments(previous.result)
+    }
+  }
+
+  function isTableVariable (variable: OperationResultArgument): boolean {
+    return ['SubmodelElementCollection', 'SubmodelElementList'].includes(variable.value.modelType ?? '')
+  }
+
+  function hasReturnedArgument (variableType: string, index: number | string): boolean {
+    if (!lastInvocation.value) {
+      return false
+    }
+    const position = Number(index)
+    const argumentKey = variableType === 'outputVariables' ? 'outputArguments' : 'inoutputArguments'
+    const returned = lastInvocation.value.result[argumentKey]
+    return Array.isArray(returned) && position >= 0 && position < returned.length && returned[position]?.value != null
+  }
+
+  function rangePickerKey (index: number): string {
+    return JSON.stringify([operationResultStore.sessionGeneration, clearGeneration.value, rangeInputKey(index), rangeDefinitionId(index)])
+  }
+
+  function rangeInputKey (index: number): string | undefined {
+    const operationPath = props.operationObject?.path
+    if (typeof operationPath !== 'string' || operationPath === '') return undefined
+    return `${operationPath}#${serializeOperationLocator(['inputVariables', index, 'value'])}`
+  }
+
+  function rangeDefinitionId (index: number): string | undefined {
+    const defined = props.operationObject?.inputVariables?.[index]?.value
+    return defined ? canonicalTreeElementJson(defined) : undefined
+  }
+
+  function rangeDraft (index: number): DateTimeRangeDraft | undefined {
+    const definitionId = rangeDefinitionId(index)
+    const key = rangeInputKey(index)
+    if (key) return operationInputStore.draftFor(key, definitionId)
+    const local = localDateTimeRangeDrafts.value[String(index)]
+    if (!local) return undefined
+    if (definitionId !== undefined && local.definitionId !== undefined && local.definitionId !== definitionId) {
+      return undefined
+    }
+    return local
+  }
+
+  function saveDateTimeRangeDraft (index: number, draft: DateTimeRangeDraft): void {
+    const withIdentity: DateTimeRangeDraft = {
+      ...draft,
+      definitionId: draft.definitionId ?? rangeDefinitionId(index),
+    }
+    const key = rangeInputKey(index)
+    if (key) operationInputStore.setDraft(key, withIdentity)
+    else localDateTimeRangeDrafts.value = { ...localDateTimeRangeDrafts.value, [String(index)]: withIdentity }
+  }
+
+  function updateDateTimeRangeDraft (index: number, event: PickerDraftEvent): void {
+    saveDateTimeRangeDraft(index, {
+      min: event.min,
+      max: event.max,
+      incomplete: event.mode !== 'valid',
+      mode: event.mode,
+      editState: event.editState,
+    })
+  }
+
+  function updateDateTimeRangeDraftState (index: number, variable: any, incomplete: boolean): void {
+    const existing = rangeDraft(index)
+    // Preserve full editState when the picker already emitted a detailed draft-change event.
+    if (incomplete && !rangeValid(variable)) return
+    if (incomplete && existing?.mode === 'editing' && existing.editState) return
+    if (incomplete) {
+      saveDateTimeRangeDraft(index, { min: null, max: null, incomplete: true, mode: 'cleared' })
+    } else if (existing?.incomplete) {
+      saveDateTimeRangeDraft(index, { min: variable.min ?? null, max: variable.max ?? null, incomplete: false, mode: 'valid' })
+    }
   }
 
   function clearFields (): void {
-    if (localOperationObject.value.inputVariables) {
-      for (const variable of localOperationObject.value.inputVariables) {
-        variable.value.value = null
-      }
-    }
-
-    if (localOperationObject.value.inoutputVariables) {
-      for (const variable of localOperationObject.value.inoutputVariables) {
-        variable.value.value = null
-      }
-    }
-
-    if (localOperationObject.value.outputVariables) {
-      for (const variable of localOperationObject.value.outputVariables) {
-        variable.value.value = null
+    cancelInvocation()
+    operationResultStore.forget(props.operationObject.path)
+    clearGeneration.value++
+    initOperation()
+    for (const { type } of variableTypes) {
+      for (const [index, { value }] of localOperationObject.value[type].entries()) {
+        if (type === 'inputVariables' && isDateTimeRange(value)) {
+          // Operation Clear restores ordinary ranges to their definition. Clear range opens both bounds.
+          const original = props.operationObject.inputVariables[index].value
+          const timespan = isTimespanRange(value)
+          value.min = timespan ? null : original.min
+          value.max = timespan ? null : original.max
+          const key = rangeInputKey(index)
+          if (timespan) saveDateTimeRangeDraft(index, { min: null, max: null, incomplete: true, mode: 'cleared' })
+          else if (key) operationInputStore.clearDraft(key)
+          else delete localDateTimeRangeDrafts.value[String(index)]
+        }
+        if (value.modelType === 'Property' || value.modelType === 'ReferenceElement') {
+          value.value = null
+        }
       }
     }
   }
 
   // Function to execute the Operation
   async function executeOperation (): Promise<void> {
+    if (rangeIncomplete.value) {
+      return
+    }
     cancelInvocation()
+    operationResultStore.forget(props.operationObject.path)
+    localOperationObject.value.outputVariables = JSON.parse(canonicalTreeElementJson(props.operationObject.outputVariables ?? []))
 
     const generation = ++invocationGeneration
+    invocationSessionGeneration = operationResultStore.sessionGeneration
     const controller = new AbortController()
     invocationController = controller
     const operation = {
       path: localOperationObject.value.path,
       modelType: localOperationObject.value.modelType,
       idShort: localOperationObject.value.idShort,
-      inputArguments: localOperationObject.value.inputVariables,
+      inputArguments: localOperationObject.value.inputVariables.map((argument: any) => {
+        if (!isDateTimeRange(argument.value)) return argument
+        const value = { ...argument.value }
+        // Open bounds are represented by absent attributes in the AAS payload.
+        if (value.min == null || value.min === '') delete value.min
+        if (value.max == null || value.max === '') delete value.max
+        return { ...argument, value }
+      }),
       inoutputArguments: localOperationObject.value.inoutputVariables,
       invokeAsynchronously: invokeAsynchronously.value,
     }
@@ -519,12 +701,11 @@
       return
     }
 
-    if (result.inoutputArguments) {
-      localOperationObject.value.inoutputVariables = result.inoutputArguments
+    if (invocationSessionGeneration !== operationResultStore.sessionGeneration) {
+      return
     }
-    if (result.outputArguments) {
-      localOperationObject.value.outputVariables = result.outputArguments
-    }
+    operationResultStore.remember(props.operationObject.path, props.operationObject, result, invocationSessionGeneration)
+    applyResultArguments(result)
 
     navigationStore.dispatchSnackbar({
       status: true,
@@ -534,6 +715,15 @@
       text: 'Operation executed successfully.',
     })
     refreshWebUi()
+  }
+
+  function applyResultArguments (result: any): void {
+    if (result.inoutputArguments) {
+      localOperationObject.value.inoutputVariables = structuredClone(toRaw(result.inoutputArguments))
+    }
+    if (result.outputArguments) {
+      localOperationObject.value.outputVariables = structuredClone(toRaw(result.outputArguments))
+    }
   }
 
   function resolveTrustedLocation (location: string, responseUrl: string | undefined, requestUrl: string): string {
@@ -600,6 +790,24 @@
     invocationController?.abort()
     invocationController = undefined
     loading.value = false
+  }
+
+  function rangeValid (value: any): boolean {
+    return validDateTimeRange(value.min ?? '', value.max ?? '', isTimespanRange(value))
+  }
+
+  function updateOperationRange (bounds: { min: string, max: string }, variable: any, index: number | string): void {
+    variable.min = bounds.min || null
+    variable.max = bounds.max || null
+    // Keep the chosen range for this session so the read-only Range detail view reflects it.
+    // Operation input parameters are transient controls and are intentionally not persisted.
+    const valid = rangeValid(variable)
+    saveDateTimeRangeDraft(Number(index), {
+      min: variable.min,
+      max: variable.max,
+      incomplete: !valid,
+      mode: valid ? 'valid' : 'editing',
+    })
   }
 
   function updateOperationVariable (e: any, variable: any): void {

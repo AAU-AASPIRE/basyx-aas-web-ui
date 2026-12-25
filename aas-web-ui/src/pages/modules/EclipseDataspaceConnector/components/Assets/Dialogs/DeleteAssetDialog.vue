@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <DeleteEdcResourceDialog
     v-model="deleteDialog"
@@ -84,11 +90,11 @@
     otherNamedAssetIds,
     withoutAsset,
   } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcAssetsSelector'
-  import { queryAllEdcPages } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPaging'
   import {
     edcRequestFailureText,
     useEdcRequestFailureMessage,
   } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcRequestFailure'
+  import { queryAllEdcPages } from '@/utils/Edc/EdcPaging'
 
   const props = withDefaults(defineProps<{
     asset: any

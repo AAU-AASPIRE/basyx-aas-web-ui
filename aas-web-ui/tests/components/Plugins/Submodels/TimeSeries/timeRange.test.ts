@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it } from 'vitest'
 import {
   filterTimeSeriesData,
@@ -5,9 +9,10 @@ import {
   interpolateFluxTimeRange,
   resolveTimeRange,
   type TimeRangeSelection,
-  toApexTimeRange,
+  toTimeAxisRange,
   validateTimeRangeSelection,
 } from '@/components/Plugins/Submodels/TimeSeries/timeRange'
+import { calendarDateKey, parseCalendarDate } from '@/components/SubmodelElements/DateTimeRange/fixedOffsetRange'
 
 describe('Time Series time-range utilities', () => {
   const stop = new Date('2026-05-13T19:16:00.000Z')
@@ -150,7 +155,7 @@ describe('Time Series time-range utilities', () => {
     expect(findLatestTimestamp([dataset])?.toISOString()).toBe('2026-05-13T19:16:00.000Z')
   })
 
-  it('converts relative and absolute ranges to ApexCharts options', () => {
+  it('converts relative and absolute ranges to time axis bounds', () => {
     const relative = resolveTimeRange({ mode: 'relative', value: 5, unit: 'minutes' }, stop)
     const absolute = resolveTimeRange({
       mode: 'absolute',
@@ -158,7 +163,19 @@ describe('Time Series time-range utilities', () => {
       stop: '2026-05-13T19:00:00.000Z',
     })
 
-    expect(toApexTimeRange(relative)).toEqual({ range: undefined, min: relative.startMs, max: relative.stopMs })
-    expect(toApexTimeRange(absolute)).toEqual({ range: undefined, min: absolute.startMs, max: absolute.stopMs })
+    expect(toTimeAxisRange(relative)).toEqual({ min: relative.startMs, max: relative.stopMs })
+    expect(toTimeAxisRange(absolute)).toEqual({ min: absolute.startMs, max: absolute.stopMs })
+
+    const fallback = toTimeAxisRange(null)
+    expect(typeof fallback.min === 'function' && fallback.min({ max: 120_000 })).toBe(60_000)
+    expect(fallback.max).toBeUndefined()
+  })
+})
+
+describe('calendar date keys', () => {
+  it('round-trips valid local calendar dates and rejects impossible ones', () => {
+    expect(calendarDateKey(parseCalendarDate('2026-02-28')!)).toBe('2026-02-28')
+    expect(parseCalendarDate('2026-02-30')).toBeNull()
+    expect(parseCalendarDate('2026-2-3')).toBeNull()
   })
 })

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { defineConfig } from '@playwright/test'
 import { normalizeBasePath } from './tests/integration/basePath'
 
@@ -13,7 +17,7 @@ const normalizedBasePath = normalizeBasePath(basePathInput)
 const coreBaseURL = `http://127.0.0.1:${port}`
 
 export default defineConfig({
-  testDir: './tests/integration',
+  testDir: './tests',
   testMatch: '**/*.pw.ts',
   timeout: 120_000,
   expect: {
@@ -26,6 +30,7 @@ export default defineConfig({
     ? [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
     : 'list',
   use: {
+    channel: process.env.IT_BROWSER_CHANNEL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -47,7 +52,7 @@ export default defineConfig({
     },
     {
       name: 'integration-timeseries',
-      testMatch: '**/plugins/timeseries.pw.ts',
+      testMatch: ['**/plugins/timeseries.pw.ts', '**/plugins/operation-results.pw.ts', '**/plugins/readrecords-theme.pw.ts'],
       use: {
         baseURL: timeseriesBaseURL,
       },

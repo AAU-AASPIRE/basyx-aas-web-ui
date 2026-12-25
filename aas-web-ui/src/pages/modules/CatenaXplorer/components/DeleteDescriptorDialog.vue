@@ -1,22 +1,31 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog
     v-model="dialogModel"
     :fullscreen="smAndDown"
     max-width="500"
+    :persistent="loading"
   >
     <v-sheet
       :border="!smAndDown"
       :rounded="smAndDown ? undefined : 'lg'"
       :style="smAndDown ? { height: '100vh' } : undefined"
     >
-      <v-card-title class="bg-cardHeader">Delete AAS Descriptor</v-card-title>
+      <v-card-title class="bg-cardHeader">{{ title }}</v-card-title>
 
       <v-divider />
 
       <v-card-text>
-        Delete descriptor
-        <span class="font-weight-medium text-break">{{ descriptor?.id }}</span>
-        from the Digital Twin Registry?
+        <slot>
+          Delete descriptor
+          <span class="font-weight-medium text-break">{{ descriptor?.id }}</span>
+          from the Digital Twin Registry?
+        </slot>
       </v-card-text>
 
       <v-divider />
@@ -47,10 +56,12 @@
       descriptor?: any | null
       loading?: boolean
       modelValue: boolean
+      title?: string
     }>(),
     {
       descriptor: null,
       loading: false,
+      title: 'Delete AAS Descriptor',
     },
   )
 

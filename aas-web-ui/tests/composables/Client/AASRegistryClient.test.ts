@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mockState = vi.hoisted(() => ({
@@ -176,5 +180,24 @@ describe('AASRegistryClient.ts pagination contract', () => {
     )
 
     expect(result).toBe('https://public.example/shells/aas-1')
+  })
+
+  it('puts one Submodel descriptor below its AAS descriptor', async () => {
+    mockDeps.putRequest.mockResolvedValueOnce({ success: true })
+    const submodelDescriptor = { id: 'sm-1', endpoints: [] } as any
+
+    const { useAASRegistryClient } = await import('@/composables/Client/AASRegistryClient')
+    const { putSubmodelDescriptorOfAas } = useAASRegistryClient()
+
+    const result = await putSubmodelDescriptorOfAas('aas-1', submodelDescriptor)
+
+    expect(result).toBe(true)
+    expect(mockDeps.putRequest).toHaveBeenCalledWith(
+      'https://example.test/shell-descriptors/YWFzLTE/submodel-descriptors/c20tMQ',
+      JSON.stringify(submodelDescriptor),
+      expect.any(Headers),
+      'updating Submodel Descriptor',
+      false,
+    )
   })
 })

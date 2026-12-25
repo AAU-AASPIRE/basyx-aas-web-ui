@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { type RequestResult, useRequestHandling } from '@/composables/RequestHandling'
 import { useEnvStore } from '@/store/EnvironmentStore'
 
@@ -103,6 +107,7 @@ export interface CatenaXEdcDtrRequest {
   counterPartyId: string
   counterPartyAddress: string
   transferProcessId?: string
+  dtrAssetId?: string // Negotiates this Digital Twin Registry asset instead of the first one in the catalog
 }
 
 export interface CatenaXEdcDtrDescriptorPageRequest extends CatenaXEdcDtrRequest {

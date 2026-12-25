@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 // Uncomment the line below to enable HTTPS on the dev server.
@@ -83,8 +87,11 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_APP_BUILD_DATE': JSON.stringify(buildDate),
     },
     resolve: {
+      dedupe: ['three'],
       alias: {
         '@': fileURLToPath(new URL('src', import.meta.url)),
+        // Remove this alias and three-gtao when @thatopen/components-front drops the pass removed in r188.
+        'three/examples/jsm/postprocessing/GTAOPass.js': 'three-gtao/examples/jsm/postprocessing/GTAOPass.js',
       },
       extensions: [
         '.js',

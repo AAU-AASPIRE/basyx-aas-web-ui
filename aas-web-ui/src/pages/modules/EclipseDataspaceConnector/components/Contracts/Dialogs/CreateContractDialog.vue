@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-dialog v-model="createContractDialog" max-height="90%" :width="800">
     <v-sheet border class="d-flex flex-column" height="100%" rounded="lg">
@@ -101,13 +107,13 @@
   import { type CatenaXEdcContractDefinition, useCatenaXEdcClient } from '@/composables/Client/CatenaXEdcClient'
   import { DEFAULT_EDC_PROXY_ID } from '@/composables/SelectedEdcConfig'
   import { edcAssetName } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcAssetName'
-  import { EDC_ASSET_ID_OPERAND } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPaging'
   import { type EdcPolicyType, edcPolicyTypes } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPolicyType'
   import { useEdcResourceOptions } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcResourceOptions'
   import { type EdcTemplate, useEdcTemplateForm } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcTemplateForm'
   import { fillTemplatePlaceholders } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcTemplatePlaceholders'
   import { CONTRACT_TEMPLATE_LABELS } from '@/pages/modules/EclipseDataspaceConnector/data/templatePlaceholderLabels'
   import ContractTemplate from '@/pages/modules/EclipseDataspaceConnector/data/templates/template_contract.json'
+  import { EDC_ASSET_ID_OPERAND } from '@/utils/Edc/EdcPaging'
 
   const props = withDefaults(defineProps<{
     proxyId?: string

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModuleNavigationRoute } from '@/types/Application'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick, reactive, ref } from 'vue'
@@ -23,7 +27,7 @@ const mockState = {
   moduleRoutes: ref<Array<ModuleNavigationRoute>>([]),
   selectedAas: ref<Record<string, unknown> | null>(null),
   selectedNode: ref<Record<string, unknown> | null>(null),
-  selectedInfrastructure: ref<{ template: string } | null>({ template: 'full' }),
+  selectedInfrastructure: ref<{ template: string, catenaX?: { accessMode: string } } | null>({ template: 'full' }),
   setEnvVariables: ref<Array<string>>([]),
   setInfrastructureEndpoints: ref<Array<string>>([]),
   hasAuthenticationCredentials: ref(false),
@@ -245,6 +249,58 @@ describe('ModuleHandling.ts', () => {
     const filteredRoutes = determineFilteredAndOrderedModuleRoutes()
 
     expect(filteredRoutes).toHaveLength(0)
+  })
+
+  it('excludes a module when a required module does not exist', async () => {
+    mockState.moduleRoutes.value = [
+      createModuleRoute({
+        path: '/modules/dependent',
+        name: 'DependentModule',
+        meta: {
+          isDesktopModule: true,
+          isMobileModule: true,
+          isVisibleModule: true,
+          needsModules: ['RequiredModule'],
+        },
+      }),
+    ]
+
+    const { useModuleHandling } = await importUseModuleHandling()
+    const { determineFilteredAndOrderedModuleRoutes } = useModuleHandling()
+    const filteredRoutes = determineFilteredAndOrderedModuleRoutes()
+
+    expect(filteredRoutes).toHaveLength(0)
+  })
+
+  it('includes a module when a required module exists, even if it is not available', async () => {
+    mockState.moduleRoutes.value = [
+      createModuleRoute({
+        path: '/modules/dependent',
+        name: 'DependentModule',
+        meta: {
+          isDesktopModule: true,
+          isMobileModule: true,
+          isVisibleModule: true,
+          needsModules: ['RequiredModule'],
+        },
+      }),
+      createModuleRoute({
+        path: '/modules/required',
+        name: 'RequiredModule',
+        meta: {
+          isDesktopModule: true,
+          isMobileModule: true,
+          isVisibleModule: true,
+          supportedInfrastructureTemplates: ['catena-x'],
+        },
+      }),
+    ]
+
+    const { useModuleHandling } = await importUseModuleHandling()
+    const { determineFilteredAndOrderedModuleRoutes } = useModuleHandling()
+    const filteredRoutes = determineFilteredAndOrderedModuleRoutes()
+
+    expect(filteredRoutes.map(route => route.name)).toEqual(['DependentModule'])
   })
 
   it('includes a module when all required env variables are set', async () => {
@@ -484,6 +540,7 @@ describe('ModuleHandling.ts', () => {
       ['selected AAS', { isOnlyVisibleWithSelectedAas: true }],
       ['selected node', { isOnlyVisibleWithSelectedNode: true }],
       ['env variable', { needsEnvVariables: ['ENV_VARIABLE_NAME'] }],
+      ['required module', { needsModules: ['MissingModule'] }],
       ['infrastructure endpoint', { needsInfrastructureEndpoints: ['AASRepo'] }],
       ['authentication', { needsAuthentication: true }],
     ])('returns false for both checks when the %s requirement is not met', async (_requirement, meta) => {
@@ -505,6 +562,29 @@ describe('ModuleHandling.ts', () => {
 
       expect(isModuleAvailable('TargetModule')).toBe(false)
       expect(isModuleVisible('TargetModule')).toBe(false)
+    })
+
+    it.each([
+      ['edc', true],
+      ['direct', false],
+    ])('checks an EDC-only module and its child routes for Catena-X access mode %s', async (accessMode, expected) => {
+      mockState.selectedInfrastructure.value = { template: 'catena-x', catenaX: { accessMode } }
+      const meta = buildModuleRouteMeta('EdcModule', {
+        supportedInfrastructureTemplates: ['catena-x'],
+        supportedCatenaXAccessModes: ['edc'],
+      })
+      const children = buildValidatedModuleChildRoutes('EdcModule', '/modules/edcmodule', meta, {
+        children: [{ path: 'assets', name: 'Assets', component: { template: '<div />' } }],
+      }) as Array<ModuleNavigationRoute>
+      mockState.moduleRoutes.value = [
+        createModuleRoute({ path: '/modules/edcmodule', name: 'EdcModule', meta, children }),
+      ]
+
+      const { useModuleHandling } = await importUseModuleHandling()
+      const { isModuleVisible } = useModuleHandling()
+
+      expect(isModuleVisible('EdcModule')).toBe(expected)
+      expect(isModuleVisible('EdcModule__Assets')).toBe(expected)
     })
 
     it.each([

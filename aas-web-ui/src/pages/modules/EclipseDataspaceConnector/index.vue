@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0 ma-0 h-100" fluid>
 
@@ -31,7 +37,7 @@
 
     <!-- One router view for all tabs: a view per tab would render the current tab several times -->
     <div :style="{ 'height': EDC_TAB_HEIGHT}">
-      <router-view />
+      <router-view v-if="infrastructureSupported" />
     </div>
 
   </v-container>
@@ -40,6 +46,8 @@
 <script lang="ts" setup>
   import { type LocationQueryRaw, useRoute, useRouter } from 'vue-router'
   import { EDC_TAB_HEIGHT } from '@/pages/modules/EclipseDataspaceConnector/data/heights'
+  import { useInfrastructureStore } from '@/store/InfrastructureStore'
+  import { supportsInfrastructure } from '@/utils/InfrastructureUtils'
   import routes from './routes'
 
   defineOptions({
@@ -48,12 +56,16 @@
     isDesktopModule: true,
     isMobileModule: false,
     supportedInfrastructureTemplates: ['catena-x'],
+    supportedCatenaXAccessModes: ['edc'],
     preserveRouteQuery: true,
   })
 
   // Vue Router
   const route = useRoute()
   const router = useRouter()
+
+  // Stores
+  const infrastructureStore = useInfrastructureStore()
 
   // Data
   const tabs = ref(tabFromPath(route.path) || 'assets')
@@ -64,7 +76,17 @@
     icon: route.meta?.icon as string,
   })))
 
+  const infrastructureSupported = computed(() =>
+    supportsInfrastructure(route.meta, infrastructureStore.getSelectedInfrastructure),
+  )
+
   // Watcher
+  // The router checks the infrastructure only on navigation, not when it is switched or edited while the module is open.
+  // The tabs unmount at once, so they send no request to the default EDC proxy.
+  watch(infrastructureSupported, supported => {
+    if (!supported) void router.replace({ name: 'AASViewer' })
+  })
+
   watch(
     () => route.path,
     path => {

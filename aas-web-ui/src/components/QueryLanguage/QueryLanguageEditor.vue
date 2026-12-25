@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <div @show-suggestions="showSuggestions">
     <CodeEditor
@@ -46,14 +52,14 @@
   import type * as QueryIntegration from './monacoQueryLanguage'
   import type { QueryLanguageError } from './monacoQueryLanguage'
   import type { editor } from 'monaco-editor'
-  import { querySuggestionsShortcut } from '@/pages/modules/queryLanguage/queryLanguageShortcuts'
+  import { querySuggestionsShortcut } from '@/components/QueryLanguage/queryLanguageShortcuts'
   import {
     createQueryLanguageValidationScheduler,
     getQueryLanguageValidationErrorMessage,
     isQueryLanguageValidationStartupError,
     type QueryLanguageValidation,
     type QueryLanguageValidationScheduler,
-  } from '@/pages/modules/queryLanguage/queryLanguageValidation'
+  } from '@/components/QueryLanguage/queryLanguageValidation'
 
   const props = withDefaults(defineProps<{
     height?: string

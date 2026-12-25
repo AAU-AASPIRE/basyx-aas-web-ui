@@ -1,5 +1,10 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXEdcAsset } from '@/composables/Client/CatenaXEdcClient'
 import { useCatenaXEdcClient } from '@/composables/Client/CatenaXEdcClient'
+import { assetTypeFilterPreset, type AssetTypeFilterValue } from '@/pages/modules/EclipseDataspaceConnector/data/assetTypeFilters'
 import {
   EDC_ASSET_ID_OPERAND,
   type EdcListPage,
@@ -8,8 +13,7 @@ import {
   queryAllEdcPages,
   queryEdcPage,
   queryFilteredEdcPage,
-} from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPaging'
-import { assetTypeFilterPreset, type AssetTypeFilterValue } from '@/pages/modules/EclipseDataspaceConnector/data/assetTypeFilters'
+} from '@/utils/Edc/EdcPaging'
 
 export function useEdcAssetTypeQuery () {
   // Composables

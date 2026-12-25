@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0 ma-0" fluid :style="{ 'height': EDC_TAB_HEIGHT}">
 
@@ -173,7 +179,7 @@
 
 <script lang="ts" setup>
   import type { CatenaXEdcResult } from '@/composables/Client/CatenaXEdcClient'
-  import type { EdcListPage, EdcPageResult } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPaging'
+  import type { EdcListPage, EdcPageResult } from '@/utils/Edc/EdcPaging'
   import { useLoadGeneration } from '@/composables/LoadGeneration'
   import { useSelectedEdcConfig } from '@/composables/SelectedEdcConfig'
   import DeleteEdcResourceDialog from '@/pages/modules/EclipseDataspaceConnector/components/Shared/DeleteEdcResourceDialog.vue'
@@ -182,9 +188,9 @@
   import UpdateEdcResourceDialog from '@/pages/modules/EclipseDataspaceConnector/components/Shared/UpdateEdcResourceDialog.vue'
   import { type EdcVirtualScroll, useEdcPagedList } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPagedList'
   import { edcBffFailureText, useEdcRequestFailureMessage } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcRequestFailure'
-  import { isSameEdcResource } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcResourceId'
   import { useEdcWritePermissions } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcWritePermissions'
   import { EDC_JSON_PREVIEW_HEIGHT, EDC_MAIN_HEIGHT, EDC_TAB_HEIGHT } from '@/pages/modules/EclipseDataspaceConnector/data/heights'
+  import { isSameEdcResource } from '@/utils/Edc/EdcResourceId'
   import { debounce } from '@/utils/generalUtils'
   import { withIndefiniteArticle } from '@/utils/StringUtils'
 
@@ -267,25 +273,33 @@
     loadResources()
   })
 
+  // After switching to direct access the proxy ID is `default`: pending searches and loads must not reach it
+  onBeforeUnmount(() => {
+    reloadForSearch.cancel()
+    resourceLoad.invalidate()
+  })
+
   /**
    * Loads the first page again. The selection points to the reloaded resource, so the JSON view shows updates,
    * also for a resource beyond the first page, and drops deleted resources.
+   * Resolves to `false` if a newer load or the unmount replaced this one.
    */
-  async function loadResources (): Promise<void> {
+  async function loadResources (): Promise<boolean> {
     const generation = resourceLoad.start()
     try {
       const selectedId = selectedResource.value?.['@id']
-      if (!(await reload())) return
+      if (!(await reload()) || !resourceLoad.isCurrent(generation)) return false
 
       if (listRequestFailed.value) {
         selectedResource.value = null // A failed reload drops the previous list, like a failed first load
-        return
+        return true
       }
 
       const reloadedSelection = selectedId ? await findResource(selectedId) : null
-      if (!resourceLoad.isCurrent(generation)) return
+      if (!resourceLoad.isCurrent(generation)) return false
       selectedResource.value = reloadedSelection
       scrollToResource(isSelected)
+      return true
     } finally {
       resourceLoad.finish(generation)
     }
@@ -295,7 +309,7 @@
   async function onCreated (resourceId?: string, { keepSelection = false }: { keepSelection?: boolean } = {}): Promise<void> {
     const hadSelection = !!selectedResource.value
 
-    await loadResources()
+    if (!(await loadResources())) return
 
     if (!resourceId || (hadSelection && keepSelection)) return
 

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-navigation-drawer class="leftMenu" color="appNavigation" :width="336">
     <v-card color="rgba(0,0,0,0)" elevation="0">
@@ -51,7 +57,7 @@
             >
               <template #default="{ item }">
                 <EdcResourceListItem
-                  :key="item['@id']"
+                  :key="edcResourceId(item)"
                   :editable="editable"
                   :icon="icon"
                   :label="label"
@@ -114,6 +120,7 @@
   import EdcResourceListItem from '@/pages/modules/EclipseDataspaceConnector/components/Shared/EdcResourceListItem.vue'
   import { EDC_LIST_ITEM_HEIGHT } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPagedList'
   import { EDC_FILTERED_LIST_HEIGHT, EDC_LIST_HEIGHT } from '@/pages/modules/EclipseDataspaceConnector/data/heights'
+  import { edcResourceId } from '@/utils/Edc/EdcResourceId'
 
   const props = defineProps<{
     items: any[]

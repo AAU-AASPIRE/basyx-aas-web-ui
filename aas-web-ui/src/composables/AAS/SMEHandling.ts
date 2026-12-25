@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { useConceptDescriptionHandling } from '@/composables/AAS/ConceptDescriptionHandling'
 import { useSMRepositoryClient } from '@/composables/Client/SMRepositoryClient'
 import { useAASStore } from '@/store/AASDataStore'
@@ -111,7 +115,7 @@ export function useSMEHandling () {
         console.warn(`Resolving Operation fragment '${operationFragment}' failed!`)
         return failResponse
       }
-      smOrSme = decorateResolvedOperationNode(resolved, smePath, locator)
+      smOrSme = decorateResolvedOperationNode(resolved, smePath, locator, smOrSme)
     } else {
       smOrSme.path = smePath
       smOrSme.selectionKey = smePath

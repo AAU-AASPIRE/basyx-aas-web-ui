@@ -1,8 +1,14 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <InfrastructureDialog
     v-model="sendDataDialog"
     :show-empty-state="!selectedAas || submodelListFailed"
-    :title="`Send Data to ${edcCatalogDatasetName(catalogDataset) || catalogDataset?.['@id']}`"
+    :title="`Send Data to ${edcCatalogDatasetName(catalogDataset) || edcResourceId(catalogDataset)}`"
   >
     <template #drawers>
       <InfrastructureSelectionDrawers
@@ -116,6 +122,7 @@
   import { withoutEmptyLists } from '@/utils/AAS/EmptyLists'
   import { extractId as extractIdFromReference } from '@/utils/AAS/ReferenceUtil'
   import { withoutRuntimeFields } from '@/utils/AAS/RuntimeFields'
+  import { edcResourceId } from '@/utils/Edc/EdcResourceId'
 
   const props = withDefaults(defineProps<{
     proxyId?: string
@@ -217,7 +224,7 @@
     const result = await pushData(props.proxyId, {
       counterPartyId: props.businessPartner.counterPartyId,
       counterPartyAddress: props.businessPartner.counterPartyAddress,
-      assetId: props.catalogDataset?.['@id'],
+      assetId: edcResourceId(props.catalogDataset),
       data: json,
     })
     sendingData.value = null

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-md-12">
     <h1 class="mb-5">Query Language Test Module</h1>
@@ -62,11 +68,11 @@
 </template>
 
 <script lang="ts">
+  import type { QueryLanguageValidation } from '@/components/QueryLanguage/queryLanguageValidation'
   import type { PageShortcutDefinitions } from '@/composables/Shortcuts/useRouteShortcuts'
-  import type { QueryLanguageValidation } from '@/pages/modules/queryLanguage/queryLanguageValidation'
   import type { QueryTarget } from '@/types/QueryLanguage'
+  import { querySuggestionsShortcut } from '@/components/QueryLanguage/queryLanguageShortcuts'
   import { useRequestHandling } from '@/composables/RequestHandling'
-  import { querySuggestionsShortcut } from '@/pages/modules/queryLanguage/queryLanguageShortcuts'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
   import { buildQueryEndpoint } from '@/utils/QueryLanguageUtils'
 

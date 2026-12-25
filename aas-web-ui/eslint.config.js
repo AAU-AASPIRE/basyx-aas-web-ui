@@ -1,6 +1,11 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import vuetify from 'eslint-config-vuetify'
 import jsdoc from 'eslint-plugin-jsdoc'
 import vue from 'eslint-plugin-vue'
+import { noCrossModuleImports } from './eslint-rules/no-cross-module-imports.js'
 import { noRedundantAutoImportedComponent } from './eslint-rules/no-redundant-auto-imported-component.js'
 import { noRedundantAutoImportedVueApi } from './eslint-rules/no-redundant-auto-imported-vue-api.js'
 
@@ -16,6 +21,7 @@ export default vuetify({
   plugins: {
     basyx: {
       rules: {
+        'no-cross-module-imports': noCrossModuleImports,
         'no-redundant-auto-imported-component': noRedundantAutoImportedComponent,
         'no-redundant-auto-imported-vue-api': noRedundantAutoImportedVueApi,
       },
@@ -24,6 +30,7 @@ export default vuetify({
     vue,
   },
   rules: {
+    'basyx/no-cross-module-imports': 'error',
     'linebreak-style': ['error', 'unix'],
     'vue/block-order': ['error', { order: ['template', 'script', 'style'] }],
     'vue/component-api-style': ['error', ['script-setup']],
@@ -42,4 +49,15 @@ export default vuetify({
   rules: {
     'basyx/no-redundant-auto-imported-component': 'error',
   },
+}, {
+  // Ours: these modules build on each other.
+  files: [
+    'src/pages/modules/{Configurator,ProcessSequence,ProcessSequenceBpmn,Production}/**',
+    'src/components/Plugins/**/Arso*.vue',
+    'tests/pages/*.test.ts',
+    'tests/pages/modules/{Operator,OrdersDeviations,OrdersTrace}.test.ts',
+    'tests/integration/{process-arso,process-pharma,skill-editor}.pw.ts',
+    'tests/integration/processSequence.ts',
+  ],
+  rules: { 'basyx/no-cross-module-imports': 'off' },
 })

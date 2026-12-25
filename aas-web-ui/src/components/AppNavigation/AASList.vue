@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card color="card" elevation="0">
@@ -34,7 +40,7 @@
               :advanced-enabled="!isMobile"
               :infrastructure-template="selectedInfrastructureTemplate"
               label="Search AAS"
-              :loading="querySearch.loading.value"
+              :loading="advancedQueryBusy"
               :search-scope="aasSearchScope"
               :search-scope-options="aasSearchScopeOptions"
               :server-search="queryAvailable"
@@ -44,7 +50,19 @@
               @submit="submitSearch"
               @update:model-value="handleSearchInput"
               @update:search-scope="changeAasSearchScope"
-            />
+            >
+              <template v-if="!isMobile" #favorites="{ close, collapsed, open }">
+                <QueryFavoritesMenu
+                  :available-targets="availableFavoriteTargets"
+                  :collapsed="collapsed"
+                  :infrastructure-template="selectedInfrastructureTemplate"
+                  :open="open"
+                  :running="advancedQueryBusy"
+                  @edit="loadQueryFavorite($event, 'edit'); close()"
+                  @select="loadQueryFavorite($event); close()"
+                />
+              </template>
+            </QuerySearchField>
           </div>
 
           <!-- QR Scanner -->
@@ -348,37 +366,12 @@
             </template>
           </v-virtual-scroll>
 
-          <v-list-item
-            v-if="isSearchLimited"
-            class="px-4 py-1"
-            density="compact"
-          >
-            <v-list-item-subtitle class="text-listItemText">
-              Searching loaded shells only. Scroll down to load more.
-            </v-list-item-subtitle>
-          </v-list-item>
-
-          <v-list-item
-            v-if="visiblePageLoading && !listLoading"
-            class="px-4 py-0"
-            density="compact"
-          >
-            <template #prepend>
-              <v-progress-circular class="mr-2" indeterminate size="16" width="2" />
-            </template>
-
-            <v-list-item-subtitle class="text-listItemText ml-1">Loading more shells...</v-list-item-subtitle>
-          </v-list-item>
-
-          <v-list-item
-            v-if="querySearch.activeMode.value && querySearch.failed.value"
-            class="justify-center px-4 py-1"
-            density="compact"
-          >
-            <v-btn prepend-icon="mdi-reload" size="small" variant="tonal" @click="retryQueryPage">
-              Retry query
-            </v-btn>
-          </v-list-item>
+          <AASListFooter
+            :page-loading="visiblePageLoading"
+            :query-failed="!!querySearch.activeMode.value && querySearch.failed.value"
+            :search-limited="isSearchLimited"
+            @retry="retryQueryPage"
+          />
         </template>
       </v-list>
       <!-- AAS Details (only visible if the Information Button is pressed on an AAS) -->
@@ -413,46 +406,47 @@
   <ResourceAccessDialog v-model="accessDialog" :target="accessTarget" />
 
   <AdvancedQueryDialog
-    v-if="queryAvailable && !isMobile"
+    v-if="!isMobile"
     v-model="advancedQueryDialog"
-    :endpoint="activeQueryBaseUrl"
+    v-model:favorite-name="advancedFavoriteName"
+    :endpoint="advancedQueryTarget === 'aas-registry' ? aasRegistryURL : aasRepoURL"
+    :execution-enabled="availableFavoriteTargets.includes(advancedQueryTarget)"
+    :favorite-id="advancedFavoriteId"
+    favorites-enabled
     :infrastructure-template="selectedInfrastructureTemplate"
-    :loading="querySearch.loading.value"
+    :loading="advancedQueryBusy"
     :mobile="isMobile"
     :query="advancedQueryDraft"
-    :target="aasQueryTarget"
+    :target="advancedQueryTarget"
     title="Advanced AAS query"
     @execute="executeAdvancedQuery"
-    @reset="resetAdvancedQueryDraft"
+    @reset="resetAdvancedQuery"
+    @update:favorite-id="advancedFavoriteId = $event"
+    @update:model-value="handleAdvancedQueryDialogUpdate"
     @update:query="advancedQueryDraft = $event"
   />
 </template>
 
 <script lang="ts" setup>
-  import type { AasSearchScope, QueryLanguageQuery, QueryTarget } from '@/types/QueryLanguage'
+  import type { AasSearchScope, QueryFavorite, QueryLanguageQuery, QueryTarget } from '@/types/QueryLanguage'
   import type { ResourceAccessTarget } from '@/types/ResourceAccess'
-  import type { ComponentPublicInstance, Ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useTheme } from 'vuetify'
+  import { validateQueryLanguageSchema } from '@/components/QueryLanguage/queryLanguageSchemaValidation'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
-  import { appendOrMergeSortedAasById, compareAasById, withPinnedItem } from '@/composables/AAS/AASListAccumulation'
-  import { useAASListPagination } from '@/composables/AAS/AASListPagination'
+  import { useAASListSearch } from '@/composables/AAS/AASListSearch'
   import { useAASListStatusChecks } from '@/composables/AAS/AASListStatusChecks'
   import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
   import { useQueryLanguageClient } from '@/composables/Client/QueryLanguageClient'
   import { useClipboardUtil } from '@/composables/ClipboardUtil'
-  import { useQuerySearch } from '@/composables/QueryLanguage/QuerySearch'
   import { useQuerySearchRoute } from '@/composables/QueryLanguage/QuerySearchRoute'
-  import { useQuerySearchScroll } from '@/composables/QueryLanguage/QuerySearchScroll'
-  import { validateQueryLanguageSchema } from '@/pages/modules/queryLanguage/queryLanguageSchemaValidation'
   import { useAASStore } from '@/store/AASDataStore'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
   import { useNavigationStore } from '@/store/NavigationStore'
+  import { useQueryFavoritesStore } from '@/store/QueryFavoritesStore'
   import { usesAasEnvironment } from '@/utils/InfrastructureUtils'
   import {
-    buildStructuredSearchQuery,
-    createQueryExample,
     formatQueryFilterExpression,
     getQueryFilterFields,
     parseQuerySearchExpression,
@@ -462,9 +456,13 @@
   } from '@/utils/QueryLanguageUtils'
   import { buildResourceAccessTarget } from '@/utils/ResourceAccessTargets'
 
-  // Extend the ComponentPublicInstance type to include scrollToIndex
-  interface VirtualScrollInstance extends ComponentPublicInstance {
-    scrollToIndex: (index: number) => void
+  interface CommittedAdvancedQuery {
+    query: QueryLanguageQuery
+    queryText: string
+    target: QueryFavorite['target']
+    favoriteId?: string
+    favoriteName: string
+    savedFavoriteQuery?: QueryLanguageQuery
   }
 
   // Vue Router
@@ -474,7 +472,7 @@
   // Composables
   const { fetchAasShellListPage, aasIsAvailableById, enrichAasShellListItems } = useAASHandling()
   const { queryPage } = useQueryLanguageClient()
-  const { nameToDisplay, descriptionToDisplay } = useReferableUtils()
+  const { nameToDisplay } = useReferableUtils()
   const { copyToClipboard } = useClipboardUtil()
   const aasSearchRoute = useQuerySearchRoute('aasSearch', 'aasQuery')
 
@@ -483,35 +481,26 @@
   const aasStore = useAASStore()
   const envStore = useEnvStore()
   const infrastructureStore = useInfrastructureStore()
+  const favoritesStore = useQueryFavoritesStore()
 
   // Vuetify
   const theme = useTheme()
 
-  const itemHeight = 56
-  const minPageLimit = 100
-  const maxPageLimit = 300
-  const prefetchThresholdInRows = 8
-  const pageSizeMultiplier = 3
-  const scrollLoadDebounceMs = 200
-  const minPageLoadIntervalMs = 350
   const statusCheckConcurrency = 4
   const statusCheckViewportBufferRows = 6
   const statusCheckFallbackLimit = 60
 
   // Data
-  const aasList = ref([] as Array<any>) as Ref<Array<any>> // Variable to store currently displayed AAS Data
-  const allLoadedAas = ref([] as Array<any>) as Ref<Array<any>> // Variable to store all loaded AAS Data
-  const searchValue = ref('')
   const requestedAasSearchScope = ref<AasSearchScope>(readAasSearchScope(route.query.aasSearchScope))
-  const loadedIds = ref(new Set<string>())
-  const listLoading = computed(() => isLoadingInitialPage.value) // Variable to store if the AAS List is loading
-  const advancedQueryDialog = ref(false)
-  const advancedQueryDraft = ref('')
+  const advancedFavoriteId = ref<string>()
+  const advancedFavoriteName = ref('')
+  const favoriteQueryTarget = ref<QueryFavorite['target']>()
+  const committedAdvancedQuery = ref<CommittedAdvancedQuery | undefined>(undefined)
+  const activeAdvancedRequestId = ref<number | undefined>(undefined)
   const deleteDialog = ref(false) // Variable to store if the Delete Dialog should be shown
   const downloadAASDialog = ref(false) // Variable to store if the DownloadAAS Dialog should be shown
   const aasToDelete = ref({}) // Variable to store the AAS to be deleted
   const aasToDownload = ref({}) // Variable to store the AAS to be downloaded
-  const virtualScrollRef: Ref<VirtualScrollInstance | null> = ref(null) // Reference to the Virtual Scroll Component
   const uploadAASDialog = ref(false) // Variable to store if the Upload AAS Dialog should be shown
   const editDialog = ref(false) // Variable to store if the Edit Dialog should be shown
   const newShell = ref(false) // Variable to store if a new Shell should be created
@@ -523,55 +512,46 @@
   const qrScannerDialog = ref(false)
   const accessDialog = ref(false)
   const accessTarget = ref<ResourceAccessTarget>()
-  let changingAasSearchScope = false
+  let scopeChangeSuppressCount = 0
   let ignoreNextSearchRouteUpdate = false
   let routeSearchGeneration = 0
+  let nextAdvancedRequestId = 0
+  let editorSessionId = 0
+  let pendingScopeRollback: (() => void) | undefined
+  let unmounted = false
 
   const {
-    hasMorePages,
+    itemHeight,
+    virtualScrollRef,
+    aasList,
+    allLoadedAas,
+    searchValue,
+    advancedQueryDialog,
+    advancedQueryDraft,
+    querySearch,
     activeSource,
-    isLoadingInitialPage,
-    pageLoading,
+    listLoading,
+    parsedSearch,
+    isSearchLimited,
+    visiblePageLoading,
     getVirtualScrollContainer,
     bindVirtualScrollListener,
     unbindVirtualScrollListener,
     invalidatePaginationGeneration,
-    resetPaginationState: resetPaginationStateInternal,
-    initialize: initializePagination,
-  } = useAASListPagination({
-    virtualScrollRef,
-    itemHeight,
-    minPageLimit,
-    maxPageLimit,
-    pageSizeMultiplier,
-    prefetchThresholdInRows,
-    scrollLoadDebounceMs,
-    minPageLoadIntervalMs,
+    preprocessListItem,
+    resetList,
+    loadFirstPage,
+    executeSearchExpression,
+    runAdvancedQuery,
+    clearQueryResults,
+    searchQueryDraft,
+    resetAdvancedQueryDraft,
+    retryQueryPage,
+    isSelected,
+    scrollToSelectedAas,
+  } = useAASListSearch({
     fetchPage: params => fetchAasShellListPage(params),
-    onPageItems: items => {
-      const incomingItems = items
-        .toSorted(compareAasById)
-        .filter(item => {
-          if (!item?.id || loadedIds.value.has(item.id)) {
-            return false
-          }
-          loadedIds.value.add(item.id)
-          return true
-        })
-        .map(item => preprocessListItem(item))
-
-      if (incomingItems.length > 0) {
-        allLoadedAas.value = appendOrMergeSortedAasById(allLoadedAas.value, incomingItems)
-        applyCurrentFilter()
-      }
-    },
-  })
-
-  const querySearch = useQuerySearch<any>({
-    debounceMs: 300,
-    pageLimit: minPageLimit,
-    getKey: item => item?.id ?? JSON.stringify(item),
-    fetchPage: async (query, options) => {
+    fetchQueryPage: async (query, options) => {
       const target = aasQueryTarget.value
       const source = target === 'aas-registry' ? 'registry' : 'repository'
       const page = await queryPage<any>(activeQueryBaseUrl.value, target, query, options)
@@ -580,17 +560,14 @@
         items: page.success ? enrichAasShellListItems(page.items, source) : [],
       }
     },
-  })
-
-  const { activateQueryResults, unbindQueryScrollListener, retryQueryPage } = useQuerySearchScroll({
-    querySearch,
-    getScrollContainer: getVirtualScrollContainer,
-    prefetchDistance: itemHeight * prefetchThresholdInRows,
-    stopPagination: () => {
-      invalidatePaginationGeneration()
-      unbindVirtualScrollListener()
-    },
-    syncItems: syncQueryItems,
+    queryTarget: () => aasQueryTarget.value,
+    queryAvailable: () => queryAvailable.value,
+    infrastructureTemplate: () => selectedInfrastructureTemplate.value,
+    selectedAas: () => aasStore.getSelectedAAS,
+    pinnedItem: (selectedAas, loadedItem) => loadedItem ?? preprocessListItem({
+      ...selectedAas,
+      path: selectedAas.path || (typeof route.query.aas === 'string' ? route.query.aas : ''),
+    }),
   })
 
   const { updateStatus } = useAASListStatusChecks({
@@ -671,20 +648,22 @@
     aasRegistryQueryAvailable.value,
     aasSearchScope.value,
   ))
-  const parsedSearch = computed(() => parseQuerySearchExpression(
-    aasQueryTarget.value,
-    searchValue.value,
-    selectedInfrastructureTemplate.value,
-  ))
   const activeQueryBaseUrl = computed(() => aasQueryTarget.value === 'aas-registry' ? aasRegistryURL.value : aasRepoURL.value)
   const queryAvailable = computed(() => aasQueryTarget.value === 'aas-registry'
     ? aasRegistryQueryAvailable.value
     : aasRepositoryQueryAvailable.value)
+  const advancedQueryTarget = computed(() => favoriteQueryTarget.value ?? aasQueryTarget.value)
+  const availableFavoriteTargets = computed<QueryTarget[]>(() => {
+    if (selectedInfrastructureTemplate.value !== 'mono-all') return queryAvailable.value ? [aasQueryTarget.value] : []
+    const targets: QueryTarget[] = []
+    if (aasRegistryQueryAvailable.value) targets.push('aas-registry')
+    if (aasRepositoryQueryAvailable.value) targets.push('aas-repository')
+    return targets
+  })
   const queryCapabilityLoading = computed(() => aasQueryTarget.value === 'aas-registry'
     ? aasRegistryQueryLoading.value
     : aasRepositoryQueryLoading.value)
-  const isSearchLimited = computed(() => !queryAvailable.value && searchValue.value.trim() !== '' && hasMorePages.value)
-  const visiblePageLoading = computed(() => querySearch.loadingMore.value || pageLoading.value)
+  const advancedQueryBusy = computed(() => activeAdvancedRequestId.value !== undefined || querySearch.loading.value)
 
   // Watchers
   // Reload when AAS Registry URL or selected infrastructure changes.
@@ -692,6 +671,11 @@
   watch(
     [() => aasRegistryURL.value, () => aasRepoURL.value, () => selectedInfrastructureId.value],
     ([newRegistryUrl, newRepoUrl, newId], [oldRegistryUrl, oldRepoUrl, oldId]) => {
+      if (newId !== oldId) {
+        advancedQueryDialog.value = false
+        void invalidatePendingAdvancedRequest()
+        clearAdvancedQueryState()
+      }
       const hasValidSourceUrl
         = (newRegistryUrl && newRegistryUrl.trim() !== '') || (newRepoUrl && newRepoUrl.trim() !== '')
 
@@ -708,36 +692,23 @@
     { immediate: true, flush: 'post' },
   )
 
-  watch(
-    () => selectedAAS.value,
-    () => {
-      applyCurrentFilter()
-      scrollToSelectedAAS()
-    },
-    { deep: true },
-  )
-
-  watch(
-    () => listLoading.value,
-    loading => {
-      if (loading) {
-        unbindVirtualScrollListener()
-        return
-      }
-
-      void nextTick(() => {
-        if (!querySearch.activeMode.value) bindVirtualScrollListener()
-      })
-    },
-  )
-
   watch([aasQueryTarget, queryAvailable, queryCapabilityLoading], ([target,, loading], [previousTarget]) => {
-    if (changingAasSearchScope) return
+    if (scopeChangeSuppressCount > 0) return
     if (target !== previousTarget) querySearch.clear()
     if (!loading && aasSearchRoute.state.value.mode !== 'none' && (target !== previousTarget || !querySearch.activeMode.value)) {
       void applySearchFromRoute(false)
     }
   })
+
+  watch(
+    () => favoritesStore.favorites,
+    () => {
+      if (!committedAdvancedQuery.value) return
+      committedAdvancedQuery.value = reconcileCommittedFavorite(committedAdvancedQuery.value)
+      if (!advancedQueryDialog.value) syncEditorDraftFromCommitted()
+    },
+    { deep: true },
+  )
 
   watch(
     [() => route.query.aasSearch, () => route.query.aasQuery, () => route.query.aasSearchScope],
@@ -747,6 +718,8 @@
         ignoreNextSearchRouteUpdate = false
         return
       }
+      // Back/Forward supplies its own scope, even during a cross-target request.
+      pendingScopeRollback = undefined
       void applySearchFromRoute(true)
     },
   )
@@ -814,80 +787,24 @@
   })
 
   onBeforeUnmount(() => {
+    unmounted = true
     window.clearInterval(statusCheckInterval.value)
-    unbindVirtualScrollListener()
-    unbindQueryScrollListener()
-    querySearch.invalidate()
+    void invalidatePendingAdvancedRequest()
   })
 
   onActivated(() => {
-    scrollToSelectedAAS()
+    scrollToSelectedAas()
   })
 
   function collapseSidebar (): void {
     navigationStore.dispatchDrawerState(false)
   }
 
-  function preprocessListItem (item: any): any {
-    return {
-      ...item,
-      idLower: item?.id?.toLowerCase() || '',
-      idShortLower: item?.idShort?.toLowerCase() || '',
-      nameLower: nameToDisplay(item).toLowerCase(),
-      descLower: descriptionToDisplay(item).toLowerCase(),
-    }
-  }
-
-  function applyCurrentFilter (): void {
-    if (querySearch.activeMode.value) {
-      aasList.value = withPinnedSelectedItem(allLoadedAas.value)
-      return
-    }
-
-    const trimmedSearch = searchValue.value.trim().toLowerCase()
-    const filteredItems = trimmedSearch === ''
-      ? allLoadedAas.value
-      : allLoadedAas.value.filter(
-        aasOrAasDescriptor =>
-          aasOrAasDescriptor.idLower.includes(trimmedSearch)
-          || aasOrAasDescriptor.idShortLower.includes(trimmedSearch)
-          || aasOrAasDescriptor.nameLower.includes(trimmedSearch)
-          || aasOrAasDescriptor.descLower.includes(trimmedSearch),
-      )
-
-    aasList.value = withPinnedSelectedItem(filteredItems)
-  }
-
-  function withPinnedSelectedItem (items: any[]): any[] {
-    return withPinnedItem(items, createPinnedSelectedItem())
-  }
-
-  function createPinnedSelectedItem (): any | undefined {
-    if (!selectedAAS.value || Object.keys(selectedAAS.value).length === 0 || !selectedAAS.value.id) {
-      return undefined
-    }
-
-    const selectedId = selectedAAS.value.id
-    const selectedLoadedItem = allLoadedAas.value.find(item => item?.id === selectedId)
-    if (selectedLoadedItem) {
-      return selectedLoadedItem
-    }
-
-    const aasPathFromQuery = typeof route.query.aas === 'string' ? route.query.aas : ''
-    const selectedPath = selectedAAS.value.path || aasPathFromQuery
-    return preprocessListItem({
-      ...selectedAAS.value,
-      path: selectedPath,
-    })
-  }
-
   function resetAASListState (enablePagination = true): void {
-    querySearch.clear()
-    unbindQueryScrollListener()
-    aasList.value = []
-    allLoadedAas.value = []
-    loadedIds.value.clear()
-    resetPaginationStateInternal(enablePagination)
+    void invalidatePendingAdvancedRequest()
+    clearAdvancedQueryState()
+    clearQueryResults()
+    resetList(enablePagination)
     searchValue.value = aasSearchRoute.state.value.mode === 'search'
       ? aasSearchRoute.state.value.expression
       : ''
@@ -897,23 +814,19 @@
   async function initialize (): Promise<void> {
     if (!singleAas.value) {
       await loadCompleteAasList()
+      if (unmounted) return // A list unmounted while loading restores no search
       await applySearchFromRoute(false)
     }
   }
 
   async function loadCompleteAasList (): Promise<void> {
     resetAASListState(true)
-    await initializePagination(scrollToSelectedAAS)
-  }
-
-  function filterAasList (value: string | null): void {
-    searchValue.value = value ?? ''
-    applyCurrentFilter()
-    scrollToSelectedAAS()
+    await loadFirstPage()
   }
 
   function handleSearchInput (value: string | null): void {
     searchValue.value = value ?? ''
+    clearAdvancedQueryState()
   }
 
   async function changeAasSearchScope (scope: string): Promise<void> {
@@ -924,11 +837,12 @@
       || scope === aasSearchScope.value
     ) return
 
+    await invalidatePendingAdvancedRequest()
     const previousScope = requestedAasSearchScope.value
     const previousExpression = searchValue.value
     const previousSearch = parsedSearch.value
     const previousRouteMode = aasSearchRoute.state.value.mode
-    changingAasSearchScope = true
+    scopeChangeSuppressCount += 1
     requestedAasSearchScope.value = scope
 
     try {
@@ -942,7 +856,7 @@
         ...retainedFilters.map(filter => formatQueryFilterExpression(filter)),
         previousSearch.text,
       ].filter(Boolean).join(' ')
-      advancedQueryDraft.value = ''
+      clearAdvancedQueryState()
 
       if (removedFilterCount > 0) {
         navigationStore.dispatchSnackbar({
@@ -967,16 +881,16 @@
       ignoreNextSearchRouteUpdate = true
       const changed = await aasSearchRoute.clear(aasSearchRouteContext())
       if (!changed) ignoreNextSearchRouteUpdate = false
-      querySearch.clear()
-      unbindQueryScrollListener()
+      clearQueryResults()
       if (previousRouteMode !== 'none') await initialize()
     } finally {
-      changingAasSearchScope = false
+      scopeChangeSuppressCount -= 1
     }
   }
 
   async function submitSearch (): Promise<boolean> {
     routeSearchGeneration += 1
+    await invalidatePendingAdvancedRequest()
     const submittedExpression = searchValue.value
     const submittedSearch = parseQuerySearchExpression(
       aasQueryTarget.value,
@@ -995,102 +909,276 @@
       return false
     }
 
+    committedAdvancedQuery.value = undefined
     ignoreNextSearchRouteUpdate = true
     const changed = await aasSearchRoute.commitSearch(submittedExpression, aasSearchRouteContext())
     if (!changed) ignoreNextSearchRouteUpdate = false
     return true
   }
 
-  async function executeSearchExpression (expression = searchValue.value): Promise<boolean> {
-    const search = parseQuerySearchExpression(
-      aasQueryTarget.value,
-      expression,
-      selectedInfrastructureTemplate.value,
-    )
-    if (!queryAvailable.value) {
-      filterAasList(expression)
-      return true
-    }
-
-    if (search.incompleteField) {
-      return false
-    }
-
-    const query = buildStructuredSearchQuery(
-      aasQueryTarget.value,
-      search.text,
-      search.filters,
-      'all',
-      selectedInfrastructureTemplate.value,
-    )
-    if (!query) {
-      return false
-    }
-
-    const success = await querySearch.execute(query, search.filters.length > 0 ? 'filters' : 'quick')
-    if (!success) return false
-
-    activateQueryResults()
-    return true
-  }
-
   function openSearchDialog (): void {
     if (isMobile.value) return
-    if (advancedQueryDraft.value.trim() === '') {
-      const structuredQuery = buildStructuredSearchQuery(
-        aasQueryTarget.value,
-        parsedSearch.value.text,
-        parsedSearch.value.filters,
-        'all',
-        selectedInfrastructureTemplate.value,
-      )
-      advancedQueryDraft.value = structuredQuery
-        ? JSON.stringify(structuredQuery, null, 2)
-        : createQueryExample(aasQueryTarget.value)
+    editorSessionId += 1
+    if (committedAdvancedQuery.value && querySearch.activeMode.value === 'advanced') {
+      syncEditorDraftFromCommitted()
+    } else {
+      advancedFavoriteId.value = undefined
+      advancedFavoriteName.value = ''
+      favoriteQueryTarget.value = undefined
+      advancedQueryDraft.value = searchQueryDraft()
     }
     advancedQueryDialog.value = true
   }
 
-  function resetAdvancedQueryDraft (): void {
-    advancedQueryDraft.value = createQueryExample(aasQueryTarget.value)
+  function resetAdvancedQuery (): void {
+    clearEditorDraft()
+    resetAdvancedQueryDraft()
   }
 
-  async function executeAdvancedQuery (query: QueryLanguageQuery): Promise<void> {
-    routeSearchGeneration += 1
-    const success = await runAdvancedQuery(query)
-    if (!success) return
-
-    ignoreNextSearchRouteUpdate = true
-    const changed = await aasSearchRoute.commitAdvancedQuery(query, aasSearchRouteContext())
-    if (!changed) ignoreNextSearchRouteUpdate = false
-    advancedQueryDialog.value = false
+  function clearEditorDraft (): void {
+    editorSessionId += 1
+    advancedQueryDraft.value = ''
+    advancedFavoriteId.value = undefined
+    advancedFavoriteName.value = ''
+    favoriteQueryTarget.value = undefined
   }
 
-  async function runAdvancedQuery (query: QueryLanguageQuery): Promise<boolean> {
-    const success = await querySearch.execute(query, 'advanced')
-    if (!success) return false
+  function clearAdvancedQueryState (): void {
+    committedAdvancedQuery.value = undefined
+    clearEditorDraft()
+  }
 
-    searchValue.value = ''
-    activateQueryResults()
-    return true
+  function syncEditorDraftFromCommitted (): void {
+    if (committedAdvancedQuery.value) {
+      committedAdvancedQuery.value = reconcileCommittedFavorite(committedAdvancedQuery.value)
+      advancedQueryDraft.value = committedAdvancedQuery.value.queryText
+      advancedFavoriteId.value = committedAdvancedQuery.value.favoriteId
+      advancedFavoriteName.value = committedAdvancedQuery.value.favoriteName
+      favoriteQueryTarget.value = committedAdvancedQuery.value.target
+      return
+    }
+    advancedQueryDraft.value = ''
+    advancedFavoriteId.value = undefined
+    advancedFavoriteName.value = ''
+    favoriteQueryTarget.value = undefined
+  }
+
+  function reconcileCommittedFavorite (entry: CommittedAdvancedQuery): CommittedAdvancedQuery {
+    if (!entry.favoriteId) return entry
+    const saved = favoritesStore.favorites.find(item => item.id === entry.favoriteId && item.target === entry.target)
+    if (!saved) {
+      return { ...entry, favoriteId: undefined, favoriteName: '', savedFavoriteQuery: undefined }
+    }
+    const matchesSavedAtLaunch = entry.savedFavoriteQuery !== undefined && areJsonValuesEqual(saved.query, entry.savedFavoriteQuery)
+    const matchesCommittedQuery = areJsonValuesEqual(saved.query, entry.query)
+    if (!matchesSavedAtLaunch && !matchesCommittedQuery) {
+      return { ...entry, favoriteId: undefined, favoriteName: '', savedFavoriteQuery: undefined }
+    }
+    return {
+      ...entry,
+      favoriteName: saved.name,
+      savedFavoriteQuery: structuredClone(toRaw(saved.query)),
+    }
+  }
+
+  function areJsonValuesEqual (left: unknown, right: unknown): boolean {
+    if (left === right) return true
+    if (typeof left !== typeof right || left === null || right === null) return false
+    if (Array.isArray(left) || Array.isArray(right)) {
+      return Array.isArray(left)
+        && Array.isArray(right)
+        && left.length === right.length
+        && left.every((item, index) => areJsonValuesEqual(item, right[index]))
+    }
+    if (typeof left === 'object' && typeof right === 'object') {
+      const leftRecord = left as Record<string, unknown>
+      const rightRecord = right as Record<string, unknown>
+      const leftKeys = Object.keys(leftRecord)
+      if (leftKeys.length !== Object.keys(rightRecord).length) return false
+      return leftKeys.every(key => Object.hasOwn(rightRecord, key) && areJsonValuesEqual(leftRecord[key], rightRecord[key]))
+    }
+    return false
+  }
+
+  async function withSuppressedScopeWatch (action: () => void): Promise<void> {
+    scopeChangeSuppressCount += 1
+    try {
+      action()
+      await nextTick()
+    } finally {
+      scopeChangeSuppressCount -= 1
+    }
+  }
+
+  async function invalidatePendingAdvancedRequest (): Promise<void> {
+    activeAdvancedRequestId.value = undefined
+    const rollback = pendingScopeRollback
+    pendingScopeRollback = undefined
+    if (rollback) {
+      await withSuppressedScopeWatch(rollback)
+    }
+  }
+
+  async function loadQueryFavorite (favorite: QueryFavorite, mode: 'run' | 'edit' = 'run'): Promise<void> {
+    const queryText = JSON.stringify(favorite.query, null, 2)
+    if (mode === 'edit') {
+      editorSessionId += 1
+      advancedQueryDraft.value = queryText
+      advancedFavoriteId.value = favorite.id
+      advancedFavoriteName.value = favorite.name
+      favoriteQueryTarget.value = favorite.target
+      advancedQueryDialog.value = true
+      return
+    }
+
+    if (advancedQueryBusy.value) return
+    const requestId = ++nextAdvancedRequestId
+    activeAdvancedRequestId.value = requestId
+    const infrastructureId = selectedInfrastructureId.value
+    let handedOff = false
+    try {
+      const schema = await validateQueryLanguageSchema(queryText)
+      if (activeAdvancedRequestId.value !== requestId || selectedInfrastructureId.value !== infrastructureId) return
+      const validation = validateQueryForTarget(queryText, favorite.target, selectedInfrastructureTemplate.value)
+      if (!schema.isValid || !validation.isValid || !availableFavoriteTargets.value.includes(favorite.target)) {
+        navigationStore.dispatchSnackbar({
+          status: true,
+          color: 'error',
+          text: schema.message || validation.message || 'This favorite is unavailable for the selected infrastructure.',
+        })
+        return
+      }
+      handedOff = true
+      await runAdvancedQueryRequest(JSON.parse(queryText), {
+        target: favorite.target,
+        favoriteId: favorite.id,
+        favoriteName: favorite.name,
+        savedFavoriteQuery: favorite.query,
+        closeDialog: false,
+        requestId,
+      })
+    } finally {
+      if (!handedOff && activeAdvancedRequestId.value === requestId) {
+        activeAdvancedRequestId.value = undefined
+      }
+    }
+  }
+
+  async function executeAdvancedQuery (query: QueryLanguageQuery): Promise<boolean> {
+    if (advancedQueryBusy.value) return false
+    const requestId = ++nextAdvancedRequestId
+    activeAdvancedRequestId.value = requestId
+    const target = advancedQueryTarget.value
+    const favoriteId = advancedFavoriteId.value
+    return await runAdvancedQueryRequest(query, {
+      target,
+      favoriteId,
+      savedFavoriteQuery: favoritesStore.favorites.find(item => item.id === favoriteId && item.target === target)?.query,
+      favoriteName: advancedFavoriteName.value,
+      closeDialog: advancedQueryDialog.value,
+      launchSessionId: editorSessionId,
+      requestId,
+    })
+  }
+
+  async function runAdvancedQueryRequest (
+    query: QueryLanguageQuery,
+    options: {
+      target: QueryTarget
+      favoriteId?: string
+      favoriteName: string
+      savedFavoriteQuery?: QueryLanguageQuery
+      closeDialog: boolean
+      launchSessionId?: number
+      requestId: number
+    },
+  ): Promise<boolean> {
+    const { target, favoriteId, favoriteName, closeDialog, launchSessionId, requestId } = options
+    const generation = ++routeSearchGeneration
+    const previousScope = requestedAasSearchScope.value
+    const isCurrentRequest = () => activeAdvancedRequestId.value === requestId && generation === routeSearchGeneration
+    let querySucceeded = false
+    const rollbackScope = () => {
+      requestedAasSearchScope.value = previousScope
+    }
+    try {
+      if (selectedInfrastructureTemplate.value === 'mono-all') {
+        const nextScope: AasSearchScope = target === 'aas-repository' ? 'repository' : 'registry'
+        if (nextScope !== previousScope) {
+          pendingScopeRollback = rollbackScope
+        }
+        await withSuppressedScopeWatch(() => {
+          requestedAasSearchScope.value = nextScope
+        })
+      }
+      if (!isCurrentRequest()) return false
+      if (aasQueryTarget.value !== target || !queryAvailable.value) {
+        navigationStore.dispatchSnackbar({ status: true, color: 'error', text: 'This query target is unavailable for the selected infrastructure.' })
+        return false
+      }
+      querySucceeded = await runAdvancedQuery(query)
+      if (!querySucceeded || !isCurrentRequest()) return false
+
+      pendingScopeRollback = undefined
+      const querySnapshot = structuredClone(toRaw(query))
+      committedAdvancedQuery.value = reconcileCommittedFavorite({
+        query: querySnapshot,
+        queryText: JSON.stringify(querySnapshot, null, 2),
+        target: target as QueryFavorite['target'],
+        favoriteId,
+        favoriteName,
+        savedFavoriteQuery: options.savedFavoriteQuery,
+      })
+
+      ignoreNextSearchRouteUpdate = true
+      const changed = await aasSearchRoute.commitAdvancedQuery(querySnapshot, aasSearchRouteContext())
+      if (!changed) ignoreNextSearchRouteUpdate = false
+
+      if (closeDialog && launchSessionId !== undefined && launchSessionId === editorSessionId) {
+        advancedQueryDialog.value = false
+      }
+      if (!advancedQueryDialog.value) {
+        syncEditorDraftFromCommitted()
+      }
+      return true
+    } finally {
+      if (activeAdvancedRequestId.value === requestId) {
+        if (!querySucceeded && generation === routeSearchGeneration && pendingScopeRollback === rollbackScope) {
+          pendingScopeRollback = undefined
+          await withSuppressedScopeWatch(rollbackScope)
+        }
+        if (activeAdvancedRequestId.value === requestId) {
+          activeAdvancedRequestId.value = undefined
+        }
+      }
+    }
+  }
+
+  function handleAdvancedQueryDialogUpdate (open: boolean): void {
+    if (open) return
+    editorSessionId += 1
+    syncEditorDraftFromCommitted()
   }
 
   async function clearQuerySearch (): Promise<void> {
     routeSearchGeneration += 1
+    await invalidatePendingAdvancedRequest()
     searchValue.value = ''
+    clearAdvancedQueryState()
     ignoreNextSearchRouteUpdate = true
     const changed = await aasSearchRoute.clear(aasSearchRouteContext())
     if (!changed) ignoreNextSearchRouteUpdate = false
-    querySearch.clear()
-    unbindQueryScrollListener()
+    clearQueryResults()
     await initialize()
   }
 
   async function applySearchFromRoute (reloadWhenEmpty: boolean): Promise<boolean> {
     const generation = ++routeSearchGeneration
+    await invalidatePendingAdvancedRequest()
     const state = aasSearchRoute.state.value
     const stateKey = JSON.stringify(state)
     if (state.mode === 'search') {
+      clearAdvancedQueryState()
       searchValue.value = state.expression
       if (parsedSearch.value.incompleteField) {
         if (isCurrentRouteSearch(generation, stateKey)) {
@@ -1132,20 +1220,33 @@
         if (reloadWhenEmpty || aasList.value.length === 0) await loadCompleteAasList()
         return false
       }
-      advancedQueryDraft.value = JSON.stringify(validation.query, null, 2)
-      const success = await runAdvancedQuery(validation.query)
+      clearAdvancedQueryState()
+      const querySnapshot = structuredClone(toRaw(validation.query))
+      const queryText = JSON.stringify(querySnapshot, null, 2)
+      advancedQueryDraft.value = queryText
+      const success = await runAdvancedQuery(querySnapshot)
       if (!isCurrentRouteSearch(generation, stateKey)) return false
-      if (success) return true
+      if (success) {
+        committedAdvancedQuery.value = {
+          query: querySnapshot,
+          queryText,
+          target: aasQueryTarget.value as QueryFavorite['target'],
+          favoriteId: undefined,
+          favoriteName: '',
+        }
+        if (!advancedQueryDialog.value) syncEditorDraftFromCommitted()
+        return true
+      }
 
       await clearInvalidRouteSearch('The shared AAS query could not be applied.')
       if (reloadWhenEmpty || aasList.value.length === 0) await loadCompleteAasList()
       return false
     }
 
+    clearAdvancedQueryState()
     searchValue.value = ''
     if (reloadWhenEmpty) {
-      querySearch.clear()
-      unbindQueryScrollListener()
+      clearQueryResults()
       await loadCompleteAasList()
     }
     return false
@@ -1171,18 +1272,9 @@
     ignoreNextSearchRouteUpdate = true
     const changed = await aasSearchRoute.clear(aasSearchRouteContext())
     if (!changed) ignoreNextSearchRouteUpdate = false
-    querySearch.clear()
-    unbindQueryScrollListener()
+    clearQueryResults()
     searchValue.value = ''
-    advancedQueryDraft.value = ''
-  }
-
-  function syncQueryItems (): void {
-    loadedIds.value = new Set(querySearch.items.value.map(item => item?.id).filter(Boolean))
-    allLoadedAas.value = querySearch.items.value
-      .map(item => preprocessListItem(item))
-      .toSorted(compareAasById)
-    applyCurrentFilter()
+    clearAdvancedQueryState()
   }
 
   // Function to select an AAS
@@ -1217,40 +1309,7 @@
 
       router.push({ query: query })
 
-      // if (scrollToAas) scrollToSelectedAAS();
-    }
-  }
-
-  function isSelected (aasOrAasDescriptor: any): boolean {
-    if (
-      !selectedAAS.value
-      || Object.keys(selectedAAS.value).length === 0
-      || !selectedAAS.value.id
-      || !aasOrAasDescriptor
-      || Object.keys(aasOrAasDescriptor).length === 0
-      || !aasOrAasDescriptor.id
-    ) {
-      return false
-    }
-    return selectedAAS.value.id === aasOrAasDescriptor.id
-  }
-
-  // Function to scroll to the selected AAS
-  function scrollToSelectedAAS (): void {
-    // Find the index of the selected item
-    const index = aasList.value.findIndex((aasOrAasDescriptor: any) => isSelected(aasOrAasDescriptor))
-
-    if (index !== -1) {
-      const intervalId = setInterval(() => {
-        if (
-          virtualScrollRef.value
-          && virtualScrollRef.value?.$el.querySelector('.v-virtual-scroll__container').children.length > 0
-        ) {
-          // Access the scrollable container
-          virtualScrollRef.value.scrollToIndex(index)
-          clearInterval(intervalId)
-        }
-      }, 50)
+      // if (scrollToAas) scrollToSelectedAas();
     }
   }
 

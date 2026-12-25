@@ -1,14 +1,19 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXEdcCatalog, CatenaXEdcQuerySpec } from '@/composables/Client/CatenaXEdcClient'
 import type { CatenaXPartner } from '@/types/Infrastructure'
 import { useCatenaXEdcClient } from '@/composables/Client/CatenaXEdcClient'
+import { assetTypeFilterPreset, type AssetTypeFilterValue } from '@/pages/modules/EclipseDataspaceConnector/data/assetTypeFilters'
 import {
   type EdcListPage,
   type EdcPageResult,
   type EdcQuery,
   queryEdcPage,
   queryFilteredEdcPage,
-} from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPaging'
-import { assetTypeFilterPreset, type AssetTypeFilterValue } from '@/pages/modules/EclipseDataspaceConnector/data/assetTypeFilters'
+} from '@/utils/Edc/EdcPaging'
+import { edcResourceId } from '@/utils/Edc/EdcResourceId'
 
 /**
  * Returns the datasets of a catalog, which has a single dataset as object.
@@ -37,7 +42,7 @@ export function useEdcCatalogQuery () {
     return async querySpec => {
       const result = await requestCatalog(proxyId, {
         counterPartyId: partner.counterPartyId,
-        // The BFF defaults to DSP 2025-1 and adds its version path to the address
+        // The BFF picks the DSP version from the partner's /.well-known/dspace-version and adds its path to the address
         counterPartyAddress: partner.counterPartyAddress,
         querySpec: catalogQuerySpec(querySpec),
       })
@@ -73,7 +78,7 @@ export function useEdcCatalogQuery () {
       counterPartyAddress: partner.counterPartyAddress,
       assetId,
     })
-    return result.success ? (catalogDatasets(result.data).find(dataset => dataset['@id'] === assetId) ?? null) : null
+    return result.success ? (catalogDatasets(result.data).find(dataset => edcResourceId(dataset) === assetId) ?? null) : null
   }
 
   return { queryCatalogPage, findCatalogDataset }

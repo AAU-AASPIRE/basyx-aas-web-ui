@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-menu :close-on-content-click="false" location="bottom">
     <template #activator="{ props }">
@@ -23,6 +29,9 @@
       <v-list class="py-0" :class="isMobile ? 'bg-card' : 'bg-navigationMenu'" nav>
         <!-- Switch to change the app theme -->
         <ThemeSwitch />
+        <v-divider class="mt-3" />
+        <!-- Switch the user interface language -->
+        <LanguageSwitch />
         <v-divider class="mt-3" />
         <!-- Backend Configuration (infrastructure selection) -->
         <InfrastructureSelector @open-manage="openInfrastructureManagement" />

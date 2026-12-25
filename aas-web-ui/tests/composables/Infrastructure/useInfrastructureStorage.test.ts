@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureConfig } from '@/types/Infrastructure'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useInfrastructureStorage } from '@/composables/Infrastructure/useInfrastructureStorage'
@@ -317,6 +321,28 @@ describe('useInfrastructureStorage.ts', () => {
       },
     })
     expect(stored.infrastructures[1].catenaX).toBeUndefined()
+  })
+
+  it('keeps dspEndpoint and dataplaneUrl when normalizing', () => {
+    const { saveInfrastructuresToStorage } = useInfrastructureStorage()
+    const infrastructure = createInfrastructure('catena-x', true)
+    infrastructure.template = 'catena-x'
+    infrastructure.catenaX = {
+      accessMode: 'edc',
+      edc: {
+        proxyId: 'default',
+        dspEndpoint: ' https://dsp.test/api/v1/dsp ',
+        dataplaneUrl: 'https://dp.test/api/public',
+      },
+    }
+
+    saveInfrastructuresToStorage([infrastructure], 'catena-x')
+
+    const stored = JSON.parse(window.localStorage.getItem('basyxInfrastructures') ?? '{}')
+    expect(stored.infrastructures[0].catenaX.edc).toMatchObject({
+      dspEndpoint: 'https://dsp.test/api/v1/dsp',
+      dataplaneUrl: 'https://dp.test/api/public',
+    })
   })
 
   it('preserves configured partner metadata when it matches the legacy default', () => {

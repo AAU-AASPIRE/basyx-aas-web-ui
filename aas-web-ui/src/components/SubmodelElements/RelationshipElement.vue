@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <div v-for="(referenceKey, j) in referenceKeys" :key="j">
@@ -24,10 +30,7 @@
                 </v-tooltip>
                 <!-- Reference Representation -->
                 <template #subtitle>
-                  <div class="pt-2">
-                    <v-chip border class="mr-2" label size="x-small">{{ keys.type }}</v-chip>
-                    <span>{{ keys.value }}</span>
-                  </div>
+                  <ReferenceKey :copy-title="capitalizeFirstLetter(referenceKey)" :reference-key="keys" />
                 </template>
               </v-list-item>
 

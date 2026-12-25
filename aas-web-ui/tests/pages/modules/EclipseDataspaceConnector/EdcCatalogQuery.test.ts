@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXPartner } from '@/types/Infrastructure'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { catalogDatasets, useEdcCatalogQuery } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcCatalogQuery'
@@ -72,5 +76,12 @@ describe('EdcCatalogQuery', () => {
       counterPartyAddress: partner.counterPartyAddress,
       assetId: 'push-asset',
     })
+  })
+
+  it('finds a dataset of a compacted catalog by its id', async () => {
+    mocks.requestCatalog.mockResolvedValue(catalogOf({ id: 'push-asset' }))
+    const { findCatalogDataset } = useEdcCatalogQuery()
+
+    await expect(findCatalogDataset('proxy-a', partner, 'push-asset')).resolves.toEqual({ id: 'push-asset' })
   })
 })

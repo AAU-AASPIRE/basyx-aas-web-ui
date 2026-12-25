@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-list-item v-if="!isOperationVariable" class="px-1 pb-1 pt-0">
@@ -32,10 +38,11 @@
                             </template> -->
               <!-- Reference Representation -->
               <template #subtitle>
-                <div v-if="!isOperationVariable || isOutputVariable" class="pt-2">
-                  <v-chip border class="mr-2" label size="x-small">{{ key?.type }}</v-chip>
-                  <span> {{ key.value }}</span>
-                </div>
+                <ReferenceKey
+                  v-if="!isOperationVariable || isOutputVariable"
+                  copy-title="Reference"
+                  :reference-key="key"
+                />
                 <!-- Input Field containing the Variable Value -->
                 <v-text-field
                   v-else

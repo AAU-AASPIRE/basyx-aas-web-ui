@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { hasItems } from '@/utils/array'
 import { normalizeBaseUrl, stripLastSegmentOf } from '@/utils/url'
 
@@ -90,6 +94,16 @@ describe('URL Utilities (url.ts)', () => {
     it('should return url unchanged when suffix is only a partial match', () => {
       expect(stripLastSegmentOf('https://example.com/shell-descriptors', '/shells'))
         .toBe('https://example.com/shell-descriptors')
+    })
+
+    it.each([
+      ['https://submodels/', '/submodels', 'https://submodels'],
+      ['http://shell-descriptors', '/shell-descriptors', 'http://shell-descriptors'],
+      ['http://lookup/shells', '/lookup/shells', 'http://lookup/shells'],
+      ['https://submodels/submodels', '/submodels', 'https://submodels'],
+      ['/api/shells', '/shells', '/api'],
+    ])('should strip the suffix only from the path of %s', (url, suffix, expected) => {
+      expect(stripLastSegmentOf(url, suffix)).toBe(expected)
     })
   })
 })

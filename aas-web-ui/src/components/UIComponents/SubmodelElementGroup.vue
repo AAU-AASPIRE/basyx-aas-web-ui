@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card :class="topMargin" color="elevatedCard">
@@ -20,6 +26,7 @@
                   'Entity',
                 ].includes(SubmodelElement.modelType)"
                 :element="SubmodelElement"
+                :siblings="submodelElementData[smeLocator]"
               />
               <!-- Property -->
               <v-text-field
@@ -27,7 +34,7 @@
                 v-model="SubmodelElement.value"
                 density="compact"
                 hide-details
-                :label="nameToDisplay(SubmodelElement)"
+                :label="uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator])"
                 readonly
                 variant="outlined"
               >
@@ -47,7 +54,7 @@
                 <v-list-item class="mt-n2">
                   <template #title>
                     <div class="mt-1 text-title-small">
-                      {{ nameToDisplay(SubmodelElement) + ':' }}
+                      {{ uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator]) + ':' }}
                     </div>
                   </template>
 
@@ -66,6 +73,7 @@
               <SubmodelElementSummary
                 v-else-if="SubmodelElement.modelType == 'Operation'"
                 :element="SubmodelElement"
+                :siblings="submodelElementData[smeLocator]"
               />
               <!-- File -->
               <v-text-field
@@ -73,7 +81,7 @@
                 v-model="SubmodelElement.value"
                 density="compact"
                 hide-details
-                :label="nameToDisplay(SubmodelElement)"
+                :label="uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator])"
                 readonly
                 variant="outlined"
               >
@@ -88,7 +96,7 @@
                 v-else-if="SubmodelElement.modelType == 'Blob'"
                 density="compact"
                 hide-details
-                :label="nameToDisplay(SubmodelElement)"
+                :label="uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator])"
                 persistent-placeholder
                 :placeholder="formatBlobSize(SubmodelElement.value)"
                 readonly
@@ -111,7 +119,7 @@
                 <v-list-item style="margin-top: -12px">
                   <!-- Reference idShort -->
                   <template #title>
-                    <div class="text-title-small">{{ nameToDisplay(SubmodelElement) }}</div>
+                    <div class="text-title-small">{{ uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator]) }}</div>
                   </template>
                 </v-list-item>
 
@@ -126,7 +134,7 @@
                 <v-list-item style="margin-top: -12px">
                   <!-- Range idShort -->
                   <template #title>
-                    <div class="text-title-small">{{ nameToDisplay(SubmodelElement) }}</div>
+                    <div class="text-title-small">{{ uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator]) }}</div>
                   </template>
                 </v-list-item>
 
@@ -159,7 +167,7 @@
                 <v-list-item style="margin-top: -12px">
                   <!-- Relationship idShort -->
                   <template #title>
-                    <div class="text-title-small">{{ nameToDisplay(SubmodelElement) }}</div>
+                    <div class="text-title-small">{{ uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator]) }}</div>
                   </template>
                 </v-list-item>
 
@@ -188,7 +196,7 @@
                 <v-list-item style="margin-top: -12px">
                   <!-- Relationship idShort -->
                   <template #title>
-                    <div class="text-title-small">{{ nameToDisplay(SubmodelElement) }}</div>
+                    <div class="text-title-small">{{ uniqueNameToDisplay(SubmodelElement, submodelElementData[smeLocator]) }}</div>
                   </template>
                 </v-list-item>
 
@@ -224,6 +232,7 @@
               <SubmodelElementSummary
                 v-else-if="['BasicEventElement', 'Capability'].includes(SubmodelElement.modelType)"
                 :element="SubmodelElement"
+                :siblings="submodelElementData[smeLocator]"
               />
               <!-- InvalidElement -->
               <v-alert
@@ -264,7 +273,7 @@
   // Composables
   const { setData } = useSMHandling()
   const { unitSuffix } = useConceptDescriptionHandling()
-  const { nameToDisplay } = useReferableUtils()
+  const { uniqueNameToDisplay } = useReferableUtils()
 
   // Properties
   const props = defineProps({

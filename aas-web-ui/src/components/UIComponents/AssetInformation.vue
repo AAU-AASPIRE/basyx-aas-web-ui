@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-list class="bg-detailsCard" lines="one" nav>
@@ -9,18 +15,14 @@
 
       <v-divider v-if="assetInfo.id && assetInfo.id.trim() !== ''" />
 
-      <v-expansion-panels v-if="assetInfo.id && assetInfo.id.trim() !== ''">
-        <v-expansion-panel color="detailsCard" elevation="0" static tile>
-          <v-expansion-panel-title class="px-2">
-            <v-icon class="mr-2" icon="mdi-qrcode" size="small" />
-            <span class="text-title-small"> Global Asset ID QR-Code </span>
-          </v-expansion-panel-title>
-
-          <v-expansion-panel-text class="py-2 bg-detailsCard">
-            <GlobalAssetQrCode :content="assetInfo.id" :margin="3" :scale="4" />
-          </v-expansion-panel-text>
-        </v-expansion-panel>
-      </v-expansion-panels>
+      <InfoExpansionPanel
+        v-if="assetInfo.id && assetInfo.id.trim() !== ''"
+        background-color="detailsCard"
+        icon="mdi-qrcode"
+        title="Global Asset ID QR-Code"
+      >
+        <GlobalAssetQrCode class="pt-3" :content="assetInfo.id" :margin="3" :scale="4" />
+      </InfoExpansionPanel>
 
       <v-divider
         v-if="
@@ -28,10 +30,11 @@
             Array.isArray(assetObject.specificAssetIds) &&
             assetObject.specificAssetIds.length > 0
         "
+        class="mt-2"
       />
       <!-- Specific Asset IDs -->
-      <SpecificAssetIds :specific-asset-ids="assetObject.specificAssetIds" />
-      <v-divider v-if="thumbnailSrc" />
+      <SpecificAssetIds background-color="detailsCard" :specific-asset-ids="assetObject.specificAssetIds" />
+      <v-divider v-if="thumbnailSrc" class="mt-2" />
 
       <v-img
         v-if="thumbnailSrc"
@@ -171,9 +174,3 @@
     }
   }
 </script>
-
-<style lang="css" scoped>
-  :deep(.v-expansion-panel-text__wrapper) {
-  padding: 0 !important;
-  }
-</style>

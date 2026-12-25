@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card class="mb-4" title="3D Viewer">
@@ -116,6 +122,14 @@
     try {
       await loadIfcDependencies()
 
+      BUI.Manager.config = { fontsUrl: '' }
+      const iconify = customElements.get('iconify-icon') as CustomElementConstructor & {
+        _api: { setFetch: (fetch: typeof window.fetch) => void }
+      }
+      iconify._api.setFetch(async () => new Response(null, { status: 404 }))
+      BUI.Manager.addIconsCollection({
+        'error-alt': { body: '<path fill="currentColor" fill-rule="evenodd" d="M12 2 1 21h22L12 2Zm-1 6h2v6h-2zm0 8h2v2h-2z"/>' },
+      }, { prefix: 'bxs' })
       BUI.Manager.init()
 
       // Initialize the BUIC manager for view cube support
@@ -181,6 +195,7 @@
       world.scene.three.background = null
 
       world.renderer = new OBC.SimpleRenderer(components, ifcContainer.value!)
+      world.renderer.showLogo = false
       world.camera = new OBC.OrthoPerspectiveCamera(components)
 
       components.init()

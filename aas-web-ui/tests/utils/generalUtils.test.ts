@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { debounce, downloadFile, downloadJson, isNumber, removeNullValues } from '@/utils/generalUtils'
 
@@ -324,6 +328,17 @@ describe('generalUtils.ts', () => {
       expect(fn).toHaveBeenCalledTimes(2)
       expect(fn).toHaveBeenNthCalledWith(1, 'first')
       expect(fn).toHaveBeenNthCalledWith(2, 'second')
+    })
+
+    it('should drop a pending call on cancel', () => {
+      const fn = vi.fn()
+      const debouncedFn = debounce(fn, 300)
+
+      debouncedFn()
+      debouncedFn.cancel()
+      vi.advanceTimersByTime(300)
+
+      expect(fn).not.toHaveBeenCalled()
     })
 
     it('should work with different wait times', () => {
