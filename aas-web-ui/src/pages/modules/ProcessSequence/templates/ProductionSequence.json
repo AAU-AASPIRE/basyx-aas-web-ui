@@ -509,7 +509,7 @@
                           },
                           {
                             "type": "SubmodelElementCollection",
-                            "value": "Dispensing"
+                            "value": "Filling"
                           },
                           {
                             "type": "SubmodelElementCollection",
@@ -521,7 +521,7 @@
                           },
                           {
                             "type": "Property",
-                            "value": "Weight"
+                            "value": "FillWeight"
                           }
                         ]
                       },
@@ -942,7 +942,7 @@
                   },
                   {
                     "type": "SubmodelElementCollection",
-                    "value": "Dispensing"
+                    "value": "Filling"
                   }
                 ]
               },
@@ -1169,7 +1169,7 @@
                           },
                           {
                             "type": "SubmodelElementCollection",
-                            "value": "Dispensing"
+                            "value": "Filling"
                           },
                           {
                             "type": "SubmodelElementCollection",

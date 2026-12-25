@@ -427,7 +427,7 @@ export function withNewSkill (submodel: AasElement, from: string, name: string):
     }
     return typeof element === 'string' ? renamed(element) : element
   }
-  // A description names the skill in words ("Start Dispensing; ...").
+  // A description names the skill in words ("Start Filling; ...").
   const describe = (texts: any) => (Array.isArray(texts) ? texts.map(item => ({ ...item, text: String(item.text ?? '').replaceAll(new RegExp(String.raw`\b${from}\b`, 'g'), name) })) : texts)
   const made = rename(source)
   made.idShort = name
