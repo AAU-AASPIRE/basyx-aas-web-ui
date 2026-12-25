@@ -48,7 +48,8 @@ export function newProduct (family: string, name: string, id: string, reference?
   const template = reference ? { assetAdministrationShells: [reference.shell], submodels: reference.submodels } : templates[family]!
   const shell = template.assetAdministrationShells[0]
   const encoded = btoa(String.fromCodePoint(...new TextEncoder().encode(id))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
-  const ids = new Map<string, string>([[shell.id, id], [shell.assetInformation.globalAssetId, `${id}/asset`]])
+  // An asset's id is its AAS's id, as every asset's of the lab.
+  const ids = new Map<string, string>([[shell.assetInformation.globalAssetId, id], [shell.id, id]])
   for (const sm of template.submodels) {
     ids.set(sm.id, semantic(sm).includes('/ProductionSequence/') ? `https://smartproductionlab.aau.dk/sm/process-plan/${encoded}` : `${id}/submodels/${sm.idShort}`)
   }
@@ -100,9 +101,9 @@ export function newSystem (name: string, id: string, table: Model): Model {
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   const hierarchyId = `${id}/submodels/HierarchicalStructures`
   const model: Model = {
-    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
+    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: id }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
     submodels: [{ modelType: 'Submodel', id: hierarchyId, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
-      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: `${id}/asset`, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
+      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: id, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
       { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
     ] }],
   }

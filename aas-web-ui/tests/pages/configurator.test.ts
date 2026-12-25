@@ -22,7 +22,7 @@ describe('Configurator reference models and physical placement', () => {
         expect(jsonization.submodelFromJsonable(sm as never).error).toBeNull()
       }
       expect(model.shell.id).toBe(id)
-      expect(asset(model)).toBe(`${id}/asset`)
+      expect(asset(model)).toBe(id)
       expect(parts(model).length).toBe(family === 'vial' ? 4 : 3)
       const ids = new Set([id, ...model.submodels.map(sm => sm.id)])
       function check (node: any) {
