@@ -1,5 +1,11 @@
 <template>
-  <v-card border flat rounded="lg">
+  <v-card
+    ref="card"
+    border
+    :class="{ full }"
+    flat
+    rounded="lg"
+  >
     <div class="scene">
       <div ref="host" class="canvas" />
       <div ref="overlay" class="overlay" />
@@ -33,6 +39,8 @@
           {{ module.id }} at {{ module.place }} waits for a reset
           <v-btn color="primary" size="small" variant="flat" @click="live.reset(module.id)">Reset</v-btn>
         </div>
+
+        <div v-if="full && said.shown" class="ask text-body-medium" role="status">{{ said.text }}</div>
       </div>
 
       <div class="legend text-body-small">
@@ -118,6 +126,16 @@
       >
         <v-btn v-for="value in [0.25, 1, 4, 16]" :key="value" size="small" :value="value">{{ value === 0.25 ? '¼' : value }}×</v-btn>
       </v-btn-toggle>
+
+      <v-btn
+        v-if="canFull"
+        :aria-label="full ? 'Leave the full screen' : 'Full screen'"
+        density="comfortable"
+        :icon="full ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'"
+        :title="full ? 'Leave the full screen (Esc)' : 'Only the line, on the full screen'"
+        variant="text"
+        @click="toggleFull"
+      />
     </div>
   </v-card>
 </template>
@@ -130,7 +148,7 @@
   import { createView, MESSAGE_COLORS } from '../view'
 
   /** The line in 3D and the run played on it. */
-  const { line, log, playedBy, view, selected, hint, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks } = useSimulation()
+  const { line, log, playedBy, view, selected, hint, said, over, drop, time, playing, speed, showMessages, span, seek, tick, live, liveLacks } = useSimulation()
   const { run } = live
   const theme = useTheme()
   const host = useTemplateRef<HTMLElement>('host')
@@ -170,6 +188,17 @@
   watchEffect(() => view.value?.setIsolator(look.value === 'isolator'))
   const modules = computed(() => live.shown.value ?? run.value?.line.modules ?? line.value.modules) // the same object while only something else changes
   const waiting = computed(() => live.running.value ? live.now.value.filter(({ state }) => state === 'reset') : [])
+
+  /** The scene and the player alone, on the whole screen. */
+  const card = useTemplateRef<{ $el: HTMLElement }>('card')
+  const canFull = document.fullscreenEnabled
+  const full = ref(false)
+  function onFull () {
+    full.value = document.fullscreenElement !== null && document.fullscreenElement === card.value?.$el
+  }
+  function toggleFull () {
+    void (full.value ? document.exitFullscreen() : card.value!.$el.requestFullscreen())
+  }
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
   watchEffect(() => view.value?.play(log.value))
@@ -182,6 +211,7 @@
   })
 
   onMounted(async () => {
+    document.addEventListener('fullscreenchange', onFull)
     try {
       const made = await createView(host.value!, overlay.value!, {
         select: place => {
@@ -203,6 +233,7 @@
   })
   onBeforeUnmount(() => {
     closed = true
+    document.removeEventListener('fullscreenchange', onFull)
     cancelAnimationFrame(request)
     view.value?.close()
     view.value = undefined
@@ -211,6 +242,8 @@
 
 <style scoped>
 .scene { position: relative; height: clamp(360px, calc(100vh - 430px), 760px); overflow: hidden; }
+.full { display: flex; flex-direction: column; height: 100vh; border-radius: 0 !important; }
+.full .scene { flex: 1; height: auto; }
 .canvas, .overlay { position: absolute; inset: 0; }
 .overlay { pointer-events: none; overflow: hidden; }
 .hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #1d2529; color: #fff; pointer-events: none; }
