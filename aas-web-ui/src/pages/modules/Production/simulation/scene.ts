@@ -68,7 +68,7 @@ async function readParts (base: string): Promise<boolean> {
   // These came later than the other parts: a server may not have them yet.
   await Promise.all([
     ...['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)),
-    ...['camera-module', 'cabinet-pedestal'].map(name => read(name, flat, true).catch(() => undefined)),
+    read('camera-module', flat, true).catch(() => undefined),
   ])
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
@@ -274,9 +274,8 @@ function createElectrics (): Solid {
 }
 
 export function createModule (kind: Kind): ModuleObject {
-  if (kind === 'inspection' && parts.has('camera-module')) { // the camera on its profile: no case, and nothing moves
-    const none = () => group()
-    return { kind, object: group(part('camera-module', none), part('cabinet-pedestal', none), createElectrics()), down: () => undefined }
+  if (kind === 'inspection' && parts.has('camera-module')) { // one box with its Pi and the camera, on a profile: no case, no electrical box, and nothing moves
+    return { kind, object: group(part('camera-module', () => group())), down: () => undefined }
   }
   const { head, stopper, press } = createHead(kind)
   const down = (distance: number) => {
