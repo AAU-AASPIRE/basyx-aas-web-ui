@@ -5,7 +5,7 @@ import { makeFrame, matrix } from './frames'
 
 /** The lab's KUKA robots, each on a plate at a corner of the table underneath the planar table (the user,
  * 15 Dec 2026): KUKA1, the infeed (loading), in the bottom left corner; KUKA4, the outfeed (unloading), in
- * the bottom right corner; KUKA5, which scraps the vials that did not pass, in the top right corner, between N3 and E4
+ * the bottom right corner; KUKA5, which rejects the vials that did not pass, in the top right corner, between N3 and E4
  * (the user, 23 Dec 2026). Drawn
  * from above as white KUKAs. ``ip``: its controller, where the C3 Bridge answers. ``base``: its base frame
  * (KUKA's $ROBROOT) relative to the planar table's TableBase, mm, with the table's axes as every frame of
@@ -19,10 +19,8 @@ export interface Robot { id: string, name: string, role: string, corner: Corner,
 export const LAB_ROBOTS: Robot[] = [
   { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, inModule: [115, 125], arm: 45, module: 'Loading' },
   { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, inModule: [115, 115], arm: 135, module: 'Unloading' },
-  { id: 'kuka5', name: 'KUKA5', role: 'Scrap', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, inModule: [115, 125], arm: -135, module: 'Rejecting' },
+  { id: 'kuka5', name: 'KUKA5', role: 'Reject', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, inModule: [115, 125], arm: -135, module: 'Rejecting' },
 ]
-/** What else a module is called: aseptic-line's spec of KUKA5 and the agents say Scrapping, its AAS Rejecting (since 25 Dec 2026). */
-const ALSO: Record<string, string> = { Rejecting: 'Scrapping' }
 
 /** A robot as the AASs describe it (since 17 Dec 2026): a Robot component (``…/Resource/Component/Robot``) of a
  * module, its HierarchicalStructures' part, at its RobotBase frame in the table's. */
@@ -45,8 +43,7 @@ export function describedRobots (described: AasRobot[], width: number, height: n
 /** The module a robot stands for, by its name: ``Loading`` is the module named so, or ``LoadingModule`` (the lab's
  * modules' names, since 21 Dec 2026). */
 export function robotModule<T extends { name: string }> (robot: Pick<Robot, 'module'>, modules: T[]): T | undefined {
-  const names = [robot.module, ALSO[robot.module ?? '']].filter(name => name !== undefined)
-  return modules.find(item => names.some(name => item.name === name || item.name === `${name}Module`))
+  return robot.module ? modules.find(item => item.name === robot.module || item.name === `${robot.module}Module`) : undefined
 }
 
 /** Where a robot stands when its module's base is at ``module``: turned as the module, at its place in it. A server

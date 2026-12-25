@@ -39,7 +39,7 @@ export function realOf ({ service, health, error }: Reading): Real | undefined {
   const sensors = Object.fromEntries(Object.entries(module.inputs ?? {}).flatMap(([part, values]) => Object.entries(values).map(([name, value]) => [`${part}/${name}`, value])))
   return { aas: service.id, name: service.name, kind: service.name.replace(/\d+$/, '').toLowerCase(), connected: true, why: '', state, doing: running.find(name => name in SKILLS) ?? running[0] ?? null, took: null, sensors }
 }
-const SKILLS = Object.fromEntries([...Object.values(KINDS).map(({ name }) => name), 'Loading', 'Unloading', 'Rejecting', 'Scrapping'].map(name => [name, true]))
+const SKILLS = Object.fromEntries([...Object.values(KINDS).map(({ name }) => name), 'Loading', 'Unloading', 'Rejecting'].map(name => [name, true]))
 
 /** What is told of each module: over OPC UA where that answers, else by its own service. */
 export function toldOf (followed: Real[], readings: Reading[]): Real[] {

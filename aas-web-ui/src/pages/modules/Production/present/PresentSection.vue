@@ -205,7 +205,7 @@
       return {
         geometry: layoutGeometry(recordedLayout.value),
         modules: recordedModules(shown.value, recordedLayout.value, audience.value),
-        robots: LAB_ROBOTS.filter(robot => robot.role !== 'Scrap').map(robot => ({ ...robot, module: undefined })),
+        robots: LAB_ROBOTS.filter(robot => robot.role !== 'Reject').map(robot => ({ ...robot, module: undefined })),
         shuttles: recordedShuttles(shown.value, audience.value, t.value),
       }
     }

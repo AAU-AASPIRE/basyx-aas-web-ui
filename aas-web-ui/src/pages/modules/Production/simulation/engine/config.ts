@@ -43,7 +43,7 @@ export function dockOf (kind: Kind, place: Place): DockPose {
   }
   return side === 'W' ? [reach, at, 90] : [WIDTH - reach, at, -90]
 }
-export const ENDS: Record<'Infeed' | 'Outfeed' | 'Scrap', DockPose> = { Infeed: [120, 120, 0], Outfeed: [600, 120, 0], Scrap: [600, 840, 0] }
+export const ENDS: Record<'Infeed' | 'Outfeed' | 'Reject', DockPose> = { Infeed: [120, 120, 0], Outfeed: [600, 120, 0], Reject: [600, 840, 0] }
 
 type Delay = readonly [median: number, p95: number]
 export interface Network { name: string, note: string, answers: Delay, orders: Delay, think: Delay, loss: number, timeout: number }

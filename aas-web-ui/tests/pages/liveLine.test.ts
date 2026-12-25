@@ -35,8 +35,8 @@ describe('a station of the real line', () => {
   })
 
   it('stands in the way of a vial, the others last', () => {
-    const line = stationsOf([placed('Scrapping', 'scrapping'), placed('Unloading', 'unloading'), placed('Capping', 'capping', 'N1'), placed('Loading', 'loading'), placed('Filling', 'filling', 'N2')], [real('FillingModule', 'filling')], [], [])
-    expect(line.map(({ name }) => name)).toEqual(['Loading', 'Filling', 'Capping', 'Unloading', 'Scrapping'])
+    const line = stationsOf([placed('Rejecting', 'rejecting'), placed('Unloading', 'unloading'), placed('Capping', 'capping', 'N1'), placed('Loading', 'loading'), placed('Filling', 'filling', 'N2')], [real('FillingModule', 'filling')], [], [])
+    expect(line.map(({ name }) => name)).toEqual(['Loading', 'Filling', 'Capping', 'Unloading', 'Rejecting'])
     expect(line.map(({ state }) => state)).toEqual(['Out of reach', 'Execute', 'Out of reach', 'Out of reach', 'Out of reach'])
     expect(modulesOf(line)).toEqual([{ kind: 'filling', place: 'N2', aas: 'aas/FillingModule' }, { kind: 'capping', place: 'N1', aas: 'aas/CappingModule' }])
   })
