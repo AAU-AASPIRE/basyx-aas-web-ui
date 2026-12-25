@@ -14,7 +14,9 @@ export interface Health {
   containers: Container[] | null
   program: { deployed: boolean, application?: string, blocks?: number, bytes?: number, modified?: string, sha256?: string } | null
   ports: { opcua: boolean, management: boolean }
-  module: { name: string, state: string, occupied?: boolean, homed?: Record<string, boolean>, skills?: Record<string, string> } | null
+  module: { name: string, state: string, occupied?: boolean, homed?: Record<string, boolean>, skills?: Record<string, string>, inputs?: Record<string, Record<string, number | boolean>> } | null
+  /** What its program drives over the network: a robot's controller, a gripper. */
+  devices?: Record<string, { driver: string, address: string, connected?: boolean, trouble?: string }>
   pi: { temperature_c?: number, load?: number[], uptime_s?: number, memory_used?: number, disk_used?: number } | null
 }
 /** ``robot``: a robot module's place, fixed where its robot stands (deploy's places.yaml), not a port's. */
