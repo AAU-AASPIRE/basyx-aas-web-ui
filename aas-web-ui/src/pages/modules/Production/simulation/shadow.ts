@@ -11,11 +11,11 @@ export interface Mark { text: string, mark: string }
 /** Who is where and in what state; where they are at every moment is in the ``Tracks``. */
 export interface Shadow {
   modules: Partial<Record<Place, Mark & { aas?: string }>>
-  robots: Partial<Record<RobotName, Mark & { name: string }>>
+  robots: Partial<Record<RobotName, Mark & { name: string, aas: string }>>
   shuttles: { id: number, unit?: string }[]
 }
 
-const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'scrap', scrapping: 'scrap' }
+export const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'scrap', scrapping: 'scrap' }
 const ABORTING = new Set([8, 9])
 
 /** What a real module's label says. */
@@ -42,7 +42,7 @@ export function shadowOf (modules: LineModule[], reals: Real[], table?: TableMes
   for (const real of reals) {
     const robot = ROBOT_KINDS[real.kind]
     if (robot) {
-      shadow.robots[robot] = { name: real.kind.charAt(0).toUpperCase() + real.kind.slice(1), ...marked(real) }
+      shadow.robots[robot] = { name: real.kind.charAt(0).toUpperCase() + real.kind.slice(1), aas: real.aas, ...marked(real) }
     }
   }
   shadow.shuttles = boardShuttles(table).map(({ number, product }) => ({ id: number, ...(product && { unit: product }) }))

@@ -101,7 +101,7 @@ describe('the digital shadow', () => {
     expect(shadow.modules.E3).toMatchObject({ text: 'Aborted', mark: 'fault' })
     expect(shadow.modules.E2).toMatchObject({ text: 'out of reach', mark: 'out' })
     expect(shadow.modules.N1).toMatchObject({ text: 'not followed' })
-    expect(shadow.robots).toEqual({ load: { name: 'Loading', text: 'Stopped', mark: 'soon' } })
+    expect(shadow.robots).toEqual({ load: { name: 'Loading', text: 'Stopped', mark: 'soon', aas: 'aas/LoadingModule' } })
     expect(shadowOf([], [real('RejectingModule', 'rejecting')]).robots.scrap?.name).toBe('Rejecting')
     expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3' }]) // one without a pose is not guessed at
     expect(shadowOf(modules, reals).shuttles).toEqual([])

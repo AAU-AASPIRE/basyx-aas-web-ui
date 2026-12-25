@@ -19,10 +19,20 @@ export interface Real {
   sensors: Record<string, number | boolean>
   /** Where its axis was, mm, and when by its controller's clock (s since 1970). */
   axis?: { at: number, mm: number } | null
+  /** Its step that runs now: since when, s since 1970 by the service's clock, as the next two. */
+  began?: number | null
+  /** Its last steps: from, to, whether it succeeded. Told at first and after each. */
+  steps?: [from: number, to: number, done: boolean][]
+  /** Followed since then: before it steps can be missing. */
+  since?: number
 }
 
 export const EXECUTE = 6
-const STATE_NAMES: Record<number, string> = { 0: 'Out of reach', 1: 'Clearing', 2: 'Stopped', 3: 'Starting', 4: 'Idle', 6: 'Execute', 7: 'Stopping', 8: 'Aborting', 9: 'Aborted', 15: 'Resetting' }
+/** PackML's (ISA-TR88.00.02). */
+export const STATE_NAMES: Record<number, string> = {
+  0: 'Out of reach', 1: 'Clearing', 2: 'Stopped', 3: 'Starting', 4: 'Idle', 5: 'Suspended', 6: 'Execute', 7: 'Stopping', 8: 'Aborting', 9: 'Aborted',
+  10: 'Holding', 11: 'Held', 12: 'Unholding', 13: 'Suspending', 14: 'Unsuspending', 15: 'Resetting', 16: 'Completing', 17: 'Completed',
+}
 export const stateName = ({ connected, state }: Pick<Real, 'connected' | 'state'>): string => connected ? STATE_NAMES[state] ?? `State ${state}` : 'Out of reach'
 
 /** The values worth a look, in words. */
@@ -72,6 +82,8 @@ const AGAIN = 5000
 export function createField (url: () => string, wanted: () => boolean) {
   const reals = shallowRef<Real[]>([])
   const trouble = ref('')
+  /** The service's clock less this page's, s. */
+  const ahead = ref(0)
   let socket: WebSocket | undefined
   let again: ReturnType<typeof setTimeout> | undefined
 
@@ -82,11 +94,14 @@ export function createField (url: () => string, wanted: () => boolean) {
       if (mine !== socket) {
         return
       }
-      const { modules, error } = JSON.parse(data) as { modules?: Real[], error?: string }
+      const { modules, error, now } = JSON.parse(data) as { modules?: Real[], error?: string, now?: number }
+      if (now) {
+        ahead.value = now - Date.now() / 1000
+      }
       trouble.value = error ?? ''
       if (modules) {
         const fresh = new Map(modules.map(real => [real.aas, real]))
-        reals.value = [...reals.value.map(real => fresh.get(real.aas) ?? real), ...modules.filter(({ aas }) => reals.value.every(real => real.aas !== aas))]
+        reals.value = [...reals.value.map(real => ({ ...real, ...fresh.get(real.aas) })), ...modules.filter(({ aas }) => reals.value.every(real => real.aas !== aas))]
       }
     })
     mine.addEventListener('close', () => {
@@ -107,5 +122,5 @@ export function createField (url: () => string, wanted: () => boolean) {
   }
   watch(wanted, on => on ? open() : close(), { immediate: true })
   onScopeDispose(close)
-  return { reals, trouble, of: (aas?: string) => reals.value.find(real => real.aas === aas) }
+  return { reals, trouble, ahead: readonly(ahead), of: (aas?: string) => reals.value.find(real => real.aas === aas) }
 }
