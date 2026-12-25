@@ -15,7 +15,7 @@ export interface Shadow {
   shuttles: { id: number, x: number, y: number, turn: number, unit?: string }[]
 }
 
-const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', scrapping: 'scrap' }
+const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'scrap', scrapping: 'scrap' }
 const ABORTING = new Set([8, 9])
 
 /** What a real module's label says. */
