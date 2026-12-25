@@ -101,8 +101,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   const orbit = new OrbitControls(camera, canvas)
   Object.assign(orbit, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.45, minDistance: 0.8, maxDistance: 7 })
   let turned = false // by hand: the view is then left as it is
+  let held = false // by the mouse or a finger; a click alone turns nothing
   orbit.addEventListener('start', () => {
-    turned = true
+    held = true
+  })
+  orbit.addEventListener('end', () => {
+    held = false
   })
   /** The picture is drawn at every frame until a second after the last change, so that what glides comes to its end; then now and then
    * only (``STILL``, ms), for what arrives late, such as a texture. */
@@ -111,7 +115,10 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   function stir () {
     awake = performance.now() + 1000
   }
-  orbit.addEventListener('change', stir)
+  orbit.addEventListener('change', () => {
+    turned ||= held
+    stir()
+  })
   let isolator: Isolator | undefined
   let isolated = false
   let background = '#eef1f2'
@@ -825,7 +832,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       scene.environmentIntensity = shown ? 0.95 : 0.75
       sun.intensity = shown ? 1.3 : 2.6
       sky.intensity = shown ? 0.2 : 0.7
-      lookHome()
+      if (!turned) {
+        lookHome()
+      }
     },
     setBackground: (color: string) => {
       background = color
