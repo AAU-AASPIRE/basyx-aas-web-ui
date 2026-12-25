@@ -56,6 +56,7 @@ export function inspectionMachine (machines: Machine[]): Machine | undefined {
   return machines.find(machine => /inspection/i.test(machine.agent))
 }
 
+const tenths = (value?: number) => value === undefined ? '–' : Math.round(value * 10) / 10
 /** Every shuttle, by id: those the controller streams, and those the table's agent has out of service though
  * the stream does not show them (lifted off the table). */
 export function shuttleRows (streamed: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string }[],
@@ -74,7 +75,7 @@ export function shuttleRows (streamed: { id: number, name: string, state: string
     id: item.id,
     name: item.name,
     state: named(item.id, item.state),
-    where: item.x === undefined ? 'no position yet' : `${item.x}, ${item.y} mm · ${item.rz}° · ${item.xbot}`,
+    where: item.x === undefined ? 'no position yet' : `${tenths(item.x)}, ${tenths(item.y)} mm · ${tenths(item.rz)}° · ${item.xbot}`,
     out: out.has(item.id),
     resting: resting.has(item.id),
     toService: toService.has(item.id),

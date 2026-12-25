@@ -61,7 +61,7 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
         return []
       }
       const pose = base ?? port!.pose
-      const from = port?.robot ? `where ${port.robot} stands` : (port ? `port ${port.port ?? '?'}${port.side ? `, ${port.side}` : ''}` : 'its AAS')
+      const from = port?.robot ? `where ${port.robot} stands` : (port ? `${(port.port ?? 'port ?').replace(/^port\s*/i, 'port ')}${port.side ? `, ${port.side}` : ''}` : 'its AAS')
       const name = shortName(label(model.shell))
       const now = state(id)
       const at: [number, number][] = frames.value.filter(frame => frame.aas === id && POINT_MEANINGS.includes(frame.meaning)).map(frame => [frame.x, frame.y])
