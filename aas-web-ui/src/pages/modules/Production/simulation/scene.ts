@@ -103,11 +103,19 @@ const MATERIAL = {
   slate: material('#5a666d', 0.2, 0.5),
   head: material('#6b767d', 0.15, 0.5),
 }
-const ROBOT_MATERIAL: Record<string, THREE.Material> = {
+const ROBOT_MATERIAL: Record<string, THREE.MeshStandardMaterial> = {
   white: material('#bcc0c3', 0.05, 0.42),
   dark: material('#3d4246', 0.15, 0.55),
   grey: material('#565c60', 0.45, 0.4),
   orange: material('#FF5A00', 0, 0.5),
+}
+/** The scene's materials by name, for another look: the scene's own, the robots' (``robot/white``) and the CAD's (``ebox/shell``). */
+export function materials (): [name: string, material: THREE.MeshStandardMaterial][] {
+  return [
+    ...Object.entries(MATERIAL),
+    ...Object.entries(ROBOT_MATERIAL).map(([name, of]) => [`robot/${name}`, of] as [string, THREE.MeshStandardMaterial]),
+    ...[...parts].flatMap(([name, found]) => found.flatMap(({ material: own }) => own instanceof THREE.MeshStandardMaterial ? [[`${name}/${own.name}`, own] as [string, THREE.MeshStandardMaterial]] : [])),
+  ]
 }
 const EDGE = new THREE.LineBasicMaterial({ color: '#0d0f10', transparent: true, opacity: 0.55 })
 const edges = new Map<THREE.BufferGeometry, THREE.EdgesGeometry>()

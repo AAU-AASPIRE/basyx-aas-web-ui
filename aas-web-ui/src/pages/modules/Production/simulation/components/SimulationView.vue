@@ -13,6 +13,18 @@
         variant="tonal"
       >The 3D view could not be opened: {{ failure }}</v-alert>
 
+      <v-btn-toggle
+        v-model="look"
+        aria-label="How the line looks"
+        class="look"
+        density="compact"
+        mandatory
+        variant="outlined"
+      >
+        <v-btn size="small" title="The line as it stands in the lab" value="lab">Lab</v-btn>
+        <v-btn size="small" title="The same line in an isolator, in stainless steel" value="isolator">Isolator</v-btn>
+      </v-btn-toggle>
+
       <div v-if="played" class="source text-body-small">A run of {{ ENGINES[playedBy] }}</div>
 
       <div class="legend text-body-small">
@@ -95,6 +107,10 @@
   const host = useTemplateRef<HTMLElement>('host')
   const overlay = useTemplateRef<HTMLElement>('overlay')
   const failure = ref('')
+  /** Only how it looks: the line and its runs are the same. */
+  const LOOK = 'production.simulation.look'
+  const look = ref<'lab' | 'isolator'>(localStorage.getItem(LOOK) === 'isolator' ? 'isolator' : 'lab')
+  watch(look, value => localStorage.setItem(LOOK, value))
 
   let closed = false
   let request = 0
@@ -119,6 +135,7 @@
 
   const background = computed(() => theme.current.value.dark ? '#23292d' : '#eef1f2')
   watchEffect(() => view.value?.setBackground(background.value))
+  watchEffect(() => view.value?.setIsolator(look.value === 'isolator'))
   const modules = computed(() => line.value.modules) // the same object while only something else changes
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
@@ -165,6 +182,7 @@
 .overlay { pointer-events: none; overflow: hidden; }
 .hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: #1d2529; color: #fff; pointer-events: none; }
 .failure { position: absolute; inset: 16px 16px auto; }
+.look { position: absolute; top: 8px; right: 8px; background: rgba(var(--v-theme-surface), .88); }
 .legend { position: absolute; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
 .source { position: absolute; left: 8px; bottom: 8px; padding: 6px 12px; border-radius: 6px; background: rgba(var(--v-theme-surface), .88); }
 .key { display: flex; align-items: center; gap: 6px; }

@@ -1,11 +1,13 @@
 import type { Kind, Place } from './engine/config'
 import type { RunLog, UnitLog } from './engine/run'
+import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
+import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
 import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -82,7 +84,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   floor.rotation.x = -Math.PI / 2
   floor.position.set(0.36, -0.96, -0.48)
   floor.receiveShadow = true
-  scene.add(sun, sun.target, sky, floor, createTable())
+  const table = createTable()
+  scene.add(sun, sun.target, sky, floor, table)
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.05, 30)
   const orbit = new OrbitControls(camera, canvas)
@@ -91,14 +94,23 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   orbit.addEventListener('start', () => {
     turned = true
   })
+  let isolator: Isolator | undefined
+  let isolated = false
+  let background = '#eef1f2'
+  const paintBackground = () => {
+    scene.background = new THREE.Color(isolated ? CLEAN_ROOM : background)
+  }
   let width = 1
   let height = 1
   function lookHome () {
     const around = THREE.MathUtils.degToRad(14)
-    const up = THREE.MathUtils.degToRad(47)
-    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect))
+    const up = THREE.MathUtils.degToRad(isolated ? 40 : 47)
+    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect)) * (isolated ? 1.3 : 1) // with the isolator round it
     orbit.target.copy(CENTRE)
-    camera.position.set(Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)).multiplyScalar(distance).add(CENTRE)
+    if (isolated) {
+      orbit.target.y += 0.1
+    }
+    camera.position.set(Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)).multiplyScalar(distance).add(orbit.target)
     orbit.update()
     turned = false
   }
@@ -461,6 +473,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       }
     }
     orbit.update()
+    isolator?.see(camera.position)
     renderer.render(scene, camera)
   }
 
@@ -609,8 +622,31 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     begin,
     lookHome,
     dragging: () => drag !== undefined,
+    /** The line in an isolator, in stainless steel, or as it stands in the lab. */
+    setIsolator: (shown: boolean) => {
+      if (shown === isolated) {
+        return
+      }
+      isolated = shown
+      wearSteel(shown)
+      if (shown && !isolator) {
+        isolator = createIsolator(renderer)
+        scene.add(isolator.object)
+      }
+      if (isolator) {
+        isolator.object.visible = shown
+      }
+      table.visible = !shown
+      paintBackground()
+      scene.environment = shown ? isolator!.surroundings : environment.texture
+      scene.environmentIntensity = shown ? 0.95 : 0.75
+      sun.intensity = shown ? 1.3 : 2.6
+      sky.intensity = shown ? 0.2 : 0.7
+      lookHome()
+    },
     setBackground: (color: string) => {
-      scene.background = new THREE.Color(color)
+      background = color
+      paintBackground()
     },
     seek: (t: number) => {
       if (played && t < time) {
@@ -628,6 +664,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       ended.abort()
       watcher.disconnect()
       orbit.dispose()
+      wearSteel(false) // the parts are read once, and the next view begins as the lab
+      isolator?.dispose()
       environment.dispose()
       renderer.dispose()
       renderer.forceContextLoss()

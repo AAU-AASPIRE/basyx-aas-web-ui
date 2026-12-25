@@ -9,7 +9,8 @@ import { poseAt } from '../../src/pages/modules/Production/simulation/engine/pla
 import { run } from '../../src/pages/modules/Production/simulation/engine/run'
 import { MOTION } from '../../src/pages/modules/Production/simulation/engine/table'
 import { lineFromAas, placeAt } from '../../src/pages/modules/Production/simulation/fromAas'
-import { createNest, GRIP, NEST_FOOT, robotAngles, robotFrames, SLOTS } from '../../src/pages/modules/Production/simulation/scene'
+import { wearSteel } from '../../src/pages/modules/Production/simulation/pharma'
+import { createNest, GRIP, materials, NEST_FOOT, robotAngles, robotFrames, SLOTS } from '../../src/pages/modules/Production/simulation/scene'
 
 const pose = (x: number, y: number, yaw: number) => ({ x, y, z: 0, roll: 0, pitch: 0, yaw })
 /** The lab's modules as their AASs have them (ModuleBase, a corner of the plate), and a robot. */
@@ -176,5 +177,23 @@ describe('the robots', () => {
       expect(out.z).toBeCloseTo(-1, 3)
       expect(at.z).toBeGreaterThan(z)
     }
+  })
+})
+
+describe('the line in an isolator', () => {
+  const looks = () => Object.fromEntries(materials().map(([name, { color, metalness, roughness }]) => [name, `${color.getHexString()} ${metalness} ${roughness}`]))
+
+  it('wears stainless steel, and afterwards what it wore before', () => {
+    const lab = looks()
+    wearSteel(true)
+    const steel = looks()
+    wearSteel(true) // again: what it wore before is not forgotten
+    expect(looks()).toEqual(steel)
+    expect(Object.keys(lab).filter(name => lab[name] !== steel[name])).toEqual(expect.arrayContaining(['case', 'slate', 'white', 'robot/white']))
+    for (const name of ['glass', 'liquid', 'rubber', 'cap', 'robot/orange']) {
+      expect(steel[name]).toBe(lab[name])
+    }
+    wearSteel(false)
+    expect(looks()).toEqual(lab)
   })
 })
