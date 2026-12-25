@@ -36,7 +36,7 @@
 
       <div v-if="shadowing" class="source text-body-small"><i class="on-air" />The real line, half a second ago. Nothing can be moved here</div>
       <div v-else-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? (run.tied ? 'Live, in the real time: the line\'s agents, with real modules' : 'Live: the line\'s agents, as they decide') : 'The live run, played again' }}</div>
-      <div v-else-if="log" class="source text-body-small"><i v-if="growing" class="on-air" />A run of {{ ENGINES[playedBy] }}{{ growing ? ', while it is computed' : '' }}</div>
+      <div v-else-if="log" class="source text-body-small"><i v-if="growing" class="on-air" />{{ growing ? `${upperFirst(ENGINES[playedBy])}, computing` : `A run of ${ENGINES[playedBy]}` }}</div>
 
       <div class="asks">
         <v-btn-toggle
@@ -184,7 +184,7 @@
 <script setup lang="ts">
   import { useTheme } from 'vuetify'
   import { ENGINES } from '../engine/experiment'
-  import { digits } from '../format'
+  import { digits, upperFirst } from '../format'
   import { SEEDS, useSimulation } from '../useSimulation'
   import { createView, MESSAGE_COLORS } from '../view'
   import LivePlan from './LivePlan.vue'
