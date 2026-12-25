@@ -102,6 +102,7 @@ describe('the digital shadow', () => {
     expect(shadow.modules.E2).toMatchObject({ text: 'out of reach', mark: 'out' })
     expect(shadow.modules.N1).toMatchObject({ text: 'not followed' })
     expect(shadow.robots).toEqual({ load: { name: 'Loading', text: 'Stopped', mark: 'soon' } })
+    expect(shadowOf([], [real('RejectingModule', 'rejecting')]).robots.scrap?.name).toBe('Rejecting')
     expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3' }]) // one without a pose is not guessed at
     expect(shadowOf(modules, reals).shuttles).toEqual([])
   })
@@ -130,6 +131,11 @@ describe('what moves on the real line', () => {
     expect(line.shuttle(1, 8)).toEqual([100, 60, 0]) // it stood until it moved
     expect(line.shuttle(1, 99)![0]).toBe(1100)
     expect(line.fastest.value).toBeCloseTo(1000)
+    expect(line.moving()).toBe(true) // the picture is drawn anew only then
+    now += 3
+    expect(line.moving()).toBe(false)
+    line.moved({ at: now + AHEAD, ms: [0], of: { 1: [1100.01, 60, 0] } })
+    expect(line.moving()).toBe(false) // noise
   })
 
   it('needs no fast channel: the states of an older controller will do', () => {

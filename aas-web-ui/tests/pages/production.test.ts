@@ -282,6 +282,8 @@ describe('Production: the robots', () => {
     expect(robotModule(LAB_ROBOTS[0]!, modules)?.name).toBe('LoadingModule')
     expect(robotModule(LAB_ROBOTS[1]!, modules)?.name).toBe('UnloadingModule')
     expect(robotModule(LAB_ROBOTS[0]!, [{ name: 'Loading' }])?.name).toBe('Loading')
+    expect(['Rejecting', 'RejectingModule', 'Scrapping'].map(name => robotModule(LAB_ROBOTS[2]!, [...modules, { name }])?.name)).toEqual(['Rejecting', 'RejectingModule', 'Scrapping'])
+    expect(robotModule(LAB_ROBOTS[2]!, modules)).toBeUndefined()
     expect(robotModule({ module: undefined }, modules)).toBeUndefined()
   })
 

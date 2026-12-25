@@ -103,6 +103,14 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   orbit.addEventListener('start', () => {
     turned = true
   })
+  /** The picture is drawn at every frame until a second after the last change, so that what glides comes to its end; then now and then
+   * only (``STILL``, ms), for what arrives late, such as a texture. */
+  let awake = 0
+  const STILL = 1000
+  function stir () {
+    awake = performance.now() + 1000
+  }
+  orbit.addEventListener('change', stir)
   let isolator: Isolator | undefined
   let isolated = false
   let background = '#eef1f2'
@@ -129,6 +137,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     renderer.setSize(width, height)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
+    stir() // the canvas is empty after it
     if (!turned) {
       lookHome()
     }
@@ -197,6 +206,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   let selected: Place | undefined
   function select (place?: Place) {
+    stir()
     selected = place && modules.has(place) ? place : undefined
     ring.visible = selected !== undefined
     if (selected) {
@@ -212,6 +222,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
   function setModules (line: Shown[]) {
+    stir()
     if (drag?.from) {
       endDrag(true)
     }
@@ -330,6 +341,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let time = 0
 
   function play (log?: RunLog) {
+    stir()
     if (!log || log.shuttles !== played?.log.shuttles) { // else the same live run, further on
       flying.fill(undefined)
     }
@@ -520,6 +532,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let tracks: Tracks | undefined
   /** The real line shown instead of a run: what it is in ``next``, where everything is at each moment in ``moves``. */
   function follow (next?: Shadow, moves?: Tracks) {
+    if (JSON.stringify(next) !== JSON.stringify(shadow)) { // told ten times a second, also when nothing is another
+      stir()
+    }
     shadow = next
     tracks = moves
   }
@@ -560,7 +575,18 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
 
+  /** The run's time in the last picture. */
+  let drawnAt = Number.NaN
+  /** When that was. */
+  let drawn = 0
   function frame (now: number) {
+    orbit.update()
+    const moves = now < awake || drag !== undefined || (played !== undefined && time !== drawnAt) || flying.some(Boolean) || (shadow !== undefined && tracks?.moving(now / 1000) === true)
+    if (!moves && now - drawn < STILL) {
+      return
+    }
+    drawnAt = time
+    drawn = now
     for (const found of labels.values()) {
       found.used = false
     }
@@ -585,7 +611,6 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         labels.delete(id)
       }
     }
-    orbit.update()
     isolator?.see(camera.position)
     renderer.render(scene, camera)
   }
@@ -675,6 +700,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     const { kind, from, over, taken, module } = drag
     drag = undefined
+    stir()
     orbit.enabled = true
     for (const plate of plates.values()) {
       plate.visible = false
@@ -749,6 +775,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       if (shown === isolated) {
         return
       }
+      stir()
       isolated = shown
       wearSteel(shown)
       if (shown && !isolator) {
@@ -769,6 +796,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     setBackground: (color: string) => {
       background = color
       paintBackground()
+      stir()
     },
     seek: (t: number) => {
       if (played && t < time) {
@@ -781,6 +809,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     },
     setMessages: (shown: boolean) => {
       showMessages = shown
+      stir()
     },
     close: () => {
       ended.abort()

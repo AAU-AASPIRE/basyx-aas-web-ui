@@ -4,6 +4,17 @@
 
     <template v-else>
       <p class="note mb-3">{{ by }}</p>
+
+      <v-btn
+        v-if="keptLack > 0 && engine === 'real'"
+        class="mb-4"
+        color="primary"
+        prepend-icon="mdi-play-speed"
+        size="small"
+        variant="flat"
+        @click="runKept"
+      >Run {{ keptLack === 1 ? 'the line' : `the ${keptLack} lines` }} without a result</v-btn>
+
       <MeasureSelect class="mb-4" />
 
       <div v-for="(row, i) in rows" :key="row.kept.config.name" class="row">
@@ -90,10 +101,14 @@
   import MeasureSelect from './MeasureSelect.vue'
 
   /** The lines kept, side by side on one scale. */
-  const { line, outcome, quick, kept, keptBy, keptEngines, measure, keep, unkeep, runKept, running, use } = useSimulation()
-  // Those of the browser's store, and those kept before their runs were done or on the other engine.
-  // A line on the table gets its result from there, unless its runs end before they are through.
-  watch([() => kept.value.length, () => keptEngines.value.join(' '), line, () => !running.value], runKept, { immediate: true })
+  const { line, outcome, quick, kept, keptBy, keptEngines, keptLack, measure, keep, unkeep, runKept, engine, running, use } = useSimulation()
+  // Those of the browser's store, and those kept before their runs were done or on the other engine: run at once on the quick model,
+  // on the real control when asked for. A line on the table gets its result from there, unless its runs end before they are through.
+  watch([() => kept.value.length, () => keptEngines.value.join(' '), line, () => !running.value], () => {
+    if (engine.value === 'model') {
+      void runKept()
+    }
+  }, { immediate: true })
 
   const by = computed(() => keptEngines.value.length > 1
     ? 'Each run under its own real control, on the same table with the same random numbers.'

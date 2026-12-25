@@ -9,6 +9,8 @@ const BEHIND = 0.5
 const HOLDS = 0.5
 const KEEPS = 2
 const JUMPS = 5
+/** Less than this, mm or degrees, is the measurement's noise. */
+const NOISE = 0.05
 
 interface Sample { at: number, values: number[], fine: boolean }
 
@@ -17,6 +19,9 @@ export function createFeed (turns: number[] = []) {
   const tracks = new Map<string, Sample[]>()
   /** This page's clock less the source's, with the shortest way a message took. */
   let lag: number | undefined
+  /** When something last moved, by this page's clock, and what it was at then. */
+  let moved = -Infinity
+  const seen = new Map<string, number[]>()
 
   /** ``samples`` of one thing in the order of their times (s), here at ``now`` (s of this page's clock). ``fine``: measured often, each with
    * its own time; between them no other is taken. */
@@ -25,6 +30,11 @@ export function createFeed (turns: number[] = []) {
     const last = samples.at(-1)
     if (!first || !last) {
       return
+    }
+    const before = seen.get(id)
+    if (!before || samples.some(({ values }) => values.some((value, i) => Math.abs(value - before[i]!) > NOISE))) {
+      seen.set(id, last.values)
+      moved = now
     }
     const took = now - last.at
     lag = lag === undefined || took < lag ? took : lag + 0.01 * (took - lag)
@@ -59,7 +69,7 @@ export function createFeed (turns: number[] = []) {
       return value + part * (turns.includes(i) ? ((left % 360) + 540) % 360 - 180 : left)
     })
   }
-  return { push, at }
+  return { push, at, moved: () => moved }
 }
 
 /** A batch's samples of one thing, ``size`` numbers each. */
@@ -112,6 +122,8 @@ export function createTracks (clock = () => performance.now() / 1000) {
     robotMoved,
     followed,
     shuttle: (id: number, now = clock()) => table.at(String(id), now),
+    /** Whether the picture of it changes: something moved lately. */
+    moving: (now = clock()) => [table, ...feeds.values()].some(feed => now - feed.moved() < 2 * BEHIND),
     /** mm below its home. */
     axis: (aas: string, now = clock()) => feeds.get(aas)?.at('axis', now)?.[0],
     /** The six joints' angles, degrees, as the robot has them. */

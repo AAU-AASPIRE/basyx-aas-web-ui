@@ -1,8 +1,15 @@
 import type { Stat } from './engine/experiment'
 
+/** Made once each: ``toLocaleString`` makes its format anew for every number, which a page played at 60 pictures a second feels. */
+const formats: Intl.NumberFormat[] = []
+
 /** Numbers as the simulation shows them. */
 export function digits (value: number, places = 0): string {
-  return Number.isFinite(value) ? value.toLocaleString('en-GB', { minimumFractionDigits: places, maximumFractionDigits: places }) : '–'
+  if (!Number.isFinite(value)) {
+    return '–'
+  }
+  const format = formats[places] ??= new Intl.NumberFormat('en-GB', { minimumFractionDigits: places, maximumFractionDigits: places })
+  return format.format(value)
 }
 /** A mean with the half-width of its 95 % interval. */
 export function plusMinus ({ mean, half }: Stat, places = 0): string {

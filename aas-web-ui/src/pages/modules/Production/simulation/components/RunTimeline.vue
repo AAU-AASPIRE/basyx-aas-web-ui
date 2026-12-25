@@ -22,7 +22,8 @@
         <text class="soft" text-anchor="middle" :x="x(tick)" :y="rows.length * ROW + 14">{{ tick }} s</text>
       </g>
 
-      <g v-for="(row, i) in rows" :key="row.name" :transform="`translate(0 ${i * ROW})`">
+      <!-- Not drawn anew while only the time moves on. -->
+      <g v-for="(row, i) in rows" :key="row.name" v-memo="[row, i, width, span]" :transform="`translate(0 ${i * ROW})`">
         <text x="0" y="14">{{ row.name }}</text>
 
         <g v-for="away in row.away" :key="away.t0">
