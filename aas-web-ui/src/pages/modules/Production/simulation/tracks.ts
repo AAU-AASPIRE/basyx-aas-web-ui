@@ -1,7 +1,7 @@
 import type { Batch, TableMessage } from '../live'
 import type { Step } from './hands'
 import type { Real } from './useField'
-import { goes, handAt, LASTS } from './hands'
+import { goes, gripped, handAt, LASTS } from './hands'
 import { ROBOT_KINDS } from './shadow'
 
 /** Where the real things were when, by the clocks of those who measured it, so that the picture can go smoothly between two values and
@@ -125,18 +125,22 @@ export function createTracks (clock = () => performance.now() / 1000) {
   }
   /** The last step of each robot; ``told``: when it began as the service has it. */
   const steps = new Map<string, Step & { told?: number }>()
-  function stepped ({ aas, connected, doing, began, took, steps: past }: Real, service?: number) {
+  function stepped ({ aas, connected, doing, began, took, steps: past, sensors }: Real, service?: number) {
     const now = clock()
     const last = steps.get(aas)
     const open = last !== undefined && last.ended === undefined
+    const closed = sensors['Gripper/Closed']
+    const grip = <T extends Step>(step: T): T => connected && typeof closed === 'boolean' ? { ...step, ...gripped(step, closed, now) } : step
     if (connected && doing) {
       const told = began ?? undefined
-      if (!open || last.told !== told) {
+      if (open && last.told === told) {
+        steps.set(aas, grip(last))
+      } else {
         const ago = told === undefined || service === undefined ? 0 : Math.max(0, service - told)
-        steps.set(aas, { began: now - ago, length: took?.mean ?? LASTS, told })
+        steps.set(aas, grip({ began: now - ago, length: took?.mean ?? LASTS, told }))
       }
     } else if (open) {
-      steps.set(aas, { ...last, ended: now, failed: !connected || past?.at(-1)?.[2] === false })
+      steps.set(aas, { ...grip(last), ended: now, failed: !connected || past?.at(-1)?.[2] === false })
     }
   }
   return {

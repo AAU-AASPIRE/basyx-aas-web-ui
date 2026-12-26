@@ -207,6 +207,39 @@ describe('what moves on the real line', () => {
     expect(line.hand(stoppering.aas)).toBeUndefined() // no robot
   })
 
+  it('is a robot\'s hand that takes and lets go when its gripper is told to', () => {
+    const line = tracks()
+    const grips = (time: number, closed: boolean, more: Partial<Real> = {}) => {
+      now = time
+      line.followed({ ...loading, state: 6, took: { mean: 9.5, spread: 0, n: 3 }, sensors: { 'Gripper/Closed': closed }, doing: 'Loading', began: 5000 + Math.floor(time / 20) * 20, ...more }, 5000 + now)
+    }
+    const hand = (time: number) => line.hand(loading.aas, time + 0.5)! // the picture is half a second behind
+    grips(20.1, false)
+    grips(23.9, true)
+    grips(26.1, false) // a second sooner than loading does: Rejecting's way is shorter
+    expect(hand(23.8)).toMatchObject({ from: 'from', to: 'from', holds: false })
+    expect(hand(23.95).holds).toBe(true)
+    expect(hand(26)).toMatchObject({ to: 'to', holds: true })
+    expect(hand(26.2)).toMatchObject({ from: 'to', to: 'to', holds: false })
+    grips(28.7, false, { doing: null, steps: [[5020, 5028.7, true]] })
+    expect(hand(29.1)).toMatchObject({ to: 'rest', part: 1 })
+
+    grips(40.1, true) // still closed from before: that is not the vial
+    grips(40.3, false)
+    expect(hand(47)).toMatchObject({ from: 'from', to: 'from', holds: false }) // it waits at the vial
+    grips(48, true)
+    expect(hand(47.6)).toMatchObject({ from: 'from', to: 'from', holds: false })
+    expect(hand(59)).toMatchObject({ to: 'to', holds: true }) // and where the vial goes
+    expect(line.moving(59)).toBe(true)
+    grips(59.5, true, { doing: null, state: 9, began: 5040, steps: [[5040, 5059.5, false]] })
+    expect(hand(70)).toMatchObject({ to: 'to', holds: true }) // failed with the vial in its hand
+
+    grips(85, true) // first seen on its way
+    expect(hand(84.9)).toMatchObject({ from: 'over from', to: 'over to', holds: true })
+    grips(108, false)
+    expect(hand(107.9)).toMatchObject({ from: 'to', holds: false }) // it let go before it was seen
+  })
+
   it('is read only when it is a batch', () => {
     expect(parseBatch('{"at":1,"ms":[0],"of":{"1":[1,2,3]}}')?.of[1]).toEqual([1, 2, 3])
     for (const text of ['', '{}', '{"at":1,"ms":[0]}', '{"at":1,"ms":[0],"of":{"1":["x"]}}']) {
