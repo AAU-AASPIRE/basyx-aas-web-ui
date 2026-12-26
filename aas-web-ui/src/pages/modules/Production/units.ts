@@ -64,6 +64,8 @@ export interface UnitsView {
   run?: string
   /** What the tasks are for: production, maintenance, ... */
   kind?: string
+  /** What the batch makes: the product's AAS, its display name and its asset type. */
+  product?: { id: string, name: string, type: string }
   quantity?: number
   steps?: ProcessStep[]
   edges?: ProcessEdge[]
@@ -249,9 +251,16 @@ export function stepsAround ({ stops, steps, edges }: Route, stop: Stop): Proces
   return [...steps.values()].filter(step => step.name === stop.name || (stops.every(other => other.name !== step.name) && nearest(step.name))).map(step => ({ step, depth: depth(step.name) })).toSorted((a, b) => a.depth - b.depth || a.step.name.localeCompare(b.step.name)).map(({ step }) => step)
 }
 
-/** What a task of the batch is called: by the vial it makes, a changeover's or a repair's not. */
-export function nounOf ({ kind }: UnitsView): string {
-  return kind === undefined || kind === 'production' ? 'vial' : 'task'
+/** What a task of the batch is called: by what it makes, as the product's asset type says ("…/Product/VialProduct": a vial). A
+ * changeover or a repair makes nothing: it is a task. */
+export function nounOf ({ kind, product }: Pick<UnitsView, 'kind' | 'product'>): string {
+  const words = short(product?.type).replaceAll(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase()
+  return words.replace(/ product$/, '') || (kind === undefined || kind === 'production' ? 'unit' : 'task')
+}
+
+/** With its article: "a vial", "an ampoule". */
+function one (noun: string): string {
+  return `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`
 }
 
 /** A task by the unit it makes: "vial 3"; one not started yet, or another order's, as such. */
@@ -260,7 +269,7 @@ export function unitName (view: UnitsView, task: string | undefined, noun = noun
   if (unit) {
     return `${noun} ${unit.ordinal}`
   }
-  return view.next.some(next => next.task === task) || Object.values(view.turns).some(tasks => tasks.includes(task ?? '')) ? `a ${noun} not started yet` : 'another task'
+  return view.next.some(next => next.task === task) || Object.values(view.turns).some(tasks => tasks.includes(task ?? '')) ? `${one(noun)} not started yet` : 'another task'
 }
 
 export interface Line { key: string, unit?: Unit, text: string, since?: number, details: string[] }
@@ -354,27 +363,33 @@ export function resourceRows (view: UnitsView, process: Route, machines: Machine
   return rows.toSorted((a, b) => a.column - b.column || a.name.localeCompare(b.name, undefined, { numeric: true }))
 }
 
-const TRIGGERS: Record<string, string> = {
-  start: 'The batch starts',
-  ended: 'A vial has ended',
-  failure: 'A vial has failed',
-  outcome: 'A step had another outcome than assumed',
-  drift: 'A step takes longer than planned',
-  overtaken: 'A vial went ahead of the one before it',
-  window: 'The next vials are to be planned',
+const TRIGGERS: Record<string, (unit: string) => string> = {
+  start: () => 'The batch starts',
+  ended: unit => `${capital(unit)} has ended`,
+  failure: unit => `${capital(unit)} has failed`,
+  outcome: () => 'A step had another outcome than assumed',
+  drift: () => 'A step takes longer than planned',
+  overtaken: unit => `${capital(unit)} went ahead of the one before it`,
+  window: () => 'The next ones are to be planned',
 }
-const RESULTS: Record<Solve['result'], string> = {
-  taken: 'taken',
-  contradicted: 'not taken: the line had gone on otherwise meanwhile',
-  superseded: 'not taken: a vial had failed or the batch was ended meanwhile',
-  none: 'no schedule found',
+const RESULTS: Record<Solve['result'], (unit: string) => string> = {
+  taken: () => 'taken',
+  contradicted: () => 'not taken: the line had gone on otherwise meanwhile',
+  superseded: unit => `not taken: ${unit} had failed or the batch was ended meanwhile`,
+  none: () => 'no schedule found',
+}
+
+/** As a sentence begins. */
+export function capital (text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /** A schedule in words: why it was asked for, what became of it, and whose instances it changed. */
 export function solveLabel (solve: Solve, view: UnitsView): { why: string, result: string, changes: string[] } {
+  const unit = one(nounOf(view))
   return {
-    why: TRIGGERS[solve.trigger] ?? solve.trigger,
-    result: RESULTS[solve.result] ?? solve.result,
+    why: TRIGGERS[solve.trigger]?.(unit) ?? solve.trigger,
+    result: RESULTS[solve.result]?.(unit) ?? solve.result,
     changes: solve.changed.map(({ task, from, to }) => `${unitName(view, task)}: ${short(to)} in place of ${short(from)}`),
   }
 }

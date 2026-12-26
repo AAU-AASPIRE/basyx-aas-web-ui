@@ -99,10 +99,15 @@ describe('BT orchestrator: how a task\'s steps stand', () => {
     expect(at({})).toBeUndefined()
   })
 
-  it('calls a task a vial only where vials are made', () => {
-    expect(unitName(view({ units: [now], kind: 'production' }), 't1')).toBe('vial 1')
+  it('calls a task by what the product\'s asset type says it makes, and knows no product itself', () => {
+    const made = (type: string) => ({ id: 'urn:product', name: 'A product', type: `https://smartproductionlab.aau.dk/Product/${type}` })
+    expect(unitName(view({ units: [now], kind: 'production', product: made('VialProduct') }), 't1')).toBe('vial 1')
+    expect(nounOf({ kind: 'production', product: made('SyringeProduct') })).toBe('syringe')
+    expect(nounOf({ kind: 'production', product: made('GearBox') })).toBe('gear box')
+    // no product told (an older controller), and a changeover or a repair, which make nothing
+    expect(nounOf({})).toBe('unit')
+    expect(unitName(view({ units: [now], kind: 'production' }), 't1')).toBe('unit 1')
     expect(unitName(view({ units: [now], kind: 'maintenance' }), 't1')).toBe('task 1')
-    expect(nounOf(view({}))).toBe('vial')
   })
 })
 

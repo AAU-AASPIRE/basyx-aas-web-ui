@@ -10,6 +10,7 @@
 
       <div class="d-flex align-center ga-2 flex-wrap">
         <v-chip :color="connected ? stateColor(line?.state) : 'grey'" size="small" variant="flat">Line: {{ connected ? line?.state : 'not connected' }}</v-chip>
+        <v-chip v-if="view?.product" size="small" variant="tonal">{{ view.product.name }}</v-chip>
         <v-chip v-if="order" size="small" :to="`${BASE}/orders`" variant="tonal">{{ order }}</v-chip>
         <v-chip v-if="batch" size="small" variant="tonal">{{ batch }}</v-chip>
       </div>
@@ -23,7 +24,7 @@
       rounded="lg"
       title="To be looked at"
     >
-      <v-card-text class="pb-0">What came of these calls is not known. Look at the machine: once it stands still and is safe, confirm. A failed vial then lets go of what it holds.</v-card-text>
+      <v-card-text class="pb-0">What came of these calls is not known. Look at the machine: once it stands still and is safe, confirm. What has failed then lets go of what it holds.</v-card-text>
 
       <v-list density="compact" lines="two">
         <v-list-item v-for="call in questions" :key="call.call" :title="questionTitle(call)">
@@ -48,7 +49,7 @@
       density="compact"
       type="info"
       variant="tonal"
-    >Confirmed. The batch that made the call has ended, so what its vial held stays occupied until somebody releases it: the operation Release in each machine's AAS.</v-alert>
+    >Confirmed. The batch that made the call has ended, so what it held stays occupied until somebody releases it: the operation Release in each machine's AAS.</v-alert>
 
     <v-empty-state
       v-if="line && line.orchestrator !== 'bt'"
@@ -62,7 +63,7 @@
       density="compact"
       type="warning"
       variant="tonal"
-    >Where the vials are is not known: {{ error }}</v-alert>
+    >What the behaviour tree does is not known: {{ error }}</v-alert>
 
     <template v-else-if="view && (process.steps.size > 0 || view.units.length > 0)">
       <v-card
@@ -137,14 +138,14 @@
               </tbody>
             </v-table>
 
-            <v-card-text v-if="solves.length === 0">This batch runs without a schedule: each vial takes a module as soon as it is free.</v-card-text>
+            <v-card-text v-if="solves.length === 0">This batch runs without a schedule: each {{ nounOf(view) }} takes a resource as soon as it is free.</v-card-text>
           </v-card>
         </v-col>
 
         <v-col cols="12" lg="6">
-          <v-card border flat rounded="lg" title="Modules and shuttles">
+          <v-card border flat rounded="lg" title="Resources">
             <v-table density="compact">
-              <thead><tr><th>Module</th><th>There now</th><th>Next</th><th>State</th></tr></thead>
+              <thead><tr><th>Resource</th><th>There now</th><th>Next</th><th>State</th></tr></thead>
 
               <tbody>
                 <tr v-for="row in rows" :key="row.id">
@@ -221,7 +222,7 @@
   import { stateColor } from './health'
   import { BASE } from './sections'
   import { groupsOf, stepNow } from './tree'
-  import { resourceRows, route as routeOf, short, solveLabel, unitName } from './units'
+  import { nounOf, resourceRows, route as routeOf, short, solveLabel, unitName } from './units'
   import { useGateway } from './useGateway'
   import { useUnits } from './useUnits'
 
@@ -269,7 +270,7 @@
   } })
   const why = ref('')
   const refused = ref('')
-  const held = ref(false) // confirmed, but nothing lets go of what the vial holds
+  const held = ref(false) // confirmed, but nothing lets go of what the unit holds
   watch(asked, () => {
     why.value = ''
     refused.value = ''

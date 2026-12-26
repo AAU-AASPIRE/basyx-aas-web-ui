@@ -1,20 +1,20 @@
 <template>
   <span
     :aria-label="title"
-    class="vial-dot"
-    :class="[`vial-dot--${look}`]"
+    class="unit-dot"
+    :class="[`unit-dot--${look}`]"
     role="img"
     :title="title"
   >{{ number ?? '+' }}</span>
 </template>
 
 <script setup lang="ts">
-  /** A vial by its number: in its step, on its way, waiting, or failed. */
+  /** A unit of the batch by its number: in its step, on its way, waiting, or failed. */
   withDefaults(defineProps<{ number?: number, look?: 'step' | 'way' | 'waits' | 'failed' | 'plain', title?: string }>(), { number: undefined, look: 'plain', title: '' })
 </script>
 
 <style scoped>
-.vial-dot {
+.unit-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -28,9 +28,9 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.vial-dot--step { background: rgb(var(--v-theme-success)); color: rgb(var(--v-theme-on-success)); }
-.vial-dot--way { border-color: rgb(var(--v-theme-info)); color: rgb(var(--v-theme-info)); }
-.vial-dot--waits { background: rgb(var(--v-theme-warning)); color: rgb(var(--v-theme-on-warning)); }
-.vial-dot--failed { background: rgb(var(--v-theme-error)); color: rgb(var(--v-theme-on-error)); }
-.vial-dot--plain { border-color: rgba(var(--v-border-color), 0.4); }
+.unit-dot--step { background: rgb(var(--v-theme-success)); color: rgb(var(--v-theme-on-success)); }
+.unit-dot--way { border-color: rgb(var(--v-theme-info)); color: rgb(var(--v-theme-info)); }
+.unit-dot--waits { background: rgb(var(--v-theme-warning)); color: rgb(var(--v-theme-on-warning)); }
+.unit-dot--failed { background: rgb(var(--v-theme-error)); color: rgb(var(--v-theme-on-error)); }
+.unit-dot--plain { border-color: rgba(var(--v-border-color), 0.4); }
 </style>

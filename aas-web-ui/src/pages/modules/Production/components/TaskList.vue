@@ -11,7 +11,7 @@
         @click="emit('choose', card.unit.task)"
       >
         <span class="d-flex align-center ga-2 w-100">
-          <VialDot :look="card.look" :number="card.unit.ordinal" />
+          <UnitDot :look="card.look" :number="card.unit.ordinal" />
 
           <span class="task__name">
             <span class="text-body-medium font-weight-medium">{{ card.name }}</span>
@@ -48,15 +48,15 @@
         :class="{ 'ended--chosen': unit.task === chosen }"
         type="button"
         @click="emit('choose', unit.task)"
-      ><VialDot :look="unit.state === 'failed' ? 'failed' : 'plain'" :number="unit.ordinal" :title="`${named(unit)} ${unit.state}`" /></button>
+      ><UnitDot :look="unit.state === 'failed' ? 'failed' : 'plain'" :number="unit.ordinal" :title="`${named(unit)} ${unit.state}`" /></button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
   import type { Route, Unit, UnitsView } from '../units'
-  import { labelOf, lasting, lookOf, placeOf, short, unitName, waiting } from '../units'
-  import VialDot from './VialDot.vue'
+  import { capital, labelOf, lasting, lookOf, placeOf, short, unitName, waiting } from '../units'
+  import UnitDot from './UnitDot.vue'
 
   /** The batch's tasks: those that run, each with where it is and what its open steps do or wait for, then those that have ended. */
   const props = defineProps<{ view: UnitsView, process: Route, chosen?: string }>()
@@ -64,10 +64,7 @@
 
   const SHOWN = 3
   const running = (unit: Unit) => ['running', 'releasing', 'halted'].includes(unit.state)
-  function named (unit: Unit): string {
-    const name = unitName(props.view, unit.task)
-    return name.charAt(0).toUpperCase() + name.slice(1)
-  }
+  const named = (unit: Unit) => capital(unitName(props.view, unit.task))
 
   const waits = computed(() => waiting(props.view, props.process))
   const next = computed(() => waits.value.find(line => !line.unit))
@@ -79,7 +76,7 @@
     const steps = unit.open.map(({ step, since }) => {
       const wait = said.find(line => line.key === `${unit.task} ${step}`)
       return wait
-        ? { key: step, text: wait.text.charAt(0).toUpperCase() + wait.text.slice(1), since: wait.since, waits: true }
+        ? { key: step, text: capital(wait.text), since: wait.since, waits: true }
         : { key: step, text: labelOf(props.process, step), since, waits: false }
     })
     const lines = [...said.filter(line => line.key === `${unit.task} release`).map(line => ({ key: line.key, text: `It ${line.text}`, since: undefined, waits: true })), ...steps]

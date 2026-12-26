@@ -3,7 +3,7 @@
     <div class="strip" :style="{ gridTemplateColumns: `repeat(${columns.length}, minmax(64px, 1fr) minmax(112px, auto)) minmax(64px, 1fr)` }">
       <template v-for="(stops, column) in columns" :key="column">
         <div class="way">
-          <VialDot v-for="vial in onTheWay(column)" :key="vial.unit.task" v-bind="dot(vial)" />
+          <UnitDot v-for="shown in onTheWay(column)" :key="shown.unit.task" v-bind="dot(shown)" />
         </div>
 
         <div class="d-flex flex-column ga-2">
@@ -19,28 +19,28 @@
           >
             <LinePicture :name="picture(stop)" :size="40" />
             <span class="text-body-medium font-weight-medium">{{ stop.label }}</span>
-            <span class="stop__dots"><VialDot v-for="vial in inStep(stop)" :key="vial.unit.task" v-bind="dot(vial)" /></span>
+            <span class="stop__dots"><UnitDot v-for="shown in inStep(stop)" :key="shown.unit.task" v-bind="dot(shown)" /></span>
             <span class="text-body-small text-medium-emphasis">{{ doneAt(stop) }} done</span>
           </button>
         </div>
       </template>
 
       <div class="way">
-        <VialDot v-for="vial in past" :key="vial.unit.task" v-bind="dot(vial)" />
+        <UnitDot v-for="shown in past" :key="shown.unit.task" v-bind="dot(shown)" />
       </div>
     </div>
 
     <div class="d-flex flex-wrap ga-4 mt-3 text-body-small text-medium-emphasis">
-      <span v-for="item in legend" :key="item.text" class="d-inline-flex align-center ga-1"><VialDot :look="item.look" :number="item.number" />{{ item.text }}</span>
+      <span v-for="item in legend" :key="item.text" class="d-inline-flex align-center ga-1"><UnitDot :look="item.look" :number="item.number" />{{ item.text }}</span>
     </div>
 
     <v-table v-if="around.length > 0" class="mt-3" density="compact">
-      <thead><tr><th>Around {{ labelOf(process, chosen!) }}</th><th>Vials in it</th><th>Done by</th></tr></thead>
+      <thead><tr><th>Around {{ labelOf(process, chosen!) }}</th><th>In it</th><th>Done by</th></tr></thead>
 
       <tbody>
         <tr v-for="row in around" :key="row.name">
           <td :class="{ 'font-weight-medium': row.name === chosen }">{{ labelOf(process, row.name) }}</td>
-          <td><div class="d-flex ga-1"><VialDot v-for="vial in row.vials" :key="vial.unit.task" v-bind="dot(vial, row.name)" /></div></td>
+          <td><div class="d-flex ga-1"><UnitDot v-for="shown in row.units" :key="shown.unit.task" v-bind="dot(shown, row.name)" /></div></td>
           <td>{{ row.done }} of {{ view.units.length }}</td>
         </tr>
       </tbody>
@@ -50,12 +50,12 @@
 
 <script setup lang="ts">
   import type { Place, Route, Stop, Unit, UnitsView } from '../units'
-  import { labelOf, lasting, lookOf, placeOf, short, stepsAround } from '../units'
-  import VialDot from './VialDot.vue'
+  import { labelOf, lasting, lookOf, placeOf, short, stepsAround, unitName } from '../units'
+  import UnitDot from './UnitDot.vue'
 
   const props = defineProps<{ view: UnitsView, process: Route }>()
 
-  interface Vial { unit: Unit, place: Place }
+  interface Shown { unit: Unit, place: Place }
 
   const chosen = ref<string>()
   const columns = computed(() => {
@@ -66,11 +66,11 @@
     return found
   })
   // Those that have ended are counted at the steps they had, not drawn.
-  const vials = computed<Vial[]>(() => props.view.units.filter(unit => ['running', 'releasing', 'halted'].includes(unit.state))
+  const units = computed<Shown[]>(() => props.view.units.filter(unit => ['running', 'releasing', 'halted'].includes(unit.state))
     .map(unit => ({ unit, place: placeOf(unit, props.process) })))
-  const onTheWay = (column: number) => vials.value.filter(({ place }) => place.kind === 'to' && place.stop?.column === column)
-  const inStep = (stop: Stop) => vials.value.filter(({ place }) => place.kind === 'at' && place.stop?.name === stop.name)
-  const past = computed(() => vials.value.filter(({ place }) => place.kind === 'past'))
+  const onTheWay = (column: number) => units.value.filter(({ place }) => place.kind === 'to' && place.stop?.column === column)
+  const inStep = (stop: Stop) => units.value.filter(({ place }) => place.kind === 'at' && place.stop?.name === stop.name)
+  const past = computed(() => units.value.filter(({ place }) => place.kind === 'past'))
   const doneAt = (stop: Stop) => props.view.units.filter(unit => unit.done.includes(stop.name)).length
 
   const around = computed(() => {
@@ -78,23 +78,23 @@
     return stop
       ? stepsAround(props.process, stop).map(({ name }) => ({
         name,
-        vials: vials.value.filter(({ unit }) => unit.open.some(step => step.step === name)),
+        units: units.value.filter(({ unit }) => unit.open.some(step => step.step === name)),
         done: props.view.units.filter(unit => unit.done.includes(name)).length,
       }))
       : []
   })
 
-  function dot ({ unit, place }: Vial, step?: string) {
+  function dot ({ unit, place }: Shown, step?: string) {
     const open = step ? unit.open.filter(item => item.step === step) : unit.open
     const doing = open.map(item => `${labelOf(props.process, item.step)} ${item.waits ? 'waits' : 'runs'} for ${lasting(props.view.at - (item.waits?.since ?? item.since))}`)
     return {
       number: unit.ordinal,
       look: lookOf(unit, place, step),
-      title: [`Vial ${unit.ordinal}`, ...doing].join('\n'),
+      title: [unitName(props.view, unit.task), ...doing].join('\n'),
     }
   }
 
-  /** The module that does the step for the vials there, else any that does. */
+  /** The module that does the step for the units there, else any that does. */
   function picture (stop: Stop): string {
     const unit = props.view.units.find(unit => stop.role !== undefined && unit.assigned[stop.role])
     return short(unit?.assigned[stop.role ?? '']) || stop.name
@@ -121,8 +121,8 @@
   background: linear-gradient(rgba(var(--v-border-color), 0.24), rgba(var(--v-border-color), 0.24)) center / 100% 2px no-repeat;
 }
 .way > * { background-color: rgb(var(--v-theme-surface)); }
-.way > .vial-dot--waits { background-color: rgb(var(--v-theme-warning)); }
-.way > .vial-dot--failed { background-color: rgb(var(--v-theme-error)); }
+.way > .unit-dot--waits { background-color: rgb(var(--v-theme-warning)); }
+.way > .unit-dot--failed { background-color: rgb(var(--v-theme-error)); }
 .stop {
   display: flex;
   flex: 1;

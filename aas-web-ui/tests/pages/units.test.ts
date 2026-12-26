@@ -5,6 +5,7 @@ import vial from './units.process.json'
 
 const LAB = 'https://smartproductionlab.aau.dk/aas/'
 const SEM = 'https://smartproductionlab.aau.dk/semantics/'
+const product = { id: 'https://smartproductionlab.aau.dk/aas/Vial2mL', name: 'Vial 2 mL', type: 'https://smartproductionlab.aau.dk/Product/VialProduct' }
 // The process graph of an order of vials on the lab's line (Order0080), as bt-controller tells it.
 const process = route(vial.steps as ProcessStep[], vial.edges as ProcessEdge[])
 
@@ -13,7 +14,7 @@ function unit (ordinal: number, more: Partial<Unit>): Unit {
   return { unit: `urn:unit:${ordinal}`, task: `t${ordinal}`, ordinal, state: 'running', assigned: { ...assigned, PlanarShuttle: `${LAB}PlanarShuttle${ordinal}` }, done: [], outcomes: {}, open: [], ...more }
 }
 function view (more: Partial<UnitsView>): UnitsView {
-  return { at: 100, state: 'EXECUTE', units: [], to_come: 0, next: [], turns: {}, held: {}, solves: [], ...more }
+  return { at: 100, state: 'EXECUTE', product, units: [], to_come: 0, next: [], turns: {}, held: {}, solves: [], ...more }
 }
 const LOADED = ['Occupying_PlanarShuttle1', 'Occupying_LoadingModule', 'MoveToPosition', 'Loading']
 
@@ -132,6 +133,9 @@ describe('BT orchestrator: the resources and the schedules', () => {
   it('says why a schedule was made and what it changed', () => {
     const solve = { at: 1, trigger: 'drift', status: 'feasible', took: 1.2, units: 3, result: 'taken' as const, changed: [{ task: 't2', role: 'PlanarShuttle', from: `${LAB}PlanarShuttle1`, to: `${LAB}PlanarShuttle4` }] }
     expect(solveLabel(solve, view({ units: [unit(2, {})] }))).toEqual({ why: 'A step takes longer than planned', result: 'taken', changes: ['vial 2: PlanarShuttle4 in place of PlanarShuttle1'] })
+    const failed = { ...solve, trigger: 'failure', result: 'superseded' as const, changed: [] }
+    expect(solveLabel(failed, view({}))).toMatchObject({ why: 'A vial has failed', result: 'not taken: a vial had failed or the batch was ended meanwhile' })
+    expect(solveLabel(failed, view({ product: { ...product, type: 'https://smartproductionlab.aau.dk/Product/AmpouleProduct' } })).why).toBe('An ampoule has failed')
     expect([lasting(5.6), lasting(125)]).toEqual(['6 s', '2 min 5 s'])
   })
 })
