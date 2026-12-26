@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-3 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">BT orchestrator</h1>
-        <p class="text-body-medium">Where each vial is, what it waits for and what comes next. What each one did, and when, is in the <router-link :to="{ path: `${BASE}/trace`, query: traced }">execution trace</router-link>.</p>
+        <p class="text-body-medium">The tasks the behaviour tree runs, what each does or waits for, and the tree of the one chosen. What each one did, and when, is in the <router-link :to="{ path: `${BASE}/trace`, query: traced }">execution trace</router-link>.</p>
       </div>
 
       <v-spacer />
@@ -64,8 +64,53 @@
       variant="tonal"
     >Where the vials are is not known: {{ error }}</v-alert>
 
-    <template v-else-if="view && process.stops.length > 0">
+    <template v-else-if="view && (process.steps.size > 0 || view.units.length > 0)">
       <v-card
+        border
+        class="mb-4"
+        flat
+        rounded="lg"
+        title="Tasks"
+      >
+        <v-card-text>
+          <p v-if="view.units.length === 0" class="text-body-medium">None has started yet.</p>
+          <TaskList :chosen="task?.task" :process="process" :view="view" @choose="picked = $event" />
+        </v-card-text>
+      </v-card>
+
+      <v-card
+        v-if="task"
+        border
+        class="mb-4"
+        flat
+        rounded="lg"
+        :title="`The tree of ${unitName(view, task.task)}`"
+      >
+        <v-card-text v-if="groups.length > 0">
+          <TaskTree
+            :chosen="step"
+            :groups="groups"
+            :unit="task"
+            :view="view"
+            @choose="step = step === $event ? undefined : $event"
+          />
+
+          <StepInside
+            v-if="stepShown"
+            class="mt-4"
+            :process="process"
+            :step="stepShown"
+            :unit="task"
+            :view="view"
+            @close="step = undefined"
+          />
+        </v-card-text>
+
+        <v-card-text v-else>This bt-controller does not tell its trees: it is older than this page, or the process was not compiled from a graph.</v-card-text>
+      </v-card>
+
+      <v-card
+        v-if="process.stops.length > 0"
         border
         class="mb-4"
         flat
@@ -77,29 +122,7 @@
 
       <v-row>
         <v-col cols="12" lg="6">
-          <v-card border flat rounded="lg" :title="waits.length > 0 ? 'Waiting' : 'No vial waits'">
-            <v-list v-if="waits.length > 0" density="compact" lines="two">
-              <v-list-item v-for="item in waits" :key="item.key">
-                <template #prepend><VialDot class="mr-3" :look="item.unit ? (item.unit.state === 'releasing' ? 'failed' : 'waits') : 'plain'" :number="item.unit?.ordinal" /></template>
-                <v-list-item-title class="text-wrap">{{ item.unit ? `Vial ${item.unit.ordinal} ${item.text}` : item.text }}</v-list-item-title>
-
-                <details v-if="item.details.length > 0" class="text-body-small">
-                  <summary>What the line shows</summary>
-                  <div v-for="detail in item.details" :key="detail">{{ detail }}</div>
-                </details>
-
-                <template v-if="item.since" #append><span class="text-body-medium text-no-wrap">{{ lasting(view.at - item.since) }}</span></template>
-              </v-list-item>
-            </v-list>
-          </v-card>
-
-          <v-card
-            border
-            class="mt-4"
-            flat
-            rounded="lg"
-            title="The last schedules"
-          >
+          <v-card border flat rounded="lg" title="The last schedules">
             <v-table density="compact">
               <thead><tr><th>When</th><th>Why</th><th>What became of it</th><th>Computed in</th></tr></thead>
 
@@ -190,11 +213,14 @@
 <script setup lang="ts">
   import type { CallInQuestion } from './gateway'
   import ProcessStrip from './components/ProcessStrip.vue'
-  import VialDot from './components/VialDot.vue'
+  import StepInside from './components/StepInside.vue'
+  import TaskList from './components/TaskList.vue'
+  import TaskTree from './components/TaskTree.vue'
   import { batchLabel, machineState } from './gateway'
   import { stateColor } from './health'
   import { BASE } from './sections'
-  import { lasting, resourceRows, route as routeOf, short, solveLabel, waiting } from './units'
+  import { groupsOf } from './tree'
+  import { resourceRows, route as routeOf, short, solveLabel, unitName } from './units'
   import { useGateway } from './useGateway'
   import { useUnits } from './useUnits'
 
@@ -204,14 +230,24 @@
   // The process stays the same while a batch runs: made anew only for another one.
   const key = computed(() => `${view.value?.run} ${view.value?.process} ${view.value?.steps?.length ?? 0}`)
   const process = shallowRef(routeOf())
+  const groups = shallowRef(groupsOf(process.value))
   watch(key, () => {
     process.value = routeOf(view.value?.steps, view.value?.edges)
+    groups.value = groupsOf(process.value, view.value?.branches)
   }, { immediate: true })
+
+  // The task whose tree is shown: the one picked, else the first that runs, until it has ended; then it stays until another runs.
+  const picked = ref<string>()
+  const task = computed(() => {
+    const units = view.value?.units ?? []
+    return units.find(unit => unit.task === picked.value) ?? units.find(unit => unit.state === 'running' || unit.state === 'releasing') ?? units.at(-1)
+  })
+  const step = ref<string>()
+  const stepShown = computed(() => process.value.steps.get(step.value ?? ''))
 
   const order = computed(() => short(view.value?.order) || undefined)
   const batch = computed(() => batchLabel(line.value?.controller))
   const traced = computed(() => view.value?.order ? { batch: view.value.order } : {})
-  const waits = computed(() => view.value ? waiting(view.value, process.value) : [])
   const rows = computed(() => view.value ? resourceRows(view.value, process.value, line.value?.machines) : [])
   const solves = computed(() => (view.value?.solves ?? []).toReversed().map(solve => ({ ...solve, ...solveLabel(solve, view.value!) })))
   const clock = (at: number) => new Date(at * 1000).toLocaleTimeString()
@@ -232,7 +268,7 @@
   function questionTitle (call: CallInQuestion): string {
     const unit = view.value?.units.find(unit => unit.unit === call.unit)
     const machine = short((call.capability || call.operation || '').split('/submodels/', 1)[0])
-    return `${short(call.capability) || 'A call'}${machine ? ` on ${machine}` : ''}${unit ? ` for vial ${unit.ordinal}` : ''}`
+    return `${short(call.capability) || 'A call'}${machine ? ` on ${machine}` : ''}${unit ? ` for ${unitName(view.value!, unit.task)}` : ''}`
   }
 
   async function confirmed () {
