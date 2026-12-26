@@ -2,8 +2,11 @@
  * ``GET /units`` (through the gateway, ``/line/units``) and what the page BT orchestrator says of it. */
 import type { Machine } from './gateway'
 
-/** A step of the process by its name; ``refines``: the product's own step it is. */
-export interface ProcessStep { name: string, capability: string, role?: string, refines?: boolean }
+/** A step of the process by its name; ``refines``: the product's own step it is. In the tree compiled from the process it has a
+ * ``number``, is one of the templates (``leaf``) and ``has`` some of what a leaf may have (pre, invariant, ends_after, ...). */
+export interface ProcessStep { name: string, capability: string, role?: string, refines?: boolean, number?: number, leaf?: string, has?: string[] }
+/** A node inside a step, as the tree has it. ``of``: what the step must have for it to do anything. */
+export interface LeafNode { name: string, type: string, kind: 'control' | 'decorator' | 'condition' | 'action', of?: string, children?: LeafNode[] }
 export interface ProcessEdge { first: string, second: string, outcome?: string, relation?: 'StartToStart' | 'EndToEnd' }
 
 /** What an open step waits for: the unit's turn at a resource by the schedule (``task``: whose it is, "" nobody's), or a
@@ -12,7 +15,8 @@ export type Waits
   = | { for: 'turn', resource: string, task: string, since: number }
     | { for: 'condition', check: string, query: string, subjects: string[], since: number, evidence?: Evidence[] | { error: string } }
 export interface Evidence { subject: string, property: string, value: unknown, writer?: string, time?: string }
-export interface OpenStep { step: string, resource: string, since: number, waits?: Waits }
+/** ``nodes``: a letter for each node inside it, a node before its children: Idle, Running, Succeeded, Failed, sKipped. */
+export interface OpenStep { step: string, resource: string, since: number, waits?: Waits, nodes?: string }
 
 export interface Unit {
   unit: string
@@ -22,7 +26,15 @@ export interface Unit {
   state: 'running' | 'releasing' | 'succeeded' | 'failed' | 'halted'
   /** Who fills each role of the process for it. */
   assigned: Record<string, string>
+  /** When its first step started. */
+  began?: number
   done: string[]
+  /** When each of ``done`` ran, in seconds after ``began``: from, to. */
+  times?: [number, number][]
+  /** The steps on branches it does not take. */
+  skipped?: string[]
+  /** The steps that failed or were halted. */
+  failed?: string[]
   outcomes: Record<string, string>
   open: OpenStep[]
   error?: string
@@ -50,9 +62,15 @@ export interface UnitsView {
   process?: string
   order?: string
   run?: string
+  /** What the tasks are for: production, maintenance, ... */
+  kind?: string
   quantity?: number
   steps?: ProcessStep[]
   edges?: ProcessEdge[]
+  /** The branches of the tree's Parallel: the steps each runs one after the other. */
+  branches?: string[][]
+  /** What is inside a step, by its template. */
+  leaves?: Record<string, LeafNode>
   units: Unit[]
   to_come: number
   /** The next units not started yet, and what each starts on. */
@@ -64,7 +82,7 @@ export interface UnitsView {
   solves: Solve[]
 }
 
-const OCCUPYING = 'https://smartproductionlab.aau.dk/semantics/Occupying'
+export const OCCUPYING = 'https://smartproductionlab.aau.dk/semantics/Occupying'
 const RELEASING = 'https://smartproductionlab.aau.dk/semantics/Releasing'
 
 /** The last segment of an IRI. */
@@ -74,7 +92,7 @@ export function short (iri: string | undefined): string {
 }
 
 /** The steps by what an edge leads to, and everything each leads to. */
-function reach (edges: ProcessEdge[]): (from: string) => Set<string> {
+export function reach (edges: ProcessEdge[]): (from: string) => Set<string> {
   const after = new Map<string, string[]>()
   for (const { first, second } of edges) {
     after.set(first, [...(after.get(first) ?? []), second])
@@ -198,6 +216,18 @@ export function placeOf (unit: Unit, process: Route): Place {
   return stop ? { kind: 'to', stop, there: stop === claimed } : { kind: 'past' }
 }
 
+/** How a unit is shown at a place, or for one of its open steps. */
+export function lookOf (unit: Unit, place: Place, step?: string): 'failed' | 'plain' | 'waits' | 'step' | 'way' {
+  if (unit.state !== 'running') {
+    return ['releasing', 'failed'].includes(unit.state) ? 'failed' : 'plain'
+  }
+  const open = step ? unit.open.filter(item => item.step === step) : unit.open
+  if (open.some(item => item.waits) && (step !== undefined || place.kind !== 'at')) {
+    return 'waits'
+  }
+  return place.kind === 'at' ? 'step' : 'way'
+}
+
 /** The claims and moves around a stop, in the order of the process: those that lead to it (and to no stop before it), and those
  * that come after it and lead to none. */
 export function stepsAround ({ stops, steps, edges }: Route, stop: Stop): ProcessStep[] {
@@ -214,8 +244,13 @@ export function stepsAround ({ stops, steps, edges }: Route, stop: Stop): Proces
   return [...steps.values()].filter(step => step.name === stop.name || (stops.every(other => other.name !== step.name) && nearest(step.name))).map(step => ({ step, depth: depth(step.name) })).toSorted((a, b) => a.depth - b.depth || a.step.name.localeCompare(b.step.name)).map(({ step }) => step)
 }
 
+/** What a task of the batch is called: by the vial it makes, a changeover's or a repair's not. */
+export function nounOf ({ kind }: UnitsView): string {
+  return kind === undefined || kind === 'production' ? 'vial' : 'task'
+}
+
 /** A task by the unit it makes: "vial 3"; one not started yet, or another order's, as such. */
-export function unitName (view: UnitsView, task: string | undefined, noun = 'vial'): string {
+export function unitName (view: UnitsView, task: string | undefined, noun = nounOf(view)): string {
   const unit = view.units.find(unit => unit.task === task)
   if (unit) {
     return `${noun} ${unit.ordinal}`
@@ -269,7 +304,7 @@ export function waiting (view: UnitsView, process: Route): Line[] {
   const next = view.next[0]
   const on = next?.starts_on.filter(resource => view.held[resource]).map(resource => `${short(resource)} (${unitName(view, view.held[resource])} is on it)`) ?? []
   if (on.length > 0) {
-    lines.push({ key: 'next', text: `The next vial starts once it has ${on.join(' and ')}.`, details: [] })
+    lines.push({ key: 'next', text: `The next ${nounOf(view)} starts once it has ${on.join(' and ')}.`, details: [] })
   }
   return lines
 }

@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
   import type { Place, Route, Stop, Unit, UnitsView } from '../units'
-  import { labelOf, lasting, placeOf, short, stepsAround } from '../units'
+  import { labelOf, lasting, lookOf, placeOf, short, stepsAround } from '../units'
   import VialDot from './VialDot.vue'
 
   const props = defineProps<{ view: UnitsView, process: Route }>()
@@ -86,17 +86,10 @@
 
   function dot ({ unit, place }: Vial, step?: string) {
     const open = step ? unit.open.filter(item => item.step === step) : unit.open
-    const waits = open.some(item => item.waits) && (step !== undefined || place.kind !== 'at')
-    let look: 'failed' | 'plain' | 'waits' | 'step' | 'way' = place.kind === 'at' ? 'step' : 'way'
-    if (unit.state !== 'running') {
-      look = unit.state === 'releasing' ? 'failed' : 'plain'
-    } else if (waits) {
-      look = 'waits'
-    }
     const doing = open.map(item => `${labelOf(props.process, item.step)} ${item.waits ? 'waits' : 'runs'} for ${lasting(props.view.at - (item.waits?.since ?? item.since))}`)
     return {
       number: unit.ordinal,
-      look,
+      look: lookOf(unit, place, step),
       title: [`Vial ${unit.ordinal}`, ...doing].join('\n'),
     }
   }
