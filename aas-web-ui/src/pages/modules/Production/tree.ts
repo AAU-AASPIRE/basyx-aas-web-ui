@@ -165,7 +165,15 @@ export function insideOf (template: LeafNode | undefined, has: string[] = [], le
     const key = String(at)
     const state = letters === undefined ? undefined : LETTERS[letters[at] ?? '']
     at += 1
-    return { key, name: node.name, type: node.type, kind: node.kind, state, idle: node.of !== undefined && !has.includes(node.of), children: (node.children ?? []).map(child => walk(child)) }
+    const children = (node.children ?? []).map(child => walk(child))
+    // A reactive sequence asks its first ones at every tick and sets them back once a later one runs: so far they held.
+    if (node.type === 'ReactiveSequence') {
+      const running = children.findIndex(child => child.state === 'running')
+      for (const child of children.slice(0, Math.max(0, running))) {
+        child.state = 'succeeded'
+      }
+    }
+    return { key, name: node.name, type: node.type, kind: node.kind, state, idle: node.of !== undefined && !has.includes(node.of), children }
   }
   return template ? walk(template).children : []
 }

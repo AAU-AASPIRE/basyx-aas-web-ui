@@ -97,8 +97,9 @@ describe('BT orchestrator: what is inside a step', () => {
   const has = (name: string) => steps.find(step => step.name === name)!.has
 
   it('gives each node its letter, a node before its children, and marks what has nothing to do', () => {
-    // Step, Sequence, Pre awaited, Pre, Start, While the call runs, Invariant, No earlier than, Call, Planned outcome, Post
-    const [sequence] = insideOf(leaves.Leaf, has('MoveToPosition_8'), 'RRSSSRSRRII')
+    // Step, Sequence, Pre awaited, Pre, Start, While the call runs, Invariant (asked and set back), No earlier than, Call, Planned
+    // outcome, Post: a move of Order0087 as bt-controller told it
+    const [sequence] = insideOf(leaves.Leaf, has('MoveToPosition_8'), 'RRSSSRIRRII')
     expect(sequence!.children.map(node => [node.name, node.state, node.idle])).toEqual([
       ['Pre awaited', 'succeeded', true], ['Pre', 'succeeded', false], ['Start', 'succeeded', true], ['While the call runs', 'running', false],
       ['Planned outcome', 'idle', true], ['Post', 'idle', false],
