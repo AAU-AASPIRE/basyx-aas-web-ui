@@ -1,7 +1,7 @@
 import type { Element, Model } from '../../src/pages/modules/Configurator/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, canonical, children, clone, coordinate, coordinateRef, entry, field, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, atNoPlace, canonical, children, clone, coordinate, coordinateRef, entry, field, install, inStorage, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry, uninstall } from '../../src/pages/modules/Configurator/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {
@@ -110,6 +110,24 @@ describe('Configurator reference models and physical placement', () => {
     expect(field(coordinate(m, 'ModuleBase')!.node, 'RelativeTo')?.value).toEqual(coordinateRef(t, 'TableBase'))
     expect(canonical(coordinate(m, 'TransferPoint')?.node)).toBe(transfer)
     expect(pose(m, resource('other-table', [point('TableBase', 0, 0)]))).toBeUndefined()
+  })
+  it('says at which of the line\'s places a module moved in the editor stands', () => {
+    const module = resource('module', [point('ModuleBase', 0, 0)])
+    const installation = [property('Place', ''), property('PlacedAt', ''), property('PlacedBy', 'Operator1')]
+    module.submodels.push({ id: 'module/Parameters', idShort: 'Parameters', submodelElements: [{ modelType: 'SubmodelElementCollection', idShort: 'Installation', value: installation }] })
+    const places = resource('line', [{ ...point('ModulePlace', 600, 720), idShort: 'Place_N2' }, { ...point('ModulePlace', 600, 960), idShort: 'Place_N3' }])
+    install(module, places, { x: 600, y: 720, yaw: 0 }, '2026-12-26T02:00:00Z')
+    expect(installation.map(node => node.value)).toEqual(['line/Variables#Measurements.Coordinates.Place_N2', '2026-12-26T02:00:00Z', ''])
+    install(module, places, { x: 600, y: 720, yaw: 90 }) // turned otherwise it stands at none of them
+    expect(installation[0]!.value).toBe('')
+    expect(atNoPlace(module)).toBe(true)
+    installation[0]!.value = 'line/Variables#Measurements.Coordinates.Storage'
+    expect(inStorage(module)).toBe(true)
+    uninstall(module, '2026-12-26T03:00:00Z') // out of the line
+    expect(installation.map(node => node.value)).toEqual(['', '2026-12-26T03:00:00Z', ''])
+    expect(inStorage(module)).toBe(false)
+    install(resource('other', [point('ModuleBase', 0, 0)]), places, { x: 600, y: 720, yaw: 0 }) // one without: nothing to say
+    expect(atNoPlace(resource('other', []))).toBe(false)
   })
   it('rejects drops on the magnet surface and aligns square module footprints outside its edges', () => {
     expect(perimeterPose(400, 300, 960, 720, 240)).toBeUndefined()

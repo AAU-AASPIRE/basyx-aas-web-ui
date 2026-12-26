@@ -213,7 +213,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
-  import { addMember, children, coordinate, cornerBase, cornerModule, entry, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, shuttleMount, tableFrame, tableGeometry } from './model'
+  import { addMember, atNoPlace, children, coordinate, cornerBase, cornerModule, entry, install, inStorage, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, shuttleMount, tableFrame, tableGeometry, uninstall } from './model'
   import { hasSlot, slotCenter } from './routing'
   import RoutingEditor from './RoutingEditor.vue'
   const models = defineModel<Model[]>({ required: true })
@@ -253,7 +253,7 @@
   const placed = computed(() => table.value
     ? modules.value.flatMap(model => {
       const position = pose(model, table.value!)
-      return position && members.value.some(member => isAsset(member, model)) ? [{ model, pose: position }] : []
+      return position && !inStorage(model) && members.value.some(member => isAsset(member, model)) ? [{ model, pose: position }] : []
     })
     : [])
   // Where the shuttles hold the unit: the points in the AASs are the unit's, the board's slots the shuttle's centre.
@@ -392,12 +392,14 @@
     }
     try {
       place(module, table.value, next)
+      install(module, props.system, next)
       addMember(props.system, module)
       picked.value = id
       emit('change', [module.shell.id, props.system.shell.id])
       const port = registeredPort(module)
       message.value = `Placed ${label(module.shell)} at ${next.x}, ${next.y} mm. Save to publish the AAS changes.`
         + (port ? ` It is plugged in at ${port}: its registration puts it back there. To move it, plug it into another port.` : '')
+        + (atNoPlace(module) ? ' The line has no place of its own there: no order can be given a line configuration while it stands there.' : '')
     } catch (error) {
       message.value = String(error)
     }
@@ -405,7 +407,8 @@
   function remove (module: Model) {
     const root = entry(props.system)
     if (root) root.statements = children(root).filter(node => !isAsset(node, module))
-    emit('change', [props.system.shell.id])
+    uninstall(module)
+    emit('change', [module.shell.id, props.system.shell.id])
     message.value = 'Removed from this line. The resource AAS is retained.'
   }
   function poseText (model: Model) {

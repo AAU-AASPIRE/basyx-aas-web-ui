@@ -379,6 +379,45 @@ export function place (model: Model, table: Model, next: Pose): void {
     found.node.value.push({ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/variables/Coordinate/RelativeTo/1/0' }] }, value: reference })
   }
 }
+/** Whether a module is in its line's storage (its Parameters' Installation): its base still says where it stood last. */
+export function inStorage (model: Model): boolean {
+  const at = field(field(submodel(model, 'Parameters'), 'Installation'), 'Place')?.value
+  return typeof at === 'string' && at.endsWith('#Measurements.Coordinates.Storage')
+}
+/** A module taken out of the line in the editor stands at none of its places any more. */
+export function uninstall (model: Model, timestamp = new Date().toISOString()): void {
+  const installation = field(submodel(model, 'Parameters'), 'Installation')
+  for (const [name, value] of Object.entries({ Place: '', PlacedAt: timestamp, PlacedBy: '' })) {
+    const property = field(installation, name)
+    if (property) {
+      property.value = value
+    }
+  }
+}
+/** Whether a module that can be moved was put where the line has no place for one: no changeover can be planned with it there. */
+export function atNoPlace (model: Model): boolean {
+  const place = field(field(submodel(model, 'Parameters'), 'Installation'), 'Place')
+  return !!place && !place.value
+}
+
+/** A module moved in the editor also says at which of the line's places it is now (its Parameters' Installation, plan D85): the one with
+ * the pose it was given, or none. Whoever plans a changeover goes by it. */
+export function install (model: Model, line: Model, next: Pose, timestamp = new Date().toISOString()): void {
+  const installation = field(submodel(model, 'Parameters'), 'Installation')
+  const variables = submodel(line, 'Variables')
+  if (!installation) {
+    return
+  }
+  const same = (node: Element, name: string, value: number) => Math.abs(Number(field(node, name)?.value) - value) < 1
+  const at = children(field(field(variables, 'Measurements'), 'Coordinates'))
+    .find(node => hasMeaning(node, 'ModulePlace') && same(node, 'X', next.x) && same(node, 'Y', next.y) && same(node, 'Yaw', next.yaw))
+  for (const [name, value] of Object.entries({ Place: at ? `${variables!.id}#Measurements.Coordinates.${at.idShort}` : '', PlacedAt: timestamp, PlacedBy: '' })) {
+    const property = field(installation, name)
+    if (property) {
+      property.value = value
+    }
+  }
+}
 /** Where a table's shuttles hold the unit, from their centre (their Mount coordinate, mm and degrees): that of the
  * first of its shuttles among ``models``, their centre when none is there. */
 export function shuttleMount (table: Model, models: Model[]): Pose {
