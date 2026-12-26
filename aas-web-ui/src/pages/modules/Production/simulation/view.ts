@@ -13,7 +13,7 @@ import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -416,12 +416,15 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     return at
   }
 
+  /** The holder that each robot last had before it: it keeps to that one while the shuttle leaves. */
+  const cups: Partial<Record<RobotName, Point>> = {}
   /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its bin), and a point from above. */
   function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
     const { nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
     const { x, z } = SLOTS[count % SLOTS.length]!
+    cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - 0.0148]
     return {
-      cup: [endX, CUP_HEIGHT, -endY - 0.0148],
+      cup: cups[name],
       nest: name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x],
       over: ([x, , z]) => [x, 0.2, z],
     }

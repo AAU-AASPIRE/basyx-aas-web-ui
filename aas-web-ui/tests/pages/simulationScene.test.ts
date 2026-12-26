@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { creased } from '../../src/pages/modules/Production/simulation/scene'
+import { creased, createShuttle, CUP_HEIGHT, holderAt } from '../../src/pages/modules/Production/simulation/scene'
 
 /** A small plate (m), turned by ``angle`` round z, ``up`` above the origin. */
 function plate (angle: number, up: number) {
@@ -38,5 +38,27 @@ describe('the shading of a part from the CAD', () => {
     for (const [i, value] of [...made.getAttribute('position').array].entries()) {
       expect(value).toBeCloseTo(before[i]!, 8)
     }
+  })
+})
+
+describe('the holder that a robot reaches for', () => {
+  const [away, there] = [createShuttle(), createShuttle()]
+  away.put(0.3, 0.12, 0, 0)
+
+  it('is where the shuttle before it has it, by its turn', () => {
+    there.put(0.12, 0.12, 0, 0)
+    const north = holderAt([away, there], [0.12, 0.12])!
+    there.put(0.12, 0.12, Math.PI, 0)
+    const south = holderAt([away, there], [0.12, 0.12])!
+    expect(north).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.1348, 4)])
+    expect(south).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.1052, 4)])
+  })
+
+  it('is nowhere while none stands there', () => {
+    there.put(0.12, 0.15, 0, 0)
+    expect(holderAt([away, there], [0.12, 0.12])).toBeUndefined()
+    there.put(0.12, 0.12, 0, 0)
+    there.object.visible = false // of a run with fewer shuttles
+    expect(holderAt([away, there], [0.12, 0.12])).toBeUndefined()
   })
 })

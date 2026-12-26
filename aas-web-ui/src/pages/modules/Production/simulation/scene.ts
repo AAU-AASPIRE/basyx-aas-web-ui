@@ -349,6 +349,12 @@ export function createShuttle (): ShuttleObject {
   return { object, vial, put }
 }
 
+/** Where the shuttle that stands at x, y (m of the table) has its holder, where the foot of a vial goes: by its turn on one side of it or the other. */
+export function holderAt (shuttles: ShuttleObject[], [x, y]: [number, number]): [x: number, y: number, z: number] | undefined {
+  const there = shuttles.find(({ object }) => object.visible && Math.hypot(object.position.x - x, object.position.z + y) < 0.01)
+  return there?.vial.object.getWorldPosition(new THREE.Vector3()).toArray()
+}
+
 // The robots -----------------------------------------------------------------------------------------------------------
 
 /** The KUKA KR 3 R540's joints (modified Denavit-Hartenberg: alpha, a, theta, d; degrees and metres). */
