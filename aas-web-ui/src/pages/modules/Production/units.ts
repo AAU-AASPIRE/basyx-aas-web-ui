@@ -106,8 +106,8 @@ export interface Route {
   steps: Map<string, ProcessStep>
   edges: ProcessEdge[]
 }
-/** ``column``: how many come before it; those side by side are alternatives, or in either order. */
-export interface Stop { name: string, role?: string, column: number, claims: string[], releases: string[] }
+/** ``label``: what it is called on the page; ``column``: how many come before it; those side by side are alternatives, or in either order. */
+export interface Stop { name: string, label: string, role?: string, column: number, claims: string[], releases: string[] }
 
 /** The steps shown out of all of a process's (some 40, most of them claims and moves): the product's own, and what is done to
  * the unit by a resource it is on only for that. A resource that has the unit while others work on it (its claim encloses
@@ -133,13 +133,28 @@ export function route (steps: ProcessStep[] = [], edges: ProcessEdge[] = []): Ro
     }
     return found
   }
+  // Where the process branches, a step can stand at the end of several branches, there as "Rejecting" and "Rejecting_2": each is
+  // told by the step before it, by its own name only where that does not tell them apart either.
+  const alike = (step: ProcessStep) => shown.filter(other => other.capability === step.capability)
+  const before = (name: string) => shown.filter(step => to(step.name).has(name)).toSorted((a, b) => column(b.name) - column(a.name))[0]?.name
+  const label = (step: ProcessStep): string => {
+    const last = before(step.name)
+    return alike(step).length === 1 || last === undefined || alike(step).some(other => other.name !== step.name && before(other.name) === last)
+      ? step.name
+      : `${short(step.capability)} after ${last}`
+  }
   return {
-    stops: shown.map(({ name, role }) => ({ name, role, column: column(name), claims: of(role, OCCUPYING), releases: of(role, RELEASING) }))
+    stops: shown.map(step => ({ name: step.name, label: label(step), role: step.role, column: column(step.name), claims: of(step.role, OCCUPYING), releases: of(step.role, RELEASING) }))
       .toSorted((a, b) => a.column - b.column || steps.findIndex(step => step.name === a.name) - steps.findIndex(step => step.name === b.name)),
     carriers,
     steps: new Map(steps.map(step => [step.name, step])),
     edges,
   }
+}
+
+/** What a step is called on the page: a stop by its label, any other by its name in the process. */
+export function labelOf ({ stops }: Route, step: string): string {
+  return stops.find(stop => stop.name === step)?.label ?? step
 }
 
 /** The steps the unit does not come to any more: only edges guarded by another outcome than it had lead there. */
@@ -244,7 +259,8 @@ export function waiting (view: UnitsView, process: Route): Line[] {
         const there = view.held[resource] ?? (typeof taken === 'string' ? taken : undefined)
         text = `waits for ${short(resource)}${there && there !== unit.task ? `: ${unitName(view, there)} is there` : ' to be free'}`
       } else {
-        text = `waits until the line shows ${waits.check === 'Await' ? `what ${step} has done` : `what ${step} needs`}`
+        const called = labelOf(process, step)
+        text = `waits until the line shows ${waits.check === 'Await' ? `what ${called} has done` : `what ${called} needs`}`
       }
       lines.push({ key: `${unit.task} ${step}`, unit, text, since: waits.since, details: evidenceLines(waits) })
     }

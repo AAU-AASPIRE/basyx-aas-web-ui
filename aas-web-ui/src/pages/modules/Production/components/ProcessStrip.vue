@@ -13,12 +13,12 @@
             :aria-expanded="chosen === stop.name"
             class="stop"
             :class="{ 'stop--chosen': chosen === stop.name }"
-            :title="`The claims and moves around ${stop.name}`"
+            :title="`The claims and moves around ${stop.label}`"
             type="button"
             @click="chosen = chosen === stop.name ? undefined : stop.name"
           >
             <LinePicture :name="picture(stop)" :size="40" />
-            <span class="text-body-medium font-weight-medium">{{ stop.name }}</span>
+            <span class="text-body-medium font-weight-medium">{{ stop.label }}</span>
             <span class="stop__dots"><VialDot v-for="vial in inStep(stop)" :key="vial.unit.task" v-bind="dot(vial)" /></span>
             <span class="text-body-small text-medium-emphasis">{{ doneAt(stop) }} done</span>
           </button>
@@ -35,11 +35,11 @@
     </div>
 
     <v-table v-if="around.length > 0" class="mt-3" density="compact">
-      <thead><tr><th>Around {{ chosen }}</th><th>Vials in it</th><th>Done by</th></tr></thead>
+      <thead><tr><th>Around {{ labelOf(process, chosen!) }}</th><th>Vials in it</th><th>Done by</th></tr></thead>
 
       <tbody>
         <tr v-for="row in around" :key="row.name">
-          <td :class="{ 'font-weight-medium': row.name === chosen }">{{ row.name }}</td>
+          <td :class="{ 'font-weight-medium': row.name === chosen }">{{ labelOf(process, row.name) }}</td>
           <td><div class="d-flex ga-1"><VialDot v-for="vial in row.vials" :key="vial.unit.task" v-bind="dot(vial, row.name)" /></div></td>
           <td>{{ row.done }} of {{ view.units.length }}</td>
         </tr>
@@ -50,7 +50,7 @@
 
 <script setup lang="ts">
   import type { Place, Route, Stop, Unit, UnitsView } from '../units'
-  import { lasting, placeOf, short, stepsAround } from '../units'
+  import { labelOf, lasting, placeOf, short, stepsAround } from '../units'
   import VialDot from './VialDot.vue'
 
   const props = defineProps<{ view: UnitsView, process: Route }>()
@@ -93,7 +93,7 @@
     } else if (waits) {
       look = 'waits'
     }
-    const doing = open.map(item => `${item.step} ${item.waits ? 'waits' : 'runs'} for ${lasting(props.view.at - (item.waits?.since ?? item.since))}`)
+    const doing = open.map(item => `${labelOf(props.process, item.step)} ${item.waits ? 'waits' : 'runs'} for ${lasting(props.view.at - (item.waits?.since ?? item.since))}`)
     return {
       number: unit.ordinal,
       look,

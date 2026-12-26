@@ -1,6 +1,6 @@
 import type { ProcessEdge, ProcessStep, Unit, UnitsView } from '../../src/pages/modules/Production/units'
 import { describe, expect, it } from 'vitest'
-import { lasting, placeOf, resourceRows, route, solveLabel, stepsAround, waiting } from '../../src/pages/modules/Production/units'
+import { labelOf, lasting, placeOf, resourceRows, route, solveLabel, stepsAround, waiting } from '../../src/pages/modules/Production/units'
 import vial from './units.process.json'
 
 const LAB = 'https://smartproductionlab.aau.dk/aas/'
@@ -33,6 +33,22 @@ describe('BT orchestrator: the process as a person follows it', () => {
     expect(around('Rejecting')).toContain('Occupying_RejectingModule')
     const all = new Set(process.stops.flatMap(stop => around(stop.name)))
     expect(vial.steps.filter(step => !all.has(step.name))).toEqual([])
+  })
+
+  it('tells a step that ends several branches by the step before it, and any other by its name', () => {
+    const step = (name: string, of = name) => ({ name, capability: `${SEM}${of}`, role: `${of}Module`, refines: true })
+    const steps = [step('Filling'), step('Rejecting'), step('Inspection'), step('Rejecting_2', 'Rejecting'), step('Unloading')]
+    const edge = (first: string, second: string, outcome: string) => ({ first, second, outcome: `${SEM}${outcome}` })
+    const edges = [edge('Filling', 'Rejecting', 'OutOfTolerance'), edge('Filling', 'Inspection', 'InTolerance'), edge('Inspection', 'Rejecting_2', 'Failed'), edge('Inspection', 'Unloading', 'Passed')]
+    const found = route(steps, edges)
+    expect(found.stops.map(stop => [stop.name, stop.label])).toEqual([
+      ['Filling', 'Filling'], ['Rejecting', 'Rejecting after Filling'], ['Inspection', 'Inspection'], ['Rejecting_2', 'Rejecting after Inspection'], ['Unloading', 'Unloading'],
+    ])
+    expect([labelOf(found, 'Rejecting_2'), labelOf(found, 'MoveToPosition_8')]).toEqual(['Rejecting after Inspection', 'MoveToPosition_8'])
+    // two outcomes of one step that both reject: the step before does not tell them apart
+    const both = route(steps, [...edges.slice(0, 1), edge('Filling', 'Rejecting_2', 'Broken')])
+    expect(both.stops.filter(stop => stop.name.startsWith('Rejecting')).map(stop => stop.label)).toEqual(['Rejecting', 'Rejecting_2'])
+    expect(process.stops.every(stop => stop.label === stop.name)).toBe(true)
   })
 
   it('needs no carrier, no claim and no name it knows', () => {
