@@ -54,10 +54,13 @@ export function step (text: string): Step {
   }
 }
 
-/** What failed, in one line: the step and where. */
+/** What failed, in one line: the step and where. A unit that a stop or an abort of the run halted did not fail. */
 export function causeText (d: Deviation): string {
   const what = d.capability ? shortName(d.capability) : d.node?.replace(/^\d+ /, '')
   const where = d.resource ? ` on ${shortName(d.resource)}` : ''
+  if (d.callStatus === 'Cancelled') {
+    return what ? `Halted with the run, during ${what}${where}` : 'Halted with the run'
+  }
   return what ? `${what}${where} failed` : `A task failed${where}`
 }
 

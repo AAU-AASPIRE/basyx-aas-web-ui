@@ -44,6 +44,8 @@ describe('an order\'s deviations', () => {
     expect(reasonText(deviation())).toBe('timed out')
     expect(causeText(deviation({ capability: undefined, node: '00 Occupying' }))).toBe('Occupying on PlanarShuttle2 failed')
     expect(causeText(deviation({ capability: undefined, resource: undefined, message: undefined }))).toBe('A task failed')
+    expect(causeText(deviation({ callStatus: 'Cancelled' }))).toBe('Halted with the run, during MoveToPosition on PlanarShuttle2')
+    expect(causeText(deviation({ callStatus: 'Cancelled', capability: undefined, resource: undefined }))).toBe('Halted with the run')
     expect(concernsText(deviation())).toBe('PlanarShuttle2, unit 12345678')
     expect(openDeviations(order(deviation(), deviation({ state: 'Closed' })))).toHaveLength(1)
     expect(recovering(order(deviation({ recovery: recovery({ result: 'Running' }) })))).toBe(true)

@@ -15,7 +15,8 @@ when every unit ended or when as many were delivered as ordered, the rejects all
 - **An order**: why it was refused, what the checks warned of, its history, the Process AAS planned for it, and its
   units, its control recipe (index, sampled, status: Released, Running, Delivered, Rejected, Failed; the task).
 
-- **Deviations** (D66): each task of the order that failed, what failed and what it leaves in question. *Plan recovery* has
+- **Deviations** (D66): each task of the order that failed, what failed and what it leaves in question; and each unit under
+  way when the run was stopped or aborted ("Halted with the run"), which stays where it is. *Plan recovery* has
   the manager plan how to put it right from the line as it stands (the shuttle to the service point, the unit taken off by
   an operator, the shuttle back in production); the steps show, and nothing moves until they are approved. A shuttle that
   cannot move: the unit is removed in place, which is planned only with the table stopped. With nothing left to put right,
