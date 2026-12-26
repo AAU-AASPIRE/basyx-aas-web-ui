@@ -26,7 +26,7 @@ const WEARS: Record<string, keyof typeof FINISHES> = {
   'head-stoppering/head-stoppering': 'polished',
   'head-filling/arm': 'satin', 'head-filling/shoe': 'dull', 'head-filling/filling-body': 'polished',
   'head-capping/arm': 'satin', 'head-capping/shoe': 'dull', 'head-capping/capping-body': 'polished', 'head-capping/capping-collet': 'polished',
-  'camera-module/plate': 'satin', 'camera-module/housing': 'satin', 'camera-module/bung': 'dull', 'camera-module/foot': 'dull',
+  'camera-module/plate': 'satin', 'camera-module/housing': 'satin', 'camera-module/lid': 'satin', 'camera-module/bung': 'dull', 'camera-module/foot': 'dull',
 }
 const before = new Map<THREE.MeshStandardMaterial, { color: THREE.Color, metalness: number, roughness: number }>()
 
