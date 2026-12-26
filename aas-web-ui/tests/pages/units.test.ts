@@ -1,6 +1,6 @@
 import type { ProcessEdge, ProcessStep, Unit, UnitsView } from '../../src/pages/modules/Production/units'
 import { describe, expect, it } from 'vitest'
-import { labelOf, lasting, placeOf, resourceRows, route, solveLabel, stepsAround, waiting } from '../../src/pages/modules/Production/units'
+import { labelOf, lasting, placeOf, resourceRows, route, solveLabel, stepsAround, viewOf, waiting } from '../../src/pages/modules/Production/units'
 import vial from './units.process.json'
 
 const LAB = 'https://smartproductionlab.aau.dk/aas/'
@@ -73,6 +73,15 @@ describe('BT orchestrator: the process as a person follows it', () => {
     const passed = vial.edges.find(edge => edge.first === 'Inspection' && edge.outcome && !/fail|reject/i.test(edge.outcome))!.outcome!.split('/').at(-1)!
     expect(placeOf(unit(1, { done: inspected, outcomes: { Filling: 'InTolerance', Inspection: passed } }), process)).toMatchObject({ kind: 'to', stop: { name: 'Unloading' } })
     expect(placeOf(unit(1, { done: [...inspected, 'Unloading'], outcomes: { Filling: 'InTolerance', Inspection: passed } }), process)).toEqual({ kind: 'past' })
+  })
+})
+
+describe('BT orchestrator: a controller without a batch', () => {
+  it('has no tasks, no steps and nothing that waits', () => {
+    const none = viewOf({ at: 100, state: 'STOPPED' }) // all it tells after its start
+    const nothing = route(none.steps, none.edges)
+    expect(none).toMatchObject({ at: 100, state: 'STOPPED', units: [], next: [], solves: [] })
+    expect([nothing.stops, waiting(none, nothing), resourceRows(none, nothing)]).toEqual([[], [], []])
   })
 })
 

@@ -82,6 +82,11 @@ export interface UnitsView {
   solves: Solve[]
 }
 
+/** The answer as the page reads it: a controller that has run no batch since its start tells only its state. */
+export function viewOf (answer: Partial<UnitsView>): UnitsView {
+  return { at: 0, state: '', units: [], to_come: 0, next: [], turns: {}, held: {}, solves: [], ...answer }
+}
+
 export const OCCUPYING = 'https://smartproductionlab.aau.dk/semantics/Occupying'
 const RELEASING = 'https://smartproductionlab.aau.dk/semantics/Releasing'
 

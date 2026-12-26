@@ -1,5 +1,6 @@
 import type { UnitsView } from './units'
 import type { Ref } from 'vue'
+import { viewOf } from './units'
 
 const PERIOD = 1000
 const TIMEOUT = 4000
@@ -22,7 +23,7 @@ export function useUnits (gateway: Ref<string>) {
       if (!answer.ok) {
         throw new Error(answer.status === 404 ? 'the gateway is older than this page: it has no /line/units' : found.error ?? `${answer.status} ${answer.statusText}`)
       }
-      view.value = found as UnitsView
+      view.value = viewOf(found)
       error.value = ''
     } catch (error_) {
       view.value = undefined // how the line was, not how it is
