@@ -15,6 +15,14 @@ when every unit ended or when as many were delivered as ordered, the rejects all
 - **An order**: why it was refused, what the checks warned of, its history, the Process AAS planned for it, and its
   units, its control recipe (index, sampled, status: Released, Running, Delivered, Rejected, Failed; the task).
 
+- **Queue** (plan D85): *Queue* puts a checked order in it; the queue runs once a person starts it, one order after the other. What
+  each order needs before it is planned ahead from what the orders before it are expected to leave (the table: what each module
+  holds before and after), and shown as the steps an operator will be asked for. They are approved here, ahead or when the order's
+  turn comes; approval holds as long as nothing beyond those steps is needed by then. The order starts by itself once the
+  changeover is done. The queue stops, and says why, where a person has to look: an order aborted or with an open deviation, a
+  changeover not finished.
+- **Line configuration**: which module stands at which place, made with *Keep as a line configuration* on the simulation page. An
+  order that asks for one is made on it; one that asks for none on the line as the order before it leaves it.
 - **Deviations** (D66): each task of the order that failed, what failed and what it leaves in question; and each unit under
   way when the run was stopped or aborted ("Halted with the run"), which stays where it is. *Plan recovery* has
   the manager plan how to put it right from the line as it stands (the shuttle to the service point, the unit taken off by

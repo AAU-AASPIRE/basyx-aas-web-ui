@@ -55,7 +55,7 @@ export default vuetify({
     'src/pages/modules/{Configurator,ProcessSequence,ProcessSequenceBpmn,Production}/**',
     'src/components/Plugins/**/Arso*.vue',
     'tests/pages/*.test.ts',
-    'tests/pages/modules/{Operator,OrdersDeviations,OrdersTrace}.test.ts',
+    'tests/pages/modules/{Operator,OrdersDeviations,OrdersQueue,OrdersTrace}.test.ts',
     'tests/integration/{process-arso,process-pharma,skill-editor}.pw.ts',
     'tests/integration/processSequence.ts',
   ],
