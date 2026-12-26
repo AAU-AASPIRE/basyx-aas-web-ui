@@ -1,7 +1,8 @@
 // The operator's side of the work list (server/worklist, plan D63): what they are asked to do, and their answers.
-import type { Call, Operator, Reply } from '../../../../server/worklist/worklist'
+import type { Call, Operator, Reply, Values } from '../../../../server/worklist/worklist'
+import * as line from '@/composables/OrderManager'
 
-export { type Call, type Operator, type Reply, SKILLS } from '../../../../server/worklist/worklist'
+export { type Call, type Operator, type Reply, SKILLS, type Values } from '../../../../server/worklist/worklist'
 
 const base = `${import.meta.env.BASE_URL}api/worklist`
 
@@ -20,6 +21,36 @@ export const read = () => request<{ operators: Operator[], calls: Call[] }>()
 export const answer = (call: Call, reply: Reply) => request(`/calls/${call.id}/answer`, reply)
 export const setAvailable = (operator: string, available: boolean) => request<Operator>(`/operators/${encodeURIComponent(operator)}/available`, { available })
 export const leave = (operator: string) => request<Operator>(`/operators/${encodeURIComponent(operator)}/leave`, {})
+
+/** Enter with the order manager what a step has changed on the line (plan D85), before the step counts as done: the task goes on once
+ * the line's data show it. A step it does not take, a lot that is not released, stays open. `emptied`: the
+ * module was, before it was loaded. */
+export async function enter (call: Call, values: Values = {}, emptied = false): Promise<void> {
+  const { Module = '', Place = '', Material } = call.parameters
+  switch (call.skill) {
+    case 'MountModule': {
+      await line.place(Module, Place.split('.').at(-1)!, call.operator)
+
+      break
+    }
+    case 'DismountModule': {
+      await line.place(Module, 'Storage', call.operator)
+
+      break
+    }
+    case 'RemoveMaterial': {
+      await line.empty(Module, call.operator)
+
+      break
+    }
+    case 'Replenish': {
+      await line.load(Module, String(values.Lot), Number(values.Loaded), call.operator, Material, emptied)
+
+      break
+    }
+  // No default
+  }
+}
 
 /** The last part of an IRI, as a person reads it: an AAS's name, a unit's or a task's first eight digits. */
 export function shortName (iri: string): string {
@@ -42,6 +73,20 @@ export function instruction (call: Call): { title: string, text: string, icon: s
     }
     case 'InspectUnit': {
       return { title: `Inspect unit ${of('Unit')}`, text: 'Look at the unit and its closure, and say what you find.', icon: 'mdi-magnify' }
+    }
+    case 'MountModule': {
+      const place = line.placeText(call.parameters.Place)
+      return { title: `Put ${of('Module')} at ${place}`, text: `Fetch ${of('Module')} from the storage, put it at ${place}, plug it in and start it. Confirm once it stands there.`, icon: 'mdi-arrow-down-bold-box-outline' }
+    }
+    case 'DismountModule': {
+      return { title: `Take ${of('Module')} off the line`, text: `Stop ${of('Module')}, unplug it and bring it to the storage. Confirm once its place is empty.`, icon: 'mdi-arrow-up-bold-box-outline' }
+    }
+    case 'Replenish': {
+      const amount = Number(call.parameters.Amount)
+      return { title: `Load ${of('Module')} with ${of('Material')}`, text: `Fill up until at least ${Number.isFinite(amount) ? Math.round(amount * 100) / 100 : 'enough'} are in it. Then say from which lot, and how much is in it now.`, icon: 'mdi-tray-arrow-down' }
+    }
+    case 'RemoveMaterial': {
+      return { title: `Empty ${of('Module')}`, text: `Take out all that is left in ${of('Module')}. Confirm once it is empty.`, icon: 'mdi-tray-arrow-up' }
     }
     default: {
       return { title: call.skill, text: '', icon: 'mdi-hand-back-right-outline' }

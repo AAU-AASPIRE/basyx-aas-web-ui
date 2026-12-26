@@ -21,6 +21,7 @@ export interface CapabilityGroup { name: string, title: string, note: string, ca
 
 const GROUPS: Record<string, [string, string]> = {
   OfferedCapabilities: ['Offered', 'What it can do for others.'],
+  ChangeoverCapabilities: ['Between orders', 'What the line is made ready with for the next order. No unit is planned with these.'],
   AuxiliaryCapabilities: ['Its own steps', 'What its offered capabilities are made of; not offered on their own.'],
   RequiredCapabilities: ['Required', 'What it needs others to do, with the values it needs.'],
 }
