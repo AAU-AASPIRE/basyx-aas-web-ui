@@ -4,14 +4,15 @@
       <h3 class="text-title-medium">Inside {{ number }} {{ step.name }}<span v-if="on"> on {{ on }}</span></h3>
       <v-spacer />
 
+      <span v-if="following" class="text-body-small text-medium-emphasis">Follows the {{ nounOf(view) }}. Click a step to stay with it.</span>
+
       <v-btn
-        aria-label="Close"
-        density="comfortable"
-        icon="mdi-close"
+        v-else
+        prepend-icon="mdi-crosshairs-gps"
         size="small"
-        variant="text"
-        @click="emit('close')"
-      />
+        variant="tonal"
+        @click="emit('follow')"
+      >Follow the {{ nounOf(view) }}</v-btn>
     </div>
 
     <p class="text-body-medium my-1">{{ said }}</p>
@@ -28,9 +29,10 @@
   import { lasting, nounOf, short, waiting } from '../units'
   import InsideTree from './InsideTree.vue'
 
-  /** What is inside a step: its conditions, its call and what comes after, each as it stands now while the step is under way. */
-  const props = defineProps<{ view: UnitsView, unit: Unit, process: Route, step: ProcessStep }>()
-  const emit = defineEmits<{ close: [] }>()
+  /** What is inside a step: its conditions, its call and what comes after, each as it stands now while the step is under way.
+   * ``following``: the step changes with what the task does, else it is the one a person picked. */
+  const props = defineProps<{ view: UnitsView, unit: Unit, process: Route, step: ProcessStep, following: boolean }>()
+  const emit = defineEmits<{ follow: [] }>()
 
   const number = computed(() => String(props.step.number ?? '').padStart(2, '0'))
   const on = computed(() => short(props.unit.assigned[props.step.role ?? '']))
@@ -53,18 +55,19 @@
   })
   const details = computed(() => waits.value?.details ?? [])
 
-  // The tree above can be taller than the window: what was asked for comes into sight.
+  // The tree above can be taller than the window: what a person asked for comes into sight; what only follows moves nothing.
   const panel = ref<HTMLElement>()
-  watch(() => props.step.name, async () => {
+  watch(() => [props.step.name, props.following], async () => {
     await nextTick()
-    panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    if (!props.following) {
+      panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
   })
-  onMounted(() => panel.value?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
 </script>
 
 <style scoped>
 .inside { padding-top: 16px; border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-.inside__tree { display: flex; overflow-x: auto; padding: 10px 10px 12px; }
+.inside__tree { display: flex; align-items: flex-start; min-height: 312px; overflow-x: auto; padding: 10px 10px 12px; }
 .inside h3 { margin: 0; }
 .inside__tree > * { margin: 0 auto; }
 </style>

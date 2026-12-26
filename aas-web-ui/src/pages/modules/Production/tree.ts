@@ -114,6 +114,24 @@ export function standingOf (view: UnitsView, unit: Unit, step: string): Standing
   return { state: unit.skipped?.includes(step) ? 'skipped' : 'to come' }
 }
 
+/** The step whose inside is worth looking at now: one that runs, else one that waits, the process's own before the claims and
+ * moves. It stays until that step has ended (``shown``), and between two steps and after the last. */
+export function stepNow (unit: Unit, { stops }: Route, shown?: string): string | undefined {
+  for (const open of [unit.open.filter(item => !item.waits), unit.open.filter(item => item.waits)]) {
+    if (open.some(item => item.step === shown)) {
+      return shown
+    }
+    if (open.length > 0) {
+      return (open.find(item => stops.some(stop => stop.name === item.step)) ?? open.toSorted((a, b) => b.since - a.since)[0]!).step
+    }
+  }
+  if (shown !== undefined && unit.done.includes(shown)) {
+    return shown
+  }
+  const ended = (step: string) => unit.times?.[unit.done.indexOf(step)]?.[1] ?? 0
+  return unit.done.toSorted((a, b) => ended(b) - ended(a))[0]
+}
+
 /** How a group stands: what one looks for first is where the task is now. */
 export function groupState (group: Group, standing: (step: string) => Standing): Standing['state'] {
   const states = new Set(group.branches.flatMap(branch => branch.steps.map(step => standing(step.name).state)))

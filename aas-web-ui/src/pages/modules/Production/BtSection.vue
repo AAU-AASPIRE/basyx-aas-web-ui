@@ -88,21 +88,22 @@
       >
         <v-card-text v-if="groups.length > 0">
           <TaskTree
-            :chosen="step"
+            :chosen="stepShown?.name"
             :groups="groups"
             :unit="task"
             :view="view"
-            @choose="step = step === $event ? undefined : $event"
+            @choose="stayed = stayed === $event ? undefined : $event"
           />
 
           <StepInside
             v-if="stepShown"
             class="mt-4"
+            :following="stayed === undefined"
             :process="process"
             :step="stepShown"
             :unit="task"
             :view="view"
-            @close="step = undefined"
+            @follow="stayed = undefined"
           />
         </v-card-text>
 
@@ -219,7 +220,7 @@
   import { batchLabel, machineState } from './gateway'
   import { stateColor } from './health'
   import { BASE } from './sections'
-  import { groupsOf } from './tree'
+  import { groupsOf, stepNow } from './tree'
   import { resourceRows, route as routeOf, short, solveLabel, unitName } from './units'
   import { useGateway } from './useGateway'
   import { useUnits } from './useUnits'
@@ -242,8 +243,17 @@
     const units = view.value?.units ?? []
     return units.find(unit => unit.task === picked.value) ?? units.find(unit => unit.state === 'running' || unit.state === 'releasing') ?? units.at(-1)
   })
-  const step = ref<string>()
-  const stepShown = computed(() => process.value.steps.get(step.value ?? ''))
+  // The step whose inside is shown: what the task does now, or the one a person clicked, until they follow again or take another task.
+  const stayed = ref<string>()
+  const now = ref<string>()
+  watch(() => task.value?.task, () => {
+    stayed.value = undefined
+    now.value = undefined
+  })
+  watch(task, unit => {
+    now.value = unit && stepNow(unit, process.value, now.value)
+  }, { immediate: true })
+  const stepShown = computed(() => process.value.steps.get(stayed.value ?? now.value ?? ''))
 
   const order = computed(() => short(view.value?.order) || undefined)
   const batch = computed(() => batchLabel(line.value?.controller))

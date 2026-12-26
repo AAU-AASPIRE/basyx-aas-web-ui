@@ -1,7 +1,7 @@
 import type { Group } from '../../src/pages/modules/Production/tree'
 import type { LeafNode, ProcessEdge, ProcessStep, Unit, UnitsView } from '../../src/pages/modules/Production/units'
 import { describe, expect, it } from 'vitest'
-import { groupsOf, groupState, insideOf, standingOf, withoutScripts } from '../../src/pages/modules/Production/tree'
+import { groupsOf, groupState, insideOf, standingOf, stepNow, withoutScripts } from '../../src/pages/modules/Production/tree'
 import { nounOf, route, unitName } from '../../src/pages/modules/Production/units'
 import vial from './units.tree.json'
 
@@ -84,6 +84,19 @@ describe('BT orchestrator: how a task\'s steps stand', () => {
     expect(state('Capping')).toBe('failed')
     expect(state('Unloading')).toBe('to come')
     expect(state('Rejecting after Filling', () => ({ state: 'skipped' }))).toBe('skipped')
+  })
+
+  it('follows what runs, else what waits, and stays with a step until it has ended', () => {
+    const open = (step: string, since: number, waits = false) => ({ step, resource: '', since, ...(waits ? { waits: { for: 'turn' as const, resource: '', task: '', since } } : {}) })
+    const at = (more: Partial<Unit>, shown?: string) => stepNow(unit(more), process, shown)
+    expect(at({ open: [open('Occupying_StopperingModule', 90, true), open('MoveToPosition_3', 92)] })).toBe('MoveToPosition_3')
+    expect(at({ open: [open('Occupying_StopperingModule', 90, true)] }, 'MoveToPosition_3')).toBe('Occupying_StopperingModule')
+    expect(at({ open: [open('Releasing_LoadingModule', 95), open('Filling', 94)] })).toBe('Filling') // the process's own first
+    expect(at({ open: [open('Releasing_LoadingModule', 95), open('MoveToPosition_2', 94)] }, 'MoveToPosition_2')).toBe('MoveToPosition_2')
+    // between two steps, and after the last
+    expect(at({ done: ['Loading', 'Filling'], times: [[0, 2], [3, 9]] }, 'Filling')).toBe('Filling')
+    expect(at({ done: ['Unloading', 'Loading'], times: [[60, 70], [0, 2]], state: 'succeeded' })).toBe('Unloading')
+    expect(at({})).toBeUndefined()
   })
 
   it('calls a task a vial only where vials are made', () => {
