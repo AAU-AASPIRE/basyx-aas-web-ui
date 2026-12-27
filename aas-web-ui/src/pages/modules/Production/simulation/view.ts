@@ -12,7 +12,7 @@ import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { createBin, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { createBin, createCables, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -191,6 +191,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   /** By the names of a live run, in which a module can move. */
   const named = new Map<string, Shown>()
   const spare: ModuleObject[] = []
+  /** The cable holders on the table's frame: they stay at their places, whatever module stands there. */
+  const cables = new Map(PLACE_NAMES.map(place => {
+    const holder = createCables(place)
+    stand(holder.object, place)
+    scene.add(holder.object)
+    return [place, holder]
+  }))
   const kinds = new Map<THREE.Object3D, ModuleObject>()
   function take (kind: Kind): ModuleObject {
     const i = spare.findIndex(module => module.kind === kind)
@@ -217,7 +224,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   /** Puts a module at its place, or off it while it is unplugged. */
   function putDown (module: ModuleObject, place: Place) {
     stand(module.object, place)
-    if (shown.get(place)?.out) {
+    const out = shown.get(place)?.out ?? false
+    cables.get(place)?.plug(!out && module.kind !== 'inspection')
+    if (out) {
       module.object.translateZ(-PULLED)
       module.down(0)
     }
@@ -232,6 +241,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     modules.clear()
     named.clear()
+    for (const { plug } of cables.values()) {
+      plug(false)
+    }
     // An unplugged module whose place another one has taken is carried away.
     shown = new Map(line.toSorted((a, b) => Number(b.out ?? false) - Number(a.out ?? false)).map(module => [module.place, module]))
     for (const [place, one] of shown) {
@@ -682,6 +694,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   function begin (kind: Kind, event: Point2, from?: Place) {
     const module = (from && modules.get(from)) ?? take(kind)
     module.down(0)
+    if (from) {
+      cables.get(from)?.plug(false)
+    }
     scene.add(module.object)
     drag = { kind, from, taken: false, module, dx: 0, dz: 0 }
     if (from && aim(down ?? event)) { // held where it was taken hold of

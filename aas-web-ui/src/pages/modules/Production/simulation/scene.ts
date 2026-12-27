@@ -73,6 +73,11 @@ async function readParts (base: string): Promise<boolean> {
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
+  // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder, the nests' springs.
+  await Promise.all([
+    ...['tube-clip', 'tube-clip-open', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)),
+    read('nest-spring', creased, true).catch(() => undefined),
+  ])
   plateTexture = await texture
   plateTexture.colorSpace = THREE.SRGBColorSpace
   plateTexture.anisotropy = 16
@@ -98,6 +103,8 @@ const MATERIAL = {
   cap: material('#3C78C8', 0.2, 0.4),
   crimp: material('#cfd3d6', 0.7, 0.3),
   tube: material('#dfeaf0', 0, 0.3, { transparent: true, opacity: 0.8 }),
+  network: material('#2f6fb5', 0, 0.5),
+  cord: material('#1d2022', 0, 0.6),
   red: material('#c23b2e', 0.1, 0.5),
   board: material('#b98d5c', 0, 0.85),
   slate: material('#5a666d', 0.2, 0.5),
@@ -211,16 +218,19 @@ export function underTool (place: Place): [x: number, y: number] {
 
 // The modules ----------------------------------------------------------------------------------------------------------
 
-/** How far a module's head comes down to the vial. */
-export const STROKE: Record<Kind, number> = { filling: 0.091, stoppering: 0.091, capping: 0.0855, inspection: 0 }
-/** So far down the capping head's pad stands on the cap; on the rest of the way its body closes the fingers round it. */
-const TOUCH = 0.0795
-/** The capping head's spring, over the head's middle. */
-const SPRING = [0.006, 0.034] as const
+/** How far a module's head comes down to the vial: the nozzle into its neck, the capping head onto its cap. */
+export const STROKE: Record<Kind, number> = { filling: 0.07, stoppering: 0.091, capping: 0.088, inspection: 0 }
 
 export interface ModuleObject { kind: Kind, object: THREE.Group, down: (distance: number) => void, stopper?: THREE.Object3D }
 
-interface Head { head: THREE.Group, stopper?: THREE.Object3D, press?: (distance: number) => void }
+type Point = [x: number, y: number, z: number]
+/** ``hose``: where a tube leaves the head. */
+interface Head { head: THREE.Group, stopper?: THREE.Object3D, hose?: Point }
+
+/** A tube through these points. */
+function createTube (points: Point[], radius: number): THREE.TubeGeometry {
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point))), 56, radius, 10)
+}
 
 function createHead (kind: Kind): Head {
   if (kind === 'inspection') { // no head that moves: one camera that sees the vial from the side
@@ -240,27 +250,55 @@ function createHead (kind: Kind): Head {
     if (!real) {
       head.add(cylinder(0.00105, 0.025, MATERIAL.steel, 0, -0.0275, 0.0634))
     }
-    const from = real ? [[0, 0.022, 0.0634], [0, 0.06, 0.0634]] : [[0, 0.015, 0.0634]]
-    const tube = new THREE.CatmullRomCurve3([...from, [0, 0.1, 0.063], [0, 0.145, 0.045], [0.01, 0.175, 0], [0.02, 0.185, -0.06]].map(([x, y, z]) => new THREE.Vector3(x, y, z)))
-    head.add(mesh(new THREE.TubeGeometry(tube, 48, 0.0032, 10), MATERIAL.tube))
-    return { head }
+    return { head, hose: [0, real ? 0.05 : 0.015, 0.0634] }
   }
   if (kind === 'capping') {
-    const collet = head.getObjectByName('capping-collet')
-    const spring = head.getObjectByName('spring')
-    const press = (distance: number) => {
-      const pressed = Math.max(0, distance - TOUCH)
-      const left = 1 - pressed / (SPRING[1] - SPRING[0])
-      collet?.position.setY(pressed)
-      spring?.position.setY(SPRING[1] * (1 - left))
-      spring?.scale.setY(left)
-    }
-    return { head, press }
+    return { head }
   }
   const stopper = group(cylinder(0.0045, 0.005, MATERIAL.rubber, 0, -0.0025, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0015, 0))
   stopper.position.set(0, -0.0205, 0.0634)
   head.add(stopper, cylinder(0.0085, 0.006, MATERIAL.steel, 0, -0.0155, 0.0634))
-  return { head, stopper }
+  return { head, stopper, hose: real ? [-0.022, 0.0595, 0.0634] : undefined }
+}
+
+/** A head's tube through the clip on its case, and how it slides there when the head goes down. */
+function createHose ([x, y, z]: Point): { tube: THREE.Mesh, follow: (distance: number) => void } {
+  const shape = (distance: number) => {
+    const from = HOME - PLATE + y - distance
+    return createTube([[x, from, z], [x, from + 0.02, z], [x * 0.4, 0.437 - distance * 0.15, 0.032], [0, 0.45, -0.006], [0, 0.4515, -0.03], [0.006, 0.463, -0.075], [0.016, 0.49, -0.115]], 0.003)
+  }
+  const tube = mesh(shape(0), MATERIAL.tube)
+  let at = 0
+  const follow = (distance: number) => {
+    if (Math.abs(distance - at) > 0.0001) {
+      at = distance
+      tube.geometry.dispose()
+      tube.geometry = shape(distance)
+    }
+  }
+  return { tube, follow }
+}
+
+export interface CablesObject { object: THREE.Group, plug: (corded: boolean) => void }
+
+/** What snaps into the table's frame behind a place: the holder with the place's name and, ``plug``ged, the two cables from a module's
+ * sockets down through it. It stands as the place's module does. Nothing without the CAD's holder. */
+export function createCables (place: Place): CablesObject {
+  const object = group(...(parts.get('cable-holder') ?? []).filter(({ name }) => name === 'base' || name === `name-${place}`).map(({ geometry, material: own }) => mesh(geometry, own!)))
+  if (object.children.length === 0) {
+    return { object, plug: () => undefined }
+  }
+  const cord = (socket: number, held: number, radius: number, z: number, of: THREE.Material) => mesh(createTube([
+    [socket, 0.056, -0.212], [socket, 0.056, -0.235], [(socket + held) / 2, 0.047, -0.29], [held, 0.012, z - 0.004],
+    [held, -0.0195, z], [held, -0.0595, z], [held, -0.12, z], [held, -0.42, z + 0.004],
+  ], radius), of)
+  const cords = group(cord(0.028, 0.0236, 0.003, -0.3284, MATERIAL.network), cord(-0.024, -0.0273, 0.0042, -0.3295, MATERIAL.cord))
+  object.add(cords)
+  const plug = (corded: boolean) => {
+    cords.visible = corded
+  }
+  plug(false)
+  return { object, plug }
 }
 
 /** The electrical box at a module's back, behind its clear door, and below it the network socket and the power inlet. */
@@ -285,10 +323,11 @@ export function createModule (kind: Kind): ModuleObject {
   if (kind === 'inspection' && parts.has('camera-module')) { // one box with its Pi and the camera, on a profile: no case, no electrical box, and nothing moves
     return { kind, object: group(part('camera-module', () => group())), down: () => undefined }
   }
-  const { head, stopper, press } = createHead(kind)
+  const { head, stopper, hose } = createHead(kind)
+  const { tube, follow } = hose ? createHose(hose) : {}
   const down = (distance: number) => {
     head.position.y = HOME - PLATE - distance
-    press?.(distance)
+    follow?.(distance)
   }
   down(0)
   const object = group(
@@ -296,6 +335,7 @@ export function createModule (kind: Kind): ModuleObject {
     part('case-top', () => box(0.206, 0.318, 0.206, MATERIAL.dark, 0, 0.261, -0.105, 0.004)),
     createElectrics(),
     head,
+    ...(tube ? [tube, part(kind === 'filling' ? 'tube-clip' : 'tube-clip-open', () => group())] : []),
   )
   return { kind, object, down, stopper }
 }
@@ -513,7 +553,7 @@ export function createNest (finished: boolean): NestObject {
       vial.visible = i >= from && i < to
     }
   }
-  return { object: group(part('nest-pedestal', plainPedestal), part('nest', plainNest), ...vials), show }
+  return { object: group(part('nest-pedestal', plainPedestal), part('nest', plainNest), part('nest-spring', () => group()), ...vials), show }
 }
 
 export function createBin (): THREE.Group {
