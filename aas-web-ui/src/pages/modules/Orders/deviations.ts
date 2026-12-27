@@ -1,18 +1,10 @@
-// An order's deviations and their recovery (plan D66): what the order manager keeps of each, in words.
+// An order's deviations (plan D66): what the order manager keeps of each, in words.
 import type { Order } from './orders'
 import { shortName } from './orders'
 
-export interface Recovery {
-  process?: string
-  inPlace: boolean
-  steps: string[]
-  result: 'Planned' | 'Declined' | 'Running' | 'Succeeded' | 'Failed'
-  plannedAt?: string
-  approvedAt?: string
-  startedAt?: string
-  endedAt?: string
-}
-/** How it was closed, where not by a recovery of its own: by a person, with a reason, or with another deviation's recovery. */
+/** Of one put right by itself, before the line was brought back as a whole (D88). */
+export interface OwnRecovery { result: string, approvedAt?: string, endedAt?: string }
+/** How it was closed: with a recovery (its id), or by a person, with a reason. */
 export interface Closure { at: string, reason?: string, stillOpen?: string[], closedWith?: string }
 export interface Deviation {
   id: string
@@ -27,32 +19,13 @@ export interface Deviation {
   callStatus?: string
   error?: string
   message?: string
-  recovery?: Recovery | null
+  recovery?: OwnRecovery | null
   closure?: Closure | null
 }
 
 export const deviationColor: Record<string, string> = { Open: 'error', Approved: 'info', Closed: 'success' }
 
 export const openDeviations = (order: Order) => (order.deviations ?? []).filter(d => d.state !== 'Closed')
-export const recovering = (order: Order) => (order.deviations ?? []).some(d => d.recovery?.result === 'Running')
-
-/** What each capability of a recovery does, to the person who approves it; one not named here shows by its name. */
-const WORDS: Record<string, string> = {
-  Clearing: 'clear its fault', Resetting: 'reset', Starting: 'start', Stopping: 'stop', StoppingInMaintenance: 'stop',
-  ToMaintenance: 'take out of production', ToProduction: 'return to production',
-  OccupyingInMaintenance: 'reserve for this recovery', Occupying: 'reserve for this recovery', Releasing: 'free again',
-  MoveToServicePoint: 'MOVE to the service point', RemoveUnit: 'take the unit off by hand at the service point',
-  RemoveUnitInPlace: 'take the unit off by hand WHERE THE SHUTTLE STANDS', ClearFault: 'put the fault right at the machine',
-}
-export interface Step { resource: string, text: string, kind: 'person' | 'motion' | 'command' }
-export function step (text: string): Step {
-  const [resource = '', capability = ''] = text.split(': ')
-  return {
-    resource,
-    text: WORDS[capability] ?? capability,
-    kind: capability.startsWith('RemoveUnit') || capability === 'ClearFault' ? 'person' : (capability.startsWith('Move') ? 'motion' : 'command'),
-  }
-}
 
 /** What failed, in one line: the step and where. A unit that a stop or an abort of the run halted did not fail. */
 export function causeText (d: Deviation): string {
@@ -70,6 +43,10 @@ export const reasonText = (d: Deviation) => [d.error, d.message, d.callStatus].f
 /** How a closed one was closed, `at` being the time as shown. */
 export function closureText (d: Deviation, order: Order, at: (time?: string) => string): string {
   if (d.closure?.closedWith) {
+    const [by, number] = d.closure.closedWith.split('/recoveries/')
+    if (number) {
+      return `Closed ${at(d.closure.at)}, once the line was brought back${by === order.id ? '' : ` for ${shortName(by)}`}`
+    }
     const other = (order.deviations ?? []).find(o => o.id === d.closure!.closedWith)
     return `Closed ${at(d.closure.at)} with the recovery of: ${other ? `${causeText(other)}, ${at(other.raisedAt)}` : shortName(d.closure.closedWith)}`
   }

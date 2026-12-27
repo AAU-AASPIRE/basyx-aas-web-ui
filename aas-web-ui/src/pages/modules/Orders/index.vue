@@ -417,7 +417,8 @@
             <div v-if="current.state === 'ChangingOver'" class="text-body-medium mt-1">The operator's page has these steps.</div>
           </div>
 
-          <DeviationsPanel :allowed="idle" :order="current" @changed="load" />
+          <RecoveryPanel :key="current.number" :allowed="idle" :order="current" @changed="load" />
+          <DeviationsPanel :order="current" @changed="load" />
 
           <v-row>
             <v-col cols="12" md="5">
@@ -477,7 +478,7 @@
 
     <v-dialog v-model="abortOpen" max-width="420">
       <v-card :title="`Abort ${aborting?.idShort}?`">
-        <v-card-text>Its units still running are stopped, and the order ends Aborted.</v-card-text>
+        <v-card-text>{{ aborting?.state === 'Interrupted' ? `The ${toCome(aborting)} units still to be made are not made` : 'Its units still running are stopped' }}, and the order ends Aborted.</v-card-text>
 
         <v-card-actions>
           <v-spacer />
@@ -496,11 +497,13 @@
   import { useAASHandling } from '@/composables/AAS/AASHandling'
   import * as line from '@/composables/OrderManager'
   import { RESULTS } from '@/composables/OrderManager'
-  import { openDeviations, recovering } from './deviations'
+  import { openDeviations } from './deviations'
   import DeviationsPanel from './DeviationsPanel.vue'
   import * as api from './orders'
-  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, traceRange, unitColor, when, WORKING } from './orders'
+  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, toCome, traceRange, unitColor, when, WORKING } from './orders'
   import QueuePanel from './QueuePanel.vue'
+  import { recovering } from './recovery'
+  import RecoveryPanel from './RecoveryPanel.vue'
 
   defineOptions({ inheritAttrs: false, moduleTitle: 'Orders', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
@@ -537,7 +540,7 @@
     if (!open) aborting.value = null
   } })
   const shown = computed(() => orderList.value.filter(o => filter.value === 'all' || WORKING.has(o.state) || ['Checked', 'Queued'].includes(o.state) || openDeviations(o).length > 0).toReversed())
-  const idle = computed(() => !orderList.value.some(o => ACTIVE.has(o.state) || recovering(o)))
+  const idle = computed(() => !orderList.value.some(o => (ACTIVE.has(o.state) && o.state !== 'Interrupted') || recovering(o))) // nothing runs
   const current = computed(() => orderList.value.find(o => o.number === selected.value))
   const names = computed(() => new Map(productList.value.map(p => [p.id, p.name])))
 

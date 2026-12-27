@@ -1,6 +1,7 @@
 // The order manager's client side (aaspire-tools modorder, plan D56): its HTTP API behind /api/order-manager.
 
 import type { Deviation } from './deviations'
+import type { Question, Recovery } from './recovery'
 import type { Changeover } from '@/composables/OrderManager'
 import { call } from '@/composables/OrderManager'
 
@@ -35,6 +36,7 @@ export interface Order {
   outcome?: 'Fulfilled' | 'NotFulfilled' | null
   late?: boolean | null
   deviations?: Deviation[]
+  recoveries?: Recovery[]
   configuration?: string | null
   position?: number | null
   changeover?: Changeover
@@ -67,30 +69,38 @@ export const products = () => call<Product[]>('GET', 'products')
 export const orders = () => call<Order[]>('GET', 'orders')
 export const units = (order: number) => call<Unit[]>('GET', `orders/${order}/units`)
 export const submit = (request: OrderRequest) => call<Order>('POST', 'orders', request)
-export const command = (order: number, name: 'release' | 'hold' | 'unhold' | 'abort') => call<Order>('POST', `orders/${order}/${name}`)
+/** `continue`: the units still to be made of an interrupted order. */
+export type Command = 'release' | 'hold' | 'unhold' | 'abort' | 'continue'
+export const command = (order: number, name: Command) => call<Order>('POST', `orders/${order}/${name}`)
 
-/** Plan a deviation's recovery (D66 (5)); nothing moves until it is approved. `inPlace`: the unit removed where its carrier stands. */
-export const recover = (order: number, deviation: string, inPlace = false) => call<Order>('POST', `orders/${order}/recovery`, { deviation, inPlace })
+/** Bring the whole line back to where an order starts from (D88). While the order runs no more of its units begin; `stop`: those
+ * that run are stopped too. */
+export const recover = (order: number, stop = false) => call<Order>('POST', `orders/${order}/recovery`, { stop })
+/** What a person is asked before it is planned. */
+export const question = (order: number) => call<Question>('GET', `orders/${order}/recovery`)
+/** Plan it from where the person says the units are; nothing moves until it is approved. `inPlace`: they are removed where they stand. */
+export const planRecovery = (order: number, units: { unit: string, heldBy: string | null }[], leftOut: string[], inPlace: boolean) => call<Order>('POST', `orders/${order}/recovery/plan`, { units, leftOut, inPlace })
 /** Approve the recovery planned at `plannedAt`, the one the person saw. */
-export const approve = (order: number, deviation: string, plannedAt: string) => call<Order>('POST', `orders/${order}/recovery/approve`, { deviation, plannedAt })
+export const approve = (order: number, plannedAt: string) => call<Order>('POST', `orders/${order}/recovery/approve`, { plannedAt })
+export const decline = (order: number) => call<Order>('POST', `orders/${order}/recovery/decline`, {})
+export const stopRecovery = (order: number) => call<Order>('POST', `orders/${order}/recovery/stop`, {})
 /** What of a deviation is not in order now, in words. */
-export const unresolved = (order: number, deviation: string) => call<{ unresolved: string[] }>('POST', `orders/${order}/recovery/unresolved`, { deviation })
+export const unresolved = (order: number, deviation: string) => call<{ unresolved: string[] }>('POST', `orders/${order}/deviation/unresolved`, { deviation })
 /** Close a deviation that no longer applies, without a recovery; `unresolved` is what the person was shown. */
-export const close = (order: number, deviation: string, reason: string, unresolved: string[]) => call<Order>('POST', `orders/${order}/recovery/close`, { deviation, reason, unresolved })
-export const decline = (order: number, deviation: string) => call<Order>('POST', `orders/${order}/recovery/decline`, { deviation })
+export const close = (order: number, deviation: string, reason: string, unresolved: string[]) => call<Order>('POST', `orders/${order}/deviation/close`, { deviation, reason, unresolved })
 
 /** The states an order moves through (modorder's order.py), and those it has ended in. */
-export const ACTIVE = new Set(['ChangingOver', 'Scheduled', 'Released', 'Running', 'Held'])
+export const ACTIVE = new Set(['ChangingOver', 'Scheduled', 'Released', 'Running', 'Held', 'Interrupted'])
 export const WORKING = new Set(['Created', 'Planning', ...ACTIVE])
 export const ENDED = new Set(['Finished', 'Refused', 'Aborted'])
 
 export const stateColor: Record<string, string> = {
   Created: 'secondary', Planning: 'info', Checked: 'primary', Queued: 'primary', ChangingOver: 'warning', Scheduled: 'info', Released: 'info', Running: 'success',
-  Held: 'warning', Finished: 'success', Refused: 'error', Aborted: 'error',
+  Held: 'warning', Interrupted: 'warning', Finished: 'success', Refused: 'error', Aborted: 'error',
 }
 export const stateIcon: Record<string, string> = {
   Created: 'mdi-clipboard-outline', Planning: 'mdi-sitemap-outline', Checked: 'mdi-clipboard-check-outline',
-  Queued: 'mdi-tray-full', ChangingOver: 'mdi-swap-horizontal', Scheduled: 'mdi-calendar-clock', Released: 'mdi-send', Running: 'mdi-play-circle', Held: 'mdi-pause-circle',
+  Queued: 'mdi-tray-full', ChangingOver: 'mdi-swap-horizontal', Scheduled: 'mdi-calendar-clock', Released: 'mdi-send', Running: 'mdi-play-circle', Held: 'mdi-pause-circle', Interrupted: 'mdi-alert-octagon',
   Finished: 'mdi-check-circle', Refused: 'mdi-close-circle', Aborted: 'mdi-stop-circle',
 }
 
@@ -125,6 +135,9 @@ export function samplingText (s: Sampling | undefined): string {
   }
   return `${Math.round(s.rate * 100)} % (${s.method === 'Random' ? `random, seed ${s.seed}` : 'evenly spread'})`
 }
+
+/** How many of an order's units are still to be begun. */
+export const toCome = (order: Order) => order.quantity - (order.progress.admitted ?? 0)
 
 /** The order's units done so far, as a share of its quantity. */
 export function done (order: Order): number {
