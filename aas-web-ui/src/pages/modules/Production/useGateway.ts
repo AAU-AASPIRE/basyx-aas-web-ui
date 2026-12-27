@@ -13,6 +13,9 @@ const view = ref<LineView>()
 const connected = ref(false)
 const error = ref('')
 const sending = ref('')
+/** Who gives the commands from this tab; kept until it is closed, so the next person does not order in this one's name. */
+const by = ref(sessionStorage.getItem('production.by') ?? '')
+watch(by, name => sessionStorage.setItem('production.by', name))
 let users = 0
 let missed = 0
 let reading: Promise<void> | undefined
@@ -56,7 +59,7 @@ export function useGateway () {
       : `${body.to === 'service' ? 'to service' : 'back in service'} ${body.shuttle}`))
     sending.value = name
     try {
-      const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: BY, ...body }) })
+      const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: by.value.trim() || BY, ...body }) })
       const entry = await answer.json() as CommandEntry
       await read()
       return entry
@@ -89,6 +92,12 @@ export function useGateway () {
     return send('/line/skill', { agent, skill: name, why, arguments: args })
   }
 
+  /** One module let into the line again after it was plugged in or had a fault (``recover``: it homes its axis), taken out of
+   * the line for a person, or given back. Not under the behaviour tree: there the order's recovery does it. */
+  function module (agent: string, action: 'recover' | 'take out' | 'put back', why: string) {
+    return send('/line/module', { agent, action, why })
+  }
+
   /** A shuttle out of service back in service: a person cleared it (the isolator, the vial on it) and says so; the
    * table's transport agent's order, in any state of the line (it waits a few seconds for the person's hands).
    * ``toService``: to where a person takes it off the table, once it carries no unit. */
@@ -116,5 +125,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, shuttle, confirm }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, module, shuttle, confirm, by }
 }

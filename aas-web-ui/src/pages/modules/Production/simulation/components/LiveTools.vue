@@ -30,6 +30,8 @@
 
       <v-card-text v-if="modules.length === 0">No module is placed on this table yet.</v-card-text>
 
+      <ModulesCard />
+
       <v-divider />
 
       <v-card-text>
@@ -62,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+  import ModulesCard from '../../components/ModulesCard.vue'
   import RejectCard from '../../components/RejectCard.vue'
   import ShuttlesCard from '../../components/ShuttlesCard.vue'
   import StockCard from '../../components/StockCard.vue'

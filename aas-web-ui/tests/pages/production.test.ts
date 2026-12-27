@@ -2,7 +2,7 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { batchLabel, followed, HELP, inspectionMachine, lastReason, machineChips, machinesSummary, machineState, notFollowed, notReady, orderLabel, shuttleRows, startLabel, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
+import { batchLabel, followed, HELP, inspectionMachine, lastReason, machineChips, machinesSummary, machineState, moduleOrder, notFollowed, notReady, orderLabel, shuttleRows, startLabel, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -485,6 +485,16 @@ describe('Production: the shuttles back in service', () => {
     expect(rows[1].where).toBe('60, 180 mm · 90° · OBSTACLE')
     expect(rows[2].where).toBe('not on the table')
     expect(shuttleRows([{ id: 1, name: 'PlanarShuttle1', state: 'Idle' }]).map(row => row.state)).toEqual(['Idle'])
+  })
+
+  it('offers a person what one module needs: to be let in, given back, or taken out', () => {
+    const machine = { agent: 'stopperingmodule', kind: 'resource', state: 'Execute' }
+    expect(moduleOrder(machine)).toBe('take out')
+    expect(moduleOrder({ ...machine, state: 'Aborted' })).toBe('recover')
+    expect(moduleOrder({ ...machine, waits_for_reset: true })).toBe('recover')
+    expect(moduleOrder({ ...machine, state: 'Aborted', taken_out: true })).toBe('put back')
+    expect(moduleOrder({ ...machine, state: 'Aborted', connected: false })).toBeUndefined()
+    expect(moduleOrder({ agent: 'transport', kind: 'transport', state: 'Aborted' })).toBeUndefined()
   })
 
   it('tells a shuttle on its way to the place for service from one that can be taken off there', () => {

@@ -271,6 +271,18 @@ export function machineState (machine: Pick<Machine, 'state' | 'connected' | 'wa
   return machine.waits_for_reset ? 'waits for a reset' : (machine.state ?? 'no state')
 }
 
+/** What a person can do for one module, by its state: let it into the line (it homes its axis), give it back to the line, or
+ * take it out for themselves. Nothing while it is unplugged. */
+export function moduleOrder (machine: Machine): 'recover' | 'put back' | 'take out' | undefined {
+  if (machine.kind !== 'resource' || machine.connected === false) {
+    return undefined
+  }
+  if (machine.taken_out) {
+    return 'put back'
+  }
+  return machine.waits_for_reset || ['Aborted', 'Stopped', 'Idle', 'Complete'].includes(machine.state ?? '') ? 'recover' : 'take out'
+}
+
 /** Under the behaviour tree: the machines a unit could not use now. */
 export function notReady (machines: Machine[]): Machine[] {
   return machines.filter(machine => machine.available === false)
