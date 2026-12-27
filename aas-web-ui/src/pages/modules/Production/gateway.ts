@@ -114,10 +114,10 @@ export interface Stock {
 
 /** The nests the robots pick from and place in, by the name a stock gives (``NESTS``). */
 export const NESTS: Record<string, string> = {
-  'vial-18': '12 vials, 18 mm',
-  'vial-10': '21 vials, 10 mm',
-  'syringe': '21 prefilled syringes',
-  'cartridge': '21 cartridges',
+  'vial-18': '25 big vials, 19 mm',
+  'vial-10': '25 small vials, 12 mm',
+  'syringe': '25 prefilled syringes',
+  'cartridge': '25 cartridges',
 }
 
 /** One stock of one machine, as the stock card lists it. */
