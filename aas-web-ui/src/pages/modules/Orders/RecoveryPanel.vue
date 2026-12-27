@@ -183,7 +183,7 @@
       </template>
 
       <template v-else>
-        <div v-if="r" class="text-body-medium mb-2">{{ ENDINGS[r.result] }}<template v-if="r.endedAt"> {{ when(r.endedAt) }}</template><template v-if="r.reasons.length > 0">: {{ r.reasons.join('; ') }}</template></div>
+        <div v-if="r" class="text-body-medium mb-2">{{ ended(r) }}</div>
         <div v-if="interrupted" class="text-body-medium mb-2">{{ toCome(order) }} of {{ order.quantity }} units are still to be made.</div>
 
         <div class="d-flex ga-2 flex-wrap">
@@ -213,7 +213,7 @@
 
 <script setup lang="ts">
   import type { Order } from './orders'
-  import type { Question } from './recovery'
+  import type { Question, Recovery } from './recovery'
   import { openDeviations } from './deviations'
   import * as api from './orders'
   import { shortName, toCome, when } from './orders'
@@ -225,6 +225,7 @@
 
   const GONE = ''
   const ENDINGS: Record<string, string> = { Succeeded: 'The line was brought back', Failed: 'The last recovery did not end as planned', Declined: 'The last plan was declined' }
+  const ended = (of: Recovery) => [ENDINGS[of.result], of.endedAt && when(of.endedAt), of.reasons.length > 0 && `(${of.reasons.join('; ')})`].filter(Boolean).join(' ')
   const icons = { person: 'mdi-account-hard-hat', motion: 'mdi-arrow-right-bold', command: 'mdi-cog-outline' }
 
   const busy = ref(false), again = ref(false), inPlace = ref(false)

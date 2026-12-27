@@ -432,7 +432,7 @@
                   size="x-small"
                 >
                   <div class="text-body-medium"><strong>{{ entry.state }}</strong> <span class="text-body-small text-medium-emphasis">{{ when(entry.at) }}</span></div>
-                  <div v-if="entry.note" class="text-body-small">{{ entry.note }}</div>
+                  <div v-if="entry.note" class="note text-body-small">{{ entry.note }}</div>
                 </v-timeline-item>
               </v-timeline>
             </v-col>
@@ -694,6 +694,8 @@
 </script>
 
 <style scoped>
+/* A note names an AAS by its id: it breaks anywhere, else it runs into the units. */
+.note { overflow-wrap: anywhere; }
 .orders tbody tr { cursor: pointer; }
 .orders tbody tr.chosen { background: rgba(var(--v-theme-primary), 0.08); }
 .units td { white-space: nowrap; }
