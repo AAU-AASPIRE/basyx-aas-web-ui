@@ -15,7 +15,7 @@
     <v-card class="pa-3" variant="outlined">
       <template v-if="r?.result === 'Waiting'">
         <v-progress-linear class="mb-2" indeterminate />
-        <div class="text-body-medium">No more units begin. {{ running ? `${running} still on the line may end.` : 'The last ones end.' }} Then you say where the others are.</div>
+        <div class="text-body-medium">No more units begin. {{ running ? `${running} still on the line may end; if what failed stands in their way, stop them too.` : 'The last ones end.' }} Then you say where the others are.</div>
 
         <v-btn
           class="mt-2"
