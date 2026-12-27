@@ -1,5 +1,5 @@
 import type { Kind, LineConfig, LineModule, Place } from './engine/config'
-import type { Message, RunLog, RunResult, ShuttleMove, StationStep, UnitLog } from './engine/run'
+import type { Message, ModuleStep, RunLog, RunResult, ShuttleMove, UnitLog } from './engine/run'
 import type { Motion } from './engine/table'
 import type { Real } from './useField'
 import { lineRequest } from './agents'
@@ -30,12 +30,12 @@ export const STARTS = 48
 export const HOMES = 9
 
 export interface Said { text: string, wrong?: boolean }
-interface Station { id: string, kind: Kind, steps: StationStep[] }
+interface ModuleSteps { id: string, kind: Kind, steps: ModuleStep[] }
 /** What is new up to ``t``. */
 export interface LiveRow {
   t: number
   units?: UnitLog[]
-  stations?: Station[]
+  moduleSteps?: ModuleSteps[]
   moves?: [shuttle: number, index: number, move: ShuttleMove][]
   messages?: Message[]
   modules?: ModuleChange[]
@@ -71,7 +71,7 @@ export function changeAt ({ modules = [] }: RunLog, id: string, t: number): Modu
 /** Every module that has been on the line up to ``t``: at its place, or (``out``) unplugged from it. */
 export interface Standing extends LineModule { id: string, out: boolean, state: ModuleState, since: number }
 export function standingAt (log: RunLog, t: number): Standing[] {
-  return log.stations.flatMap(({ id, kind }) => {
+  return log.moduleSteps.flatMap(({ id, kind }) => {
     const change = changeAt(log, id, t)
     const place = change && placeOf(kind, change.dock)
     return change && place ? [{ id, kind, place, state: change.state, since: change.t, out: change.state === 'unplugged' }] : []
@@ -80,7 +80,7 @@ export function standingAt (log: RunLog, t: number): Standing[] {
 
 /** A log with nothing in it yet. */
 export function emptyLog ({ shuttles, motion, problems }: Began): RunLog {
-  return { docks: {}, problems, messages: [], units: [], stations: [], shuttles: shuttles.map(shuttle => ({ ...shuttle, moves: [] })), motion, modules: [] }
+  return { docks: {}, problems, messages: [], units: [], moduleSteps: [], shuttles: shuttles.map(shuttle => ({ ...shuttle, moves: [] })), motion, modules: [] }
 }
 
 /** The log with a row added: a new one, whose long lists are the old one's, longer. */
@@ -95,11 +95,11 @@ export function grow (log: RunLog, row: LiveRow): RunLog {
   if (row.modules) {
     next.modules = [...log.modules ?? [], ...row.modules]
   }
-  if (row.stations) {
-    next.stations = [...log.stations]
-    for (const { id, kind, steps } of row.stations) {
-      const i = next.stations.findIndex(station => station.id === id)
-      next.stations[i === -1 ? next.stations.length : i] = { id, kind, steps, place: PLACE_NAMES[0]! }
+  if (row.moduleSteps) {
+    next.moduleSteps = [...log.moduleSteps]
+    for (const { id, kind, steps } of row.moduleSteps) {
+      const i = next.moduleSteps.findIndex(module => module.id === id)
+      next.moduleSteps[i === -1 ? next.moduleSteps.length : i] = { id, kind, steps, place: PLACE_NAMES[0]! }
     }
   }
   for (const [id, i, move] of row.moves ?? []) {
@@ -118,13 +118,13 @@ export function grow (log: RunLog, row: LiveRow): RunLog {
   return atTheirPlaces(next)
 }
 
-/** Its stations where their modules stand last. */
+/** Its modules at the places where they stand last. */
 export function atTheirPlaces (log: RunLog): RunLog {
   return {
     ...log,
-    stations: log.stations.map(station => {
-      const change = changeAt(log, station.id, Infinity)
-      return { ...station, place: (change && placeOf(station.kind, change.dock)) ?? station.place }
+    moduleSteps: log.moduleSteps.map(module => {
+      const change = changeAt(log, module.id, Infinity)
+      return { ...module, place: (change && placeOf(module.kind, change.dock)) ?? module.place }
     }),
   }
 }

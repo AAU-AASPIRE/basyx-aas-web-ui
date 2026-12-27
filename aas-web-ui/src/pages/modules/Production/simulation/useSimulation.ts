@@ -6,7 +6,7 @@ import type { RealLine } from './useRealLine'
 import type { Drag, Shown, View } from './view'
 import type { InjectionKey } from 'vue'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { kind, label, pose } from '../../Configurator/model'
+import { inStorage, kind, label, pose } from '../../Configurator/model'
 import { moduleKind } from '../frames'
 import { liveEndpoints } from '../live'
 import { useLine } from '../useLine'
@@ -42,6 +42,8 @@ export const CHECKS: Record<Real, { seeds: number, lines: number, enough: number
 /** So long a line has to stay as it is before a service runs it, and so long until a service that was not there is asked again. */
 const SETTLES = 600
 const AGAIN = 20_000
+/** How far behind a run that is still being computed it is shown, s: it comes in pieces, and is shown without halting. */
+const LAG = 1.5
 /** So long after it was asked for a mixed line takes in the real modules that answer. */
 const MIXES = 40_000
 const STORED = 'production.simulation'
@@ -63,7 +65,7 @@ const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '
 const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
-/** What the simulated line is (Kritzinger et al., 2018): simulated only, or some of its stations following their real ones or being them. */
+/** What the simulated line is (Kritzinger et al., 2018): simulated only, or some of its modules following their real ones or being them. */
 export const MODES = { simulation: 'Simulation', mixed: 'Mixed' }
 /** ``shadow``: the live view, the real line only watched. */
 export type Mode = keyof typeof MODES | 'shadow'
@@ -154,7 +156,7 @@ function createSimulation () {
   const realModules = shallowRef<Shown[]>([])
   /** All that is known of the real line, while the live view gathers it. */
   const realLine = shallowRef<RealLine>()
-  /** The windows open over the picture, the last one on top: a station's (its AAS) or a shuttle's (its number); ``at``: where it was asked for. */
+  /** The windows open over the picture, the last one on top: a module's (its AAS) or a shuttle's (its number); ``at``: where it was asked for. */
   const windows = ref<{ id: string | number, at?: { x: number, y: number } }[]>([])
   function openWindow (id: string | number, at?: { x: number, y: number }) {
     const open = windows.value.find(window => window.id === id)
@@ -342,7 +344,7 @@ function createSimulation () {
       say('The line is running live: end that run first', true)
       return
     }
-    const standing = realLine.value ? modulesOf(realLine.value.stations.value) : [] // as they are plugged in now, which the AASs may not have yet
+    const standing = realLine.value ? modulesOf(realLine.value.modules.value) : [] // as they are plugged in now, which the AASs may not have yet
     const modules = followAll(standing.length > 0 ? standing : result.config.modules, field.reals.value)
     shadowing.value = false
     use({ ...result.config, name: 'With the real modules', modules })
@@ -351,7 +353,7 @@ function createSimulation () {
   }
 
   const mode = computed<Mode>(() => shadowing.value ? 'shadow' : (line.value.modules.some(({ source }) => source) ? 'mixed' : 'simulation'))
-  /** Mixed is asked for: until when stations are paired with the real ones as these answer, one after the other, and the line so made. */
+  /** Mixed is asked for: until when modules are paired with the real ones as these answer, one after the other, and the line so made. */
   let mixing = 0
   let mixed: LineConfig | undefined
   function setMode (wanted: Mode) {
@@ -389,7 +391,7 @@ function createSimulation () {
       return
     }
     const placed = fromAas()
-    const standing = 'config' in placed ? placed.config.modules : [] // which real one stands at a station's place
+    const standing = 'config' in placed ? placed.config.modules : [] // which real one stands at a module's place
     const known = line.value.modules.map(module => ({ ...module, aas: module.aas ?? standing.find(({ kind, place }) => kind === module.kind && place === module.place)?.aas }))
     const modules = followAll(known, field.reals.value)
     const many = modules.filter(({ source }) => source).length
@@ -412,6 +414,8 @@ function createSimulation () {
   /** One run in full, to be played. */
   const played = shallowRef<RunResult>()
   const playedBy = ref<Engine>('model')
+  /** The run played is still being computed: it grows. */
+  const growing = ref(false)
   const problems = ref<string[]>([])
   /** What the line comes to: the runs of its own control as far as they are there, else the model's. */
   const outcome = shallowRef<Outcome>()
@@ -433,6 +437,7 @@ function createSimulation () {
     stopReal.abort()
     stopReal = new AbortController()
     ran.value = false
+    growing.value = false
     played.value = undefined
     outcome.value = undefined
     quick.value = undefined
@@ -471,10 +476,28 @@ function createSimulation () {
       return
     }
     const runs: RunResult[] = []
+    /** The run played from its beginning, instead of the quick model's. */
+    const show = (result: RunResult) => {
+      played.value = result
+      playedBy.value = by
+      if (!live.run.value) {
+        time.value = 0
+      }
+    }
     try {
       await real[by].runs(config, seedsOf(config, SEEDS).map(({ seed }) => seed), {
         log: [1],
         signal,
+        soFar: result => {
+          if (old()) {
+            return
+          }
+          if (!growing.value) {
+            show(result)
+            growing.value = true
+          }
+          played.value = result
+        },
         each: result => {
           if (old()) {
             return
@@ -482,11 +505,11 @@ function createSimulation () {
           runs.push(result)
           running.value = { done: runs.length, of: SEEDS }
           if (result.log) {
-            played.value = result
-            playedBy.value = by
-            if (!live.run.value) {
-              time.value = 0
+            if (!growing.value) {
+              show(result)
             }
+            played.value = result // watched from its beginning, it goes on where it is
+            growing.value = false
           }
           if (runs.length > 1) { // one alone says nothing of how far they spread
             outcome.value = gather(config, runs.toSorted((a, b) => a.seed - b.seed), by)
@@ -505,6 +528,7 @@ function createSimulation () {
     } finally {
       if (!old()) {
         running.value = undefined
+        growing.value = false
       }
     }
   }
@@ -515,7 +539,7 @@ function createSimulation () {
       if (old()) {
         return
       }
-      if (playedBy.value === 'model' || !running.value?.done) {
+      if (!growing.value && (playedBy.value === 'model' || !running.value?.done)) {
         played.value = first!.log ? first : undefined
         playedBy.value = 'model'
       }
@@ -746,7 +770,7 @@ function createSimulation () {
       says.push(`At none of the places: ${result.left.join(', ')}`)
     }
     // Placed on the table, but not among the line's parts: left out, as on the other pages.
-    const strangers = aas.models.value.filter(model => kind(model) === 'Module' && aas.modules.value.every(({ id }) => id !== model.shell.id) && pose(model, aas.table.value!) && moduleKind(label(model.shell)))
+    const strangers = aas.models.value.filter(model => kind(model) === 'Module' && !inStorage(model) && aas.modules.value.every(({ id }) => id !== model.shell.id) && pose(model, aas.table.value!) && moduleKind(label(model.shell)))
     if (aas.line.value && strangers.length > 0) {
       says.push(`Not a part of ${label(aas.line.value.shell)}: ${strangers.map(model => label(model.shell)).join(', ')}`)
     }
@@ -772,6 +796,8 @@ function createSimulation () {
       time.value = live.following.value ? follow(time.value, span.value, passed, speed.value) : Math.min(span.value, time.value + passed * speed.value)
     } else if (live.run.value && time.value >= span.value) {
       playing.value = false // it was watched to its end
+    } else if (growing.value && !live.run.value) {
+      time.value += passed * Math.min(speed.value, Math.max(0, span.value - time.value) / LAG) // to where it is computed, and on with it
     } else {
       time.value = time.value >= span.value ? 0 : Math.min(span.value, time.value + passed * speed.value)
     }
@@ -841,7 +867,7 @@ function createSimulation () {
   return {
     line, past, selected, view, said, hint, names, freePlaces, say, change, rename, use, undo, addModule, changeModule, moveModule, removeModule, over, drop,
     engine, engineFor, service, findService, running, trouble, ran, simulate, rest,
-    played, playedBy, problems, outcome, quick, ideas, useIdea,
+    played, playedBy, growing, problems, outcome, quick, ideas, useIdea,
     kept, keptBy, keptEngines, keptLack, measure, keep, unkeep, runKept,
     wanted, progress, found, candidates, look, stopLooking,
     readAas, reading: aas.loading, fromAas,

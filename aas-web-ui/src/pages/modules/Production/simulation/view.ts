@@ -1,5 +1,6 @@
 import type { Kind, Place, Source } from './engine/config'
-import type { RunLog, StationStep, UnitLog } from './engine/run'
+import type { ModuleStep, RunLog, UnitLog } from './engine/run'
+import type { Hand, Stop } from './hands'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
 import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
@@ -12,7 +13,7 @@ import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { createBin, createCables, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { createBin, createCables, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -101,8 +102,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   const orbit = new OrbitControls(camera, canvas)
   Object.assign(orbit, { enableDamping: true, dampingFactor: 0.12, maxPolarAngle: 1.45, minDistance: 0.8, maxDistance: 7 })
   let turned = false // by hand: the view is then left as it is
+  let held = false // by the mouse or a finger; a click alone turns nothing
   orbit.addEventListener('start', () => {
-    turned = true
+    held = true
+  })
+  orbit.addEventListener('end', () => {
+    held = false
   })
   /** The picture is drawn at every frame until a second after the last change, so that what glides comes to its end; then now and then
    * only (``STILL``, ms), for what arrives late, such as a texture. */
@@ -111,7 +116,10 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   function stir () {
     awake = performance.now() + 1000
   }
-  orbit.addEventListener('change', stir)
+  orbit.addEventListener('change', () => {
+    turned ||= held
+    stir()
+  })
   let isolator: Isolator | undefined
   let isolated = false
   let background = '#eef1f2'
@@ -310,7 +318,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const shuttle = shuttles[(log.units[Number(vial[1]) - 1]?.shuttle ?? 0) - 1]?.object.position
       return shuttle ? [shuttle.x, 0.13, shuttle.z] : [0.12, 0.13, -0.12]
     }
-    const place = named.get(id)?.place ?? log.stations.find(station => station.id === id)?.place
+    const place = named.get(id)?.place ?? log.moduleSteps.find(module => module.id === id)?.place
     const module = place && modules.get(place)?.object.position
     return module ? [module.x, 0.42, module.z] : DESKS[id]
   }
@@ -397,27 +405,41 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   /** The CAD's tools are not quite where the AASs put the shuttle: it slides there while it stands. */
   function slideAt (log: RunLog, id: string): [number, number] {
-    const station = log.stations.find(station => station.id === id)
+    const module = log.moduleSteps.find(module => module.id === id)
     const dock = changeAt(log, id, time)?.dock ?? log.docks[id]
-    if (!station || !dock) {
+    if (!module || !dock) {
       return [0, 0]
     }
     const [x, y, turn] = dock
-    const [toolX, toolY] = underTool((log.modules && placeOf(station.kind, dock)) ?? station.place)
+    const [toolX, toolY] = underTool((log.modules && placeOf(module.kind, dock)) ?? module.place)
     return turn === 0 ? [0, toolY - y / 1000] : [toolX - x / 1000, 0]
   }
 
   /** Of a live run nothing is known before it begins, so a hand cannot be on its way in time: it goes after where it should be. */
   const handsAt: Partial<Record<RobotName, { at: Point, time: number }>> = {}
-  function goAfter (name: RobotName, at: Point): Point {
+  function goAfter (name: RobotName, at: Point, now = time): Point {
     const last = handsAt[name]
-    const passed = last ? time - last.time : -1
+    const passed = last ? now - last.time : -1
     if (last && passed >= 0 && passed < 2) {
       const part = 1 - Math.exp(-passed / 0.22)
       at = [lerp(last.at[0], at[0], part), lerp(last.at[1], at[1], part), lerp(last.at[2], at[2], part)]
     }
-    handsAt[name] = { at, time }
+    handsAt[name] = { at, time: now }
     return at
+  }
+
+  /** The holder that each robot last had before it: it keeps to that one while the shuttle leaves. */
+  const cups: Partial<Record<RobotName, Point>> = {}
+  /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its bin), and a point from above. */
+  function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
+    const { nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
+    const { x, z } = SLOTS[count % SLOTS.length]!
+    cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - 0.0148]
+    return {
+      cup: cups[name],
+      nest: name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x],
+      over: ([x, , z]) => [x, 0.2, z],
+    }
   }
 
   /**
@@ -426,20 +448,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
    */
   function moveHand (name: RobotName, handlings: Handling[]) {
     const robot = robots[name]
-    const { rest, nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
-    const up = 0.2
-    const placeOf = (count: number): Point => {
-      const { x, z } = SLOTS[count % SLOTS.length]!
-      return name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x]
-    }
-    const cup: Point = [endX, CUP_HEIGHT, -endY - 0.0148]
-    const over = ([x, , z]: Point): Point => [x, up, z]
+    const { rest } = ROBOTS[name]
     const i = handlings.findIndex(({ to }) => to + 2 > time)
     const now = handlings[i]
     const done = i === -1 ? handlings.length : i
-    const nest = placeOf(done)
+    const { cup, nest, over } = reachesOf(name, done)
     let at: Point = name === 'reject' ? [...rest] : over(nest)
-    const after: Point = name === 'reject' ? [...rest] : over(placeOf(done + 1))
+    const after: Point = name === 'reject' ? [...rest] : over(reachesOf(name, done + 1).nest)
     let holds = false
     let moved = done // vials taken from the nest, or put in it
     if (now) {
@@ -467,13 +482,28 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       nests.unload.show(0, moved > 0 ? (moved - 1) % SLOTS.length + 1 : 0)
     }
     robot.reach(...(played?.log.modules ? goAfter(name, at) : at))
-    robot.grip(holds ? 0 : 1)
-    robot.vial.object.visible = holds
-    robot.vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
+    holdVial(name, holds)
+  }
+  function holdVial (name: RobotName, holds: boolean) {
+    const { grip, vial } = robots[name]
+    grip(holds ? 0 : 1)
+    vial.object.visible = holds
+    vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
+  }
+
+  /** A real robot's hand while nobody tells its joints: on its way through its step (``hands.ts``), else at rest. */
+  function drawHand (name: RobotName, hand: Hand | undefined, now: number) {
+    const { cup, nest, over } = reachesOf(name, 0)
+    const [from, to] = name === 'load' ? [nest, cup] : [cup, nest]
+    const stops: Record<Stop, Point> = { 'rest': ROBOTS[name].rest, from, to, 'over from': over(from), 'over to': over(to) }
+    const [a, b] = [stops[hand?.from ?? 'rest'], stops[hand?.to ?? 'rest']]
+    const part = ease(hand?.part ?? 1)
+    robots[name].reach(...goAfter(name, [lerp(a[0], b[0], part), lerp(a[1], b[1], part), lerp(a[2], b[2], part)], now))
+    holdVial(name, hand?.holds ?? false)
   }
 
   /** What a module's label says: its state while that is not on, else what it does. */
-  function labelModule (place: Place, id: string, step?: StationStep) {
+  function labelModule (place: Place, id: string, step?: ModuleStep) {
     const state = shown.get(place)?.state ?? 'on'
     const { x, z } = modules.get(place)!.object.position
     let [text, mark]: string[] = [STATES[state], markOf(state)]
@@ -519,7 +549,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         label(`shuttle ${track.id}`, 'vial', [String(unit.n)], [x, 0.17, -y])
       }
     }
-    for (const { id, place: last, kind } of log.stations) {
+    for (const { id, place: last, kind } of log.moduleSteps) {
       const place = log.modules ? named.get(id)?.place : last
       const module = place && modules.get(place)
       if (!module) {
@@ -548,6 +578,12 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   function follow (next?: Shadow, moves?: Tracks) {
     if (JSON.stringify(next) !== JSON.stringify(shadow)) { // told ten times a second, also when nothing is another
       stir()
+    }
+    if (shadow && !next && !played) {
+      for (const name of Object.keys(ROBOTS) as RobotName[]) {
+        robots[name].reach(...ROBOTS[name].rest)
+        robots[name].vial.object.visible = false
+      }
     }
     shadow = next
     tracks = moves
@@ -580,11 +616,14 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const { x, z } = module.object.position
       label(`module ${place}`, 'module', [shown.get(place)?.id ?? module.kind, text], [x, 0.44, z], mark)
     }
-    for (const [name, { name: robot, text, mark }] of Object.entries(found.robots)) {
+    for (const [name, { name: robot, aas, text, mark }] of Object.entries(found.robots)) {
       const { base: [x, y] } = ROBOTS[name as RobotName]
       const joints = tracks?.joints(robot, now / 1000)
       if (joints) {
         robots[name as RobotName].hold(joints)
+        robots[name as RobotName].vial.object.visible = false // whether it holds one nobody says
+      } else {
+        drawHand(name as RobotName, tracks?.hand(aas, now / 1000), now / 1000)
       }
       label(`robot ${name}`, 'module', [robot, text], [x, 0.56, -y], mark)
     }
@@ -840,7 +879,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       scene.environmentIntensity = shown ? 0.95 : 0.75
       sun.intensity = shown ? 1.3 : 2.6
       sky.intensity = shown ? 0.2 : 0.7
-      lookHome()
+      if (!turned) {
+        lookHome()
+      }
     },
     setBackground: (color: string) => {
       background = color

@@ -4,18 +4,28 @@
 // the executor behind it is gone, so a task can end while its call still waits: Release withdraws its calls, and a
 // person can leave a task nobody releases.
 
-/** What an operator's skill is asked with: the task's IRI (D50) and the skill's parameters, IRIs of what it is about. */
+/** What an operator's skill is asked with: the task's IRI (D50) and the skill's parameters, IRIs of what it is about and amounts. */
 export interface Call { id: string, operator: string, skill: string, session: string, parameters: Record<string, string>, since: string }
 export interface Operator { id: string, occupiedBy: string, available: boolean }
-export interface Answer { State: 'SUCCESS' | 'FAILURE', Result?: string }
-export interface Reply { done: boolean, result?: string }
+export type Values = Record<string, string | number>
+export interface Answer extends Values { State: 'SUCCESS' | 'FAILURE' }
+export interface Reply { done: boolean, values?: Values }
 
-/** The skills a person carries out: the parameters each needs, and what it may be answered with. */
-export const SKILLS: Record<string, { parameters: string[], results?: string[] }> = {
+/** What is said of a skill that was carried out: one of these, a text, or an amount. */
+type Said = string[] | 'text' | 'amount'
+/** The skills a person carries out (aas-model's operator.py): the parameters each needs, and what is said once it is done. */
+export const SKILLS: Record<string, { parameters: string[], results?: Record<string, Said> }> = {
   Occupy: { parameters: [] },
   RemoveUnit: { parameters: ['Unit', 'Carrier'] },
   ClearFault: { parameters: ['Resource'] },
-  InspectUnit: { parameters: ['Unit'], results: ['Intact', 'Damaged'] },
+  StopModule: { parameters: ['Module'] },
+  StartModule: { parameters: ['Module'] },
+  InspectUnit: { parameters: ['Unit'], results: { Result: ['Intact', 'Damaged'] } },
+  // A changeover's (plan D85): what the line is made ready with between two orders.
+  MountModule: { parameters: ['Module', 'Place'] },
+  DismountModule: { parameters: ['Module'] },
+  Replenish: { parameters: ['Module', 'Material', 'Amount'], results: { Lot: 'text', Loaded: 'amount' } },
+  RemoveMaterial: { parameters: ['Module'] },
 }
 const NAME = /^[\w-]{1,64}$/
 
@@ -24,10 +34,27 @@ export function fail (message: string, status = 400): never {
 }
 
 function text (value: unknown, name: string): string {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return String(value)
+  }
   if (typeof value !== 'string' || value === '' || value.length > 1000) {
     fail(`${name} is missing or no text`)
   }
   return value
+}
+
+/** What a person said of a skill, each value as its skill has it. */
+function saidOf (results: Record<string, Said>, values: Values = {}): Values {
+  return Object.fromEntries(Object.entries(results).map(([name, said]) => {
+    const value = values[name]
+    if (said === 'amount') {
+      return [name, typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fail(`${name}: say how much`)]
+    }
+    if (said === 'text') {
+      return [name, typeof value === 'string' && value !== '' && value.length <= 1000 ? value : fail(`Say which: ${name}`)]
+    }
+    return [name, typeof value === 'string' && said.includes(value) ? value : fail(`Say which: ${said.join(' or ')}`)]
+  }))
 }
 
 export class WorkList {
@@ -103,17 +130,14 @@ export class WorkList {
     }
     const { call } = entry
     const operator = this.operator(call.operator)
-    const results = SKILLS[call.skill]!.results
-    if (reply.done && results && !results.includes(reply.result ?? '')) {
-      fail(`Say which: ${results.join(' or ')}`)
-    }
+    const said = reply.done ? saidOf(SKILLS[call.skill]!.results ?? {}, reply.values) : {}
     if (reply.done && call.skill === 'Occupy') {
       if (operator.occupiedBy) {
         fail('Finish the task you are on first', 409)
       }
       operator.occupiedBy = call.session
     }
-    entry.answer(reply.done ? { State: 'SUCCESS', ...(results ? { Result: reply.result } : {}) } : { State: 'FAILURE' })
+    entry.answer(reply.done ? { ...said, State: 'SUCCESS' } : { State: 'FAILURE' })
   }
 
   /** The person leaves the task they are on; what it still asks of them is not done. */

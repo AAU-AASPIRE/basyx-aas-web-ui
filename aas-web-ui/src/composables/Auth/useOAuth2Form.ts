@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { AuthTokenState, InfrastructureConfig, OAuth2FormData } from '@/types/Infrastructure'
 import type { Ref } from 'vue'
 import {
@@ -55,8 +59,8 @@ export function useOAuth2Form (): {
       return
     }
 
-    formData.value.host = auth.oauth2.host || ''
-    formData.value.clientId = auth.oauth2.clientId || ''
+    formData.value.host = String(auth.oauth2.host ?? '')
+    formData.value.clientId = String(auth.oauth2.clientId ?? '')
     formData.value.clientSecret = auth.oauth2.clientSecret || ''
     formData.value.scope = auth.oauth2.scope || ''
     formData.value.username = ''

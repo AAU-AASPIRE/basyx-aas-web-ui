@@ -29,7 +29,7 @@
     </header>
 
     <div class="inside">
-      <StationFacts v-if="window.station" :station="window.station" />
+      <ModuleFacts v-if="window.module" :module="window.module" />
 
       <v-table v-else density="compact">
         <tbody>
@@ -41,16 +41,16 @@
 </template>
 
 <script setup lang="ts">
-  import type { Station } from '../realLine'
+  import type { Module } from '../realLine'
   import { useSimulation } from '../useSimulation'
-  import StationFacts from './StationFacts.vue'
+  import ModuleFacts from './ModuleFacts.vue'
 
-  /** The windows of the stations and shuttles clicked, over the picture: moved by their heads, the last one touched on top. */
+  /** The windows of the modules and shuttles clicked, over the picture: moved by their heads, the last one touched on top. */
   const { realLine, windows, openWindow, closeWindow } = useSimulation()
-  const { stations, table: { message, fresh } } = realLine.value!
+  const { modules, table: { message, fresh } } = realLine.value!
   const boxes = useTemplateRef<HTMLElement[]>('boxes')
 
-  interface Open { id: string | number, x: number, y: number, order: number, title: string, where: string, station?: Station, facts: [string, string][] }
+  interface Open { id: string | number, x: number, y: number, order: number, title: string, where: string, module?: Module, facts: [string, string][] }
   const EDGE = 8
   const HEAD = 56
   const STEP = HEAD + 2
@@ -118,8 +118,8 @@
     const { x, y } = spots.value[id] ?? { x: -9999, y: 0 }
     const at = { id, x, y, order: order.value.get(id)! }
     if (typeof id === 'string') {
-      const station = stations.value.find(({ aas }) => aas === id)
-      return station ? [{ ...at, title: station.name, where: station.where, station, facts: [] }] : []
+      const module = modules.value.find(({ aas }) => aas === id)
+      return module ? [{ ...at, title: module.name, where: module.where, module, facts: [] }] : []
     }
     const shuttle = message.value?.shuttles.find(shuttle => shuttle.id === id)
     const facts: [string, string][] = shuttle

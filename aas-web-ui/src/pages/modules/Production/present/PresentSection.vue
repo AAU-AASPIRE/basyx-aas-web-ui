@@ -222,8 +222,8 @@
       return []
     }
     return line.agents.flatMap(agent => {
-      const station = shown.value ? shown.value.stations[agent] : resources.value[agent]?.station
-      return station ? [{ from: [shuttle.x, shuttle.y] as [number, number], to: [station[0]!, station[1]!] as [number, number], kind: agent === line.winner ? 'booking' as const : 'quote' as const }] : []
+      const dock = shown.value ? shown.value.docks[agent] : resources.value[agent]?.dock
+      return dock ? [{ from: [shuttle.x, shuttle.y] as [number, number], to: [dock[0]!, dock[1]!] as [number, number], kind: agent === line.winner ? 'booking' as const : 'quote' as const }] : []
     })
   })
 

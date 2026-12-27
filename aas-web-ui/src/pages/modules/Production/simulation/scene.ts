@@ -37,6 +37,15 @@ export function loadParts (base: string): Promise<boolean> {
   return loading
 }
 
+/** Round where a part's faces meet at less than 0.6 rad, sharp elsewhere. Reckoned in mm: ``toCreasedNormals`` takes corners within 0.01 of
+ * each other for one, which in m is 1 cm: thousands of corners of the robot, seconds of work, and shading smeared over what lies near. */
+export function creased (geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const own = geometry.index ? geometry.toNonIndexed() : geometry.clone() // two meshes may share one
+  own.deleteAttribute('normal')
+  own.scale(1000, 1000, 1000)
+  return toCreasedNormals(own, 0.6).scale(0.001, 0.001, 0.001)
+}
+
 async function readParts (base: string): Promise<boolean> {
   // A server that answers a missing file with the page itself does not have them.
   const first = await fetch(`${base}table.glb`, { method: 'HEAD' })
@@ -59,14 +68,10 @@ async function readParts (base: string): Promise<boolean> {
     faces.computeVertexNormals()
     return faces
   }
-  const creased = (geometry: THREE.BufferGeometry) => {
-    geometry.deleteAttribute('normal')
-    return toCreasedNormals(geometry, 0.6)
-  }
   const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
-  await Promise.all([...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true)])
-  // These came later than the other parts: a server may not have them yet.
   await Promise.all([
+    ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
+    // These came later than the other parts: a server may not have them yet.
     ...['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)),
     read('camera-module', flat, true).catch(() => undefined),
   ])
@@ -415,6 +420,12 @@ export function createShuttle (): ShuttleObject {
     body.position.y = FLOATS - 0.0018 * landed
   }
   return { object, vial, put }
+}
+
+/** Where the shuttle that stands at x, y (m of the table) has its holder, where the foot of a vial goes: by its turn on one side of it or the other. */
+export function holderAt (shuttles: ShuttleObject[], [x, y]: [number, number]): [x: number, y: number, z: number] | undefined {
+  const there = shuttles.find(({ object }) => object.visible && Math.hypot(object.position.x - x, object.position.z + y) < 0.01)
+  return there?.vial.object.getWorldPosition(new THREE.Vector3()).toArray()
 }
 
 // The robots -----------------------------------------------------------------------------------------------------------

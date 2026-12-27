@@ -1,5 +1,9 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXEdcAsset } from '@/composables/Client/CatenaXEdcClient'
-import { EDC_NAMESPACE } from '@/pages/modules/EclipseDataspaceConnector/data/namespaces'
+import { EDC_NAMESPACE } from '@/utils/Edc/EdcNamespaces'
 
 /** Name of an asset for the UI: its display name, else its name, else its description, else an empty string */
 export function edcAssetName (asset: Partial<CatenaXEdcAsset> | null | undefined): string {

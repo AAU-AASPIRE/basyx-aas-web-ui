@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+#
+# SPDX-License-Identifier: MIT
+
 * text=auto
 
 # Keep executable scripts and linted sources LF on Windows and in Docker.

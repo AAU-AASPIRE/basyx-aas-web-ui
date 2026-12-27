@@ -59,7 +59,7 @@ export function inside (recording: Recording): Record<AgentKind, Stage[]> {
   const { filling, table } = facts
   const volume = ask.elements!.Properties.FillVolume as number
   const ways = Object.values(travel.elements!.Travel) as Record<string, any>[]
-  const way = ways.find(item => item.FromStation === 'Infeed' && item.ToStation === 'Filling')!
+  const way = ways.find(item => item.FromDock === 'Infeed' && item.ToDock === 'Filling')!
   const best = weighed.alternatives!.find(option => option.agent === weighed.plan![0]!.agent) as Option
 
   return {
@@ -71,12 +71,12 @@ export function inside (recording: Recording): Record<AgentKind, Stage[]> {
         sends: ask,
       },
       {
-        title: 'Weighs the stations',
+        title: 'Weighs the modules',
         reads: [
-          { name: 'Quotes', value: 'Earliest start, duration and bookings of every station that can', source: 'bookings' },
+          { name: 'Quotes', value: 'Earliest start, duration and bookings of every module that can', source: 'bookings' },
           { name: 'Travel', value: `${ways.length} ways, each with its time`, source: 'table' },
         ],
-        does: 'It tries every sequence of stations for the next steps. For each it adds up the way, the wait and the work, and takes the one that ends first.',
+        does: 'It tries every sequence of modules for the next steps. For each it adds up the way, the wait and the work, and takes the one that ends first.',
         sums: [
           'arrival = now + travel time',
           'start = first gap in the bookings after the arrival',
@@ -94,7 +94,7 @@ export function inside (recording: Recording): Record<AgentKind, Stage[]> {
       {
         title: 'Calls for the proposal when it is due',
         reads: [{ name: 'Its booking', value: `firm, ${seconds(booking.start)} to ${seconds(booking.end)}`, source: 'bookings' }],
-        does: 'First the way, then the step once it stands at the station. The proposal is binding, so the vial\'s agent checks it and accepts. If the agent refuses, it plans again.',
+        does: 'First the way, then the step once it stands at the module. The proposal is binding, so the vial\'s agent checks it and accepts. If the agent refuses, it plans again.',
         sends: call,
       },
       {
@@ -154,7 +154,7 @@ export function inside (recording: Recording): Record<AgentKind, Stage[]> {
           { name: 'Travel time', value: table.TravelTime, source: 'table' },
           { name: 'Travel slack', value: String(table.TravelSlack), source: 'table' },
         ],
-        does: 'For every two stations it looks for the shortest route on the table and works out its time with the formula in the table\'s AAS. The slack stands for giving way to other shuttles.',
+        does: 'For every two docks it looks for the shortest route on the table and works out its time with the formula in the table\'s AAS. The slack stands for giving way to other shuttles.',
         sums: [`Infeed to Filling: ${Math.round(way.TravelDistance)} mm, ${seconds(way.TravelSeconds)}`],
         sends: travel,
       },

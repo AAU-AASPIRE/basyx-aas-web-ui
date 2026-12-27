@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { ModuleNavigationRoute } from '@/types/Application'
 import type { BaSyxComponentKey } from '@/types/BaSyx'
 import type { RouteLocationRaw } from 'vue-router'
@@ -6,7 +10,7 @@ import { useAASStore } from '@/store/AASDataStore'
 import { useEnvStore } from '@/store/EnvironmentStore'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { useNavigationStore } from '@/store/NavigationStore'
-import { supportsInfrastructureTemplate } from '@/utils/InfrastructureUtils'
+import { supportsInfrastructure } from '@/utils/InfrastructureUtils'
 
 interface ModuleHandling {
   determineFilteredAndOrderedModuleRoutes: () => ModuleNavigationRoute[]
@@ -73,6 +77,14 @@ export function useModuleHandling (): ModuleHandling {
     return needsEnvVariables.every(envVariableName => envStore.isEnvVariableSet(envVariableName))
   }
 
+  function matchesNeedsModulesRequirement (moduleRoute: ModuleNavigationRoute): boolean {
+    const needsModules = moduleRoute?.meta?.needsModules
+    if (!Array.isArray(needsModules) || needsModules.length === 0) {
+      return true
+    }
+    return needsModules.every(moduleName => !!findModuleRoute(moduleName))
+  }
+
   function matchesNeedsInfrastructureEndpoints (moduleRoute: ModuleNavigationRoute): boolean {
     const needsInfrastructureEndpoints = moduleRoute?.meta?.needsInfrastructureEndpoints
     if (!Array.isArray(needsInfrastructureEndpoints) || needsInfrastructureEndpoints.length === 0) {
@@ -98,17 +110,15 @@ export function useModuleHandling (): ModuleHandling {
   }
 
   // A module is available if all its requirements are met in the current state (device, infrastructure,
-  // selection, environment, authentication). Navigation-only options (isVisibleModule,
+  // selection, environment, required modules, authentication). Navigation-only options (isVisibleModule,
   // visibleOnRoutes) are ignored: hidden modules can still be opened via their route.
   function isModuleRouteAvailable (moduleRoute: ModuleNavigationRoute): boolean {
     return matchesMobileVisibility(moduleRoute)
-      && supportsInfrastructureTemplate(
-        moduleRoute?.meta?.supportedInfrastructureTemplates,
-        selectedInfrastructure.value,
-      )
+      && supportsInfrastructure(moduleRoute?.meta, selectedInfrastructure.value)
       && matchesSelectedAasRequirement(moduleRoute)
       && matchesSelectedNodeRequirement(moduleRoute)
       && matchesNeedsEnvVariablesRequirement(moduleRoute)
+      && matchesNeedsModulesRequirement(moduleRoute)
       && matchesNeedsInfrastructureEndpoints(moduleRoute)
       && matchesResourceAccessRequirement(moduleRoute)
       && matchesNeedsAuthentication(moduleRoute)
@@ -153,7 +163,7 @@ export function useModuleHandling (): ModuleHandling {
   /**
    * Checks whether all requirements of a module are met in the current state, e.g. before linking to it
    * from another module: device, infrastructure template, selected AAS or node, env variables,
-   * infrastructure endpoints, resource access and authentication.
+   * required modules, infrastructure endpoints, resource access and authentication.
    * The router does not enforce all of these requirements, so a module that is not available may still be
    * reachable by its URL. Unlike {@link isModuleVisible}, hidden modules (isVisibleModule: false) and modules
    * restricted by visibleOnRoutes count as available.

@@ -108,7 +108,7 @@ compares the referenced CapabilityDescription properties. It does not receive
 the operation's effective Process Parameters or sequence overrides.
 
 Reproduced with an in-memory Vial2mL change: setting FillVolume to 12 mL still
-reported a match against the station's 0.5–10 mL range, because its required
+reported a match against the module's 0.5–10 mL range, because its required
 capability still said 2 mL. Explicit semantic associations between effective
 process parameters and capability constraints are needed. Independent tolerance
 requirements must remain independent; do not overwrite every requirement value

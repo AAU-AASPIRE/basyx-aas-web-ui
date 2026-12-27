@@ -15,7 +15,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingModule",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingModule",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Module"
    },
    "submodels": [
@@ -114,7 +114,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingLinearAxis",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/LinearAxis"
    },
    "submodels": [
@@ -134,7 +134,7 @@
    "description": [
     {
      "language": "en",
-     "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate: a component of the Filling module, which carries out its skills"
+     "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate: a component of the Filling module, which carries out its skills"
     }
    ],
    "modelType": "AssetAdministrationShell",
@@ -150,7 +150,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingPump",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingPump",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/FillingPump"
    },
    "submodels": [
@@ -186,7 +186,7 @@
    },
    "assetInformation": {
     "assetKind": "Instance",
-    "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingScale",
+    "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingScale",
     "assetType": "https://smartproductionlab.aau.dk/Resource/Component/Scale"
    },
    "submodels": [
@@ -261,7 +261,7 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingLinearAxis",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingLinearAxis",
        "specificAssetIds": []
       },
       {
@@ -269,7 +269,7 @@
        "description": [
         {
          "language": "en",
-         "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the station's flow rate"
+         "text": "Filling pump; none is wired yet, so it has no outputs and dispensing is a time at the module's flow rate"
         }
        ],
        "modelType": "Entity",
@@ -283,7 +283,7 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingPump",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingPump",
        "specificAssetIds": []
       },
       {
@@ -305,12 +305,12 @@
         ]
        },
        "entityType": "SelfManagedEntity",
-       "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingScale",
+       "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingScale",
        "specificAssetIds": []
       }
      ],
      "entityType": "SelfManagedEntity",
-     "globalAssetId": "https://smartproductionlab.aau.dk/assets/FillingModule",
+     "globalAssetId": "https://smartproductionlab.aau.dk/aas/FillingModule",
      "specificAssetIds": []
     },
     {
@@ -5984,7 +5984,7 @@
      "description": [
       {
        "language": "en",
-       "text": "Dispense a volume at the station's flow rate (open loop, by time, until a pump is wired)"
+       "text": "Dispense a volume at the module's flow rate (open loop, by time, until a pump is wired)"
       }
      ],
      "modelType": "SubmodelElementCollection",
@@ -6193,7 +6193,7 @@
             "description": [
              {
               "language": "en",
-              "text": "Flow rate of the station (calibration)"
+              "text": "Flow rate of the module (calibration)"
              }
             ],
             "modelType": "Property",

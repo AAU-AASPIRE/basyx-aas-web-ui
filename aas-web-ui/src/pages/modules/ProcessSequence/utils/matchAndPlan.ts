@@ -62,7 +62,7 @@ export function realizing (match: CapabilityMatch, skills: SkillDefinition[]): S
 function bind (node: StepNode, resource: string, skill: SkillDefinition): void {
   node.resourceAasId = resource
   assignSkill(node, skill)
-  node.executionMode = 'station'
+  node.executionMode = 'module'
 }
 
 /** A step being matched: what it requires, how the resources answer, what came of it. */

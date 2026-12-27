@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card color="rgba(0,0,0,0)" elevation="0">
@@ -447,6 +453,7 @@
   import type { Ref } from 'vue'
   import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
   import { useRoute, useRouter } from 'vue-router'
+  import { validateQueryLanguageSchema } from '@/components/QueryLanguage/queryLanguageSchemaValidation'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
   import { useOperationTreeMutation } from '@/composables/AAS/OperationTreeMutation'
   import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
@@ -457,13 +464,13 @@
   import { verifyForEditor } from '@/composables/MetamodelVerification'
   import { useQuerySearch } from '@/composables/QueryLanguage/QuerySearch'
   import { useQuerySearchRoute } from '@/composables/QueryLanguage/QuerySearchRoute'
-  import { validateQueryLanguageSchema } from '@/pages/modules/queryLanguage/queryLanguageSchemaValidation'
   import { useAASStore } from '@/store/AASDataStore'
   import { useClipboardStore } from '@/store/ClipboardStore'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
   import { useNavigationStore } from '@/store/NavigationStore'
   import {
+    canonicalTreeElementJson,
     createOperationPersistenceBoundary,
     getOperationChildCollectionKey,
     isOperationOwnedNode,
@@ -1008,6 +1015,10 @@
       }
     }
 
+    const operationJson = operation?.persistence?.kind === 'operation'
+      ? operation.persistence.operationJson
+      : canonicalTreeElementJson(operation)
+
     for (const direction of directions) {
       const variables = Array.isArray(operation[direction]) ? operation[direction] : []
       for (const [index, variable] of variables.entries()) {
@@ -1016,7 +1027,7 @@
         const child = prepareOperationOwnedElement(variable.value, operation, operationPath, locator, {
           direction,
           index,
-        }, validationErrors)
+        }, validationErrors, operationJson)
         if (variable.value.idShort && (idShortCounts.get(variable.value.idShort) || 0) > 1) {
           const duplicateMessage = `Duplicate Operation variable idShort: ${variable.value.idShort}`
           child.validationError = child.validationError
@@ -1037,12 +1048,18 @@
     locator: OperationNodeLocator,
     directVariable?: { direction: OperationVariableDirection, index: number },
     validationErrors: Map<string, string[]> = new Map(),
+    operationJson?: string,
   ): any {
     const fragment = serializeOperationLocator(locator)
     element.parent = parent
     element.path = `${operationPath}#${fragment}`
     element.selectionKey = element.path
-    element.persistence = createOperationPersistenceBoundary(operationPath, locator, element)
+    element.persistence = createOperationPersistenceBoundary(
+      operationPath,
+      locator,
+      element,
+      operationJson ?? (parent?.persistence?.kind === 'operation' ? parent.persistence.operationJson : canonicalTreeElementJson(parent)),
+    )
 
     if (directVariable) {
       element.operationVariableDirection = directVariable.direction

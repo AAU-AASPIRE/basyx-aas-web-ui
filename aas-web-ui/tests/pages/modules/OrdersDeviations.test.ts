@@ -1,10 +1,10 @@
-import type { Deviation, Recovery } from '@/pages/modules/Orders/deviations'
+import type { Deviation } from '@/pages/modules/Orders/deviations'
 import type { Order } from '@/pages/modules/Orders/orders'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import { causeText, closureText, concernsText, openDeviations, reasonText, recovering, step } from '@/pages/modules/Orders/deviations'
+import { causeText, closureText, concernsText, openDeviations, reasonText } from '@/pages/modules/Orders/deviations'
 import DeviationsPanel from '@/pages/modules/Orders/DeviationsPanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
@@ -15,20 +15,15 @@ function deviation (more: Partial<Deviation> = {}): Deviation {
     capability: `${B}/PlanarShuttle2/submodels/CapabilityDescription/AuxiliaryCapabilities/MoveToPosition`, message: 'timed out', ...more,
   }
 }
-function recovery (more: Partial<Recovery> = {}): Recovery {
-  return {
-    inPlace: false, result: 'Planned', plannedAt: '2026-12-22T12:05:00+00:00', steps: ['PlanarShuttle2: MoveToServicePoint', 'Operator1: RemoveUnit'], ...more,
-  }
-}
 const order = (...deviations: Deviation[]) => ({ number: 7, deviations }) as unknown as Order
 
-function panel (d: Deviation, allowed = true) {
+function panel (d: Deviation) {
   const calls: { path: string, body: any }[] = []
   vi.stubGlobal('fetch', vi.fn(async (path: string, options: RequestInit) => {
     calls.push({ path, body: JSON.parse(options.body as string) })
     return { ok: true, json: async () => ({}) }
   }))
-  const wrapper = mount(DeviationsPanel, { props: { order: order(d), allowed }, global: { plugins: [createVuetify({ components })] } })
+  const wrapper = mount(DeviationsPanel, { props: { order: order(d) }, global: { plugins: [createVuetify({ components })] } })
   const button = (text: string) => wrapper.findAll('button').find(b => b.text().includes(text))
   return { wrapper, calls, button }
 }
@@ -44,44 +39,14 @@ describe('an order\'s deviations', () => {
     expect(reasonText(deviation())).toBe('timed out')
     expect(causeText(deviation({ capability: undefined, node: '00 Occupying' }))).toBe('Occupying on PlanarShuttle2 failed')
     expect(causeText(deviation({ capability: undefined, resource: undefined, message: undefined }))).toBe('A task failed')
+    expect(causeText(deviation({ callStatus: 'Cancelled' }))).toBe('Halted with the run, during MoveToPosition on PlanarShuttle2')
+    expect(causeText(deviation({ callStatus: 'Cancelled', capability: undefined, resource: undefined }))).toBe('Halted with the run')
     expect(concernsText(deviation())).toBe('PlanarShuttle2, unit 12345678')
     expect(openDeviations(order(deviation(), deviation({ state: 'Closed' })))).toHaveLength(1)
-    expect(recovering(order(deviation({ recovery: recovery({ result: 'Running' }) })))).toBe(true)
-  })
-
-  it('name a step\'s work, a capability not known by its own name', () => {
-    expect(step('Operator1: RemoveUnit')).toMatchObject({ resource: 'Operator1', kind: 'person' })
-    expect(step('PlanarShuttle2: MoveToServicePoint').kind).toBe('motion')
-    expect(step('X: Polishing').text).toBe('Polishing')
-  })
-
-  it('are planned first, and in place only where that is asked for', async () => {
-    const { button, calls, wrapper } = panel(deviation())
-    expect(button('Approve')).toBeUndefined()
-    await button('Plan recovery')!.trigger('click')
-    await flushPromises()
-    await button('in place')!.trigger('click')
-    await flushPromises()
-    expect(calls.map(c => c.body.inPlace)).toEqual([false, true])
-    expect(calls[0]!.path).toContain('orders/7/recovery')
-    expect(wrapper.emitted('changed')).toHaveLength(2)
-  })
-
-  it('run once the person approves the plan they see', async () => {
-    const { button, calls, wrapper } = panel(deviation({ recovery: recovery() }))
-    expect(wrapper.text()).toContain('MOVE to the service point')
-    await button('Approve and run')!.trigger('click')
-    await flushPromises()
-    expect(calls).toEqual([{ path: expect.stringContaining('orders/7/recovery/approve'), body: { deviation: deviation().id, plannedAt: '2026-12-22T12:05:00+00:00' } }])
-  })
-
-  it('warn of a removal in place, and close with nothing left to do', () => {
-    expect(panel(deviation({ recovery: recovery({ inPlace: true }) })).wrapper.text()).toContain('reach over the table')
-    expect(panel(deviation({ recovery: recovery({ steps: [] }) })).button('Approve and close')).toBeDefined()
   })
 
   it('are closed without a recovery with a reason, after what is not in order is shown', async () => {
-    const { button, calls, wrapper } = panel(deviation(), false) // also while the line runs: nothing moves
+    const { button, calls, wrapper } = panel(deviation())
     const left = ['PlanarShuttle2 is Aborted, in Production']
     vi.mocked(fetch).mockImplementation(async (path, options) => {
       calls.push({ path: path as string, body: JSON.parse(options!.body as string) })
@@ -94,7 +59,7 @@ describe('an order\'s deviations', () => {
     await wrapper.find('textarea').setValue('the vial is out')
     await button('Close it')!.trigger('click')
     await flushPromises()
-    expect(calls.at(-1)).toEqual({ path: expect.stringContaining('orders/7/recovery/close'), body: { deviation: deviation().id, reason: 'the vial is out', unresolved: left } })
+    expect(calls.at(-1)).toEqual({ path: expect.stringContaining('orders/7/deviation/close'), body: { deviation: deviation().id, reason: 'the vial is out', unresolved: left } })
     expect(button('Close it')).toBeUndefined()
   })
 
@@ -115,16 +80,19 @@ describe('an order\'s deviations', () => {
   })
 
   it('say how they were closed', () => {
-    const first = deviation({ state: 'Closed', recovery: recovery({ result: 'Succeeded', approvedAt: 'A', endedAt: 'E' }) })
+    const first = deviation({ state: 'Closed', recovery: { result: 'Succeeded', approvedAt: 'A', endedAt: 'E' } })
     const at = (t?: string) => t ?? '–'
     expect(closureText(first, order(first), at)).toBe('Recovery approved A, closed E')
     const other = deviation({ id: 'x', state: 'Closed', closure: { at: 'T', closedWith: first.id } })
     expect(closureText(other, order(first, other), at)).toBe(`Closed T with the recovery of: MoveToPosition on PlanarShuttle2 failed, ${first.raisedAt}`)
+    const whole = deviation({ closure: { at: 'T', closedWith: `${B}/Order0007/recoveries/1` } })
+    expect(closureText(whole, { ...order(), id: `${B}/Order0007` }, at)).toBe('Closed T, once the line was brought back')
+    expect(closureText(whole, { ...order(), id: `${B}/Order0008` }, at)).toBe('Closed T, once the line was brought back for Order0007')
     expect(closureText(deviation({ closure: { at: 'T', reason: 'gone' } }), order(), at)).toBe('Closed without a recovery T: gone')
   })
 
-  it('wait while the line runs, and offer nothing once closed', () => {
-    expect(panel(deviation(), false).button('Plan recovery')!.attributes('disabled')).toBeDefined()
-    expect(panel(deviation({ state: 'Closed', recovery: recovery({ result: 'Succeeded' }) })).wrapper.findAll('button')).toHaveLength(0)
+  it('offer nothing once closed, or while they are put right', () => {
+    expect(panel(deviation({ state: 'Closed', closure: { at: 'T', reason: 'gone' } })).wrapper.findAll('button')).toHaveLength(0)
+    expect(panel(deviation({ state: 'Approved' })).wrapper.findAll('button')).toHaveLength(0)
   })
 })

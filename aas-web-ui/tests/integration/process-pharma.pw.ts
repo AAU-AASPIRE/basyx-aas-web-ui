@@ -11,11 +11,11 @@ const prefix = `urn:pharma:test:${Date.now()}`
 const encode = (value: string) => Buffer.from(value).toString('base64url')
 const planId = (value: string) => `https://smartproductionlab.aau.dk/sm/process-plan/${encode(value)}`
 const original = buildPharmaDemo(id => planId(id.replace(PHARMA_BASE, prefix)))
-const fillingStation = original.shells.find(shell => shell.id.endsWith('/aas/filling-station'))!
+const fillingModule = original.shells.find(shell => shell.id.endsWith('/aas/filling-module'))!
 const backup = JSON.parse(JSON.stringify({
-  shell: fillingStation,
-  submodels: original.submodels.filter(model => fillingStation.submodels.some((reference: { keys: { value: string }[] }) => reference.keys[0].value === model.id)),
-}).replaceAll('/filling-station', '/backup-filling-station').replaceAll('Filling station', 'Backup filling station'))
+  shell: fillingModule,
+  submodels: original.submodels.filter(model => fillingModule.submodels.some((reference: { keys: { value: string }[] }) => reference.keys[0].value === model.id)),
+}).replaceAll('/filling-module', '/backup-filling-module').replaceAll('Filling module', 'Backup filling module'))
 original.shells.push(backup.shell)
 original.submodels.push(...backup.submodels)
 const fixture = JSON.parse(JSON.stringify(original).replaceAll(PHARMA_BASE, prefix)) as typeof original
@@ -80,7 +80,7 @@ async function openWorkspace (page: Page): Promise<void> {
   await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/processsequence'))
 }
 
-test('changes an operation on its card and clears its old station assignment', async ({ page, request }) => {
+test('changes an operation on its card and clears its old module assignment', async ({ page, request }) => {
   test.setTimeout(180_000)
   await openWorkspace(page)
   await page.getByRole('combobox', { name: 'Product to plan', exact: true }).fill('Cartridge 5 mL')
@@ -178,7 +178,7 @@ test('authors typed decisions, previews both outcomes and reloads the AAS defini
   await page.screenshot({ path: test.info().outputPath('decision-editor.png'), timeout: 15_000 })
 })
 
-test('reviews all pharma recipes, checks station limits and reads the native AAS sequence', async ({ page, request }) => {
+test('reviews all pharma recipes, checks module limits and reads the native AAS sequence', async ({ page, request }) => {
   test.setTimeout(180_000)
   await openWorkspace(page)
   for (const recipe of PHARMA_RECIPES) {
@@ -192,11 +192,11 @@ test('reviews all pharma recipes, checks station limits and reads the native AAS
     const fillName = recipe.volume.length === 2 ? 'Filling — dose 2' : 'Filling'
     await page.getByRole('button', { name: fillName, exact: true }).click()
     await page.getByRole('button', { name: 'Match resources', exact: true }).click()
-    const comparison = page.getByLabel('Filling station', { exact: true })
+    const comparison = page.getByLabel('Filling module', { exact: true })
     await expect(comparison.getByText('Within declared limits', { exact: true })).toBeVisible({ timeout: 30_000 })
     await comparison.getByRole('button', { name: 'Comparison details', exact: true }).click()
     await expect(page.getByText(new RegExp(`FillVolume: required ${recipe.volume.at(-1)}`))).toBeVisible()
-    await page.getByRole('button', { name: 'Use Filling station', exact: true }).click()
+    await page.getByRole('button', { name: 'Use Filling module', exact: true }).click()
     await page.getByRole('button', { name: 'Expand Resource assignment', exact: true }).click()
     await expect(page.getByText(`Filling ${recipe.format}`, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Collapse Resource assignment', exact: true }).click()
@@ -246,7 +246,7 @@ test('makes inspection optional, saves its interval and previews the inspection 
   const endpoint = `${repository}/submodels/${encode(planId(`${prefix}/aas/vial-2ml`))}`
   const stored = (await readStoredSequence(await (await request.get(endpoint)).json(), request, repository!))
   expect(stored.schema).toBe('process-sequence-plan/5.0')
-  expect(stored.scopes[0].nodes.find(node => node.kind === 'conditional')).toMatchObject({ condition: { kind: 'everyNthProduct', every: 7 }, nodes: [{ name: 'Inspection', resourceAasId: `${prefix}/aas/inspection-station` }] })
+  expect(stored.scopes[0].nodes.find(node => node.kind === 'conditional')).toMatchObject({ condition: { kind: 'everyNthProduct', every: 7 }, nodes: [{ name: 'Inspection', resourceAasId: `${prefix}/aas/inspection-module` }] })
   await page.getByRole('button', { name: 'Combined steps', exact: true }).click()
   const number = page.getByRole('spinbutton', { name: 'Product number in run', exact: true })
   await expect(page.getByRole('row', { name: /^\d+\. Inspection / })).toHaveCount(0)
@@ -288,18 +288,18 @@ test('chooses between matching resources and persists an unassigned step', async
   await expect(parameterTree).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Resource (optional)', exact: true })).toBeHidden()
   await page.getByRole('button', { name: 'Expand Resource assignment', exact: true }).click()
-  await expect(page.getByRole('combobox', { name: 'Resource (optional)', exact: true })).toHaveValue('Filling station')
+  await expect(page.getByRole('combobox', { name: 'Resource (optional)', exact: true })).toHaveValue('Filling module')
   await expect(page.getByRole('combobox', { name: 'Required capabilities', exact: true })).toBeHidden()
   await page.getByRole('button', { name: 'Match resources', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Use Filling station', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Use Backup filling station', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Use Filling module', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Use Backup filling module', exact: true }).click()
   const resource = page.getByRole('combobox', { name: 'Resource (optional)', exact: true })
-  await expect(resource).toHaveValue('Backup filling station')
+  await expect(resource).toHaveValue('Backup filling module')
   await page.getByRole('button', { name: 'Save draft', exact: true }).click()
   await expect(page.getByText('Process plan saved with the product.', { exact: true })).toBeVisible()
   const endpoint = `${repository}/submodels/${encode(planId(`${prefix}/aas/vial-2ml`))}`
   const assigned = (await readStoredSequence(await (await request.get(endpoint)).json(), request, repository!))
-  expect(assigned.scopes[0].nodes.find(node => node.id === 'Filling_1')).toMatchObject({ resourceAasId: `${prefix}/aas/backup-filling-station` })
+  expect(assigned.scopes[0].nodes.find(node => node.id === 'Filling_1')).toMatchObject({ resourceAasId: `${prefix}/aas/backup-filling-module` })
   await resource.fill('No resource')
   await page.getByRole('option', { name: 'No resource', exact: true }).click()
   await expect(page.getByRole('combobox', { name: 'Resource skill', exact: true })).toHaveCount(0)

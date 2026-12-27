@@ -146,7 +146,7 @@
       "id": "https://smartproductionlab.aau.dk/aas/Cartridge3mL",
       "assetInformation": {
         "assetKind": "Type",
-        "globalAssetId": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
+        "globalAssetId": "https://smartproductionlab.aau.dk/aas/Cartridge3mL",
         "assetType": "https://smartproductionlab.aau.dk/Product"
       },
       "submodels": [
@@ -237,7 +237,7 @@
               }
             ]
           },
-          "value": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
+          "value": "https://smartproductionlab.aau.dk/aas/Cartridge3mL",
           "valueType": "xs:anyURI"
         },
         {
@@ -754,7 +754,7 @@
             }
           ],
           "entityType": "SelfManagedEntity",
-          "globalAssetId": "https://smartproductionlab.aau.dk/assets/Cartridge3mL",
+          "globalAssetId": "https://smartproductionlab.aau.dk/aas/Cartridge3mL",
           "specificAssetIds": []
         },
         {

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type {
   CatenaXAccessMode,
   CatenaXPartner,
@@ -227,6 +231,8 @@ export function useInfrastructureStorage (): {
       return
     }
 
+    const dspEndpoint = edc?.dspEndpoint?.trim()
+    const dataplaneUrl = edc?.dataplaneUrl?.trim()
     const legacyDefaultPartner = createLegacyDefaultPartner(edc?.defaultCounterPartyId, edc?.defaultCounterPartyAddress)
     const partners = normalizeCatenaXPartners([
       ...(legacyDefaultPartner ? [legacyDefaultPartner] : []),
@@ -239,6 +245,8 @@ export function useInfrastructureStorage (): {
       accessMode: 'edc',
       edc: {
         proxyId,
+        ...(dspEndpoint && { dspEndpoint }),
+        ...(dataplaneUrl && { dataplaneUrl }),
         defaultCounterPartyId: defaultPartner?.counterPartyId,
         defaultCounterPartyAddress: defaultPartner?.counterPartyAddress,
         defaultPartnerId: defaultPartner?.id,

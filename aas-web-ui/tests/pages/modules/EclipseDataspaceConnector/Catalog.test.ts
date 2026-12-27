@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { CatenaXPartner } from '@/types/Infrastructure'
 import type * as Vuetify from 'vuetify'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -29,6 +33,10 @@ vi.mock('@/pages/modules/EclipseDataspaceConnector/composables/EdcDialogRoute', 
     dialogOpen: () => mocks.dialog.open,
     dialogState: (key: string) => mocks.dialog.state[key],
   }),
+}))
+
+vi.mock('@/composables/ModuleHandling', () => ({
+  useModuleHandling: () => ({ getModuleRouteLocation: () => undefined }),
 }))
 
 vi.mock('@/composables/ClipboardUtil', () => ({
@@ -74,7 +82,7 @@ function mountCatalog () {
         'v-list': slotStub,
         'v-sheet': slotStub,
         'v-select': selectStub,
-        'v-virtual-scroll': { props: ['items'], template: '<div><div v-for="item in items" :key="item[\'@id\']"><slot :item="item" /></div></div>' },
+        'v-virtual-scroll': { props: ['items'], template: '<div><div v-for="item in items" :key="item[\'@id\'] ?? item.id"><slot :item="item" /></div></div>' },
         'v-list-item': { emits: ['click'], template: '<div class="dataset" @click="$emit(\'click\')"><slot /></div>' },
         'v-list-item-title': { template: '<div class="title"><slot /></div>' },
         'v-list-item-subtitle': { template: '<div class="subtitle"><slot /></div>' },
@@ -107,8 +115,9 @@ function previewTitles (wrapper: VueWrapper<any>): string[] {
   return wrapper.findAll('.preview').map(preview => preview.attributes('data-title')!)
 }
 
-function catalogOf (partner: CatenaXPartner, ids: string[]) {
-  return { success: true, data: ids.map(id => ({ '@id': id, 'partner': partner.id })), hasMore: false }
+// A compacted catalog may name the ID of a dataset `id` instead of `@id`
+function catalogOf (partner: CatenaXPartner, ids: string[], idKey: '@id' | 'id' = '@id') {
+  return { success: true, data: ids.map(id => ({ [idKey]: id, partner: partner.id })), hasMore: false }
 }
 
 describe('Catalog', () => {
@@ -211,6 +220,29 @@ describe('Catalog', () => {
     expect(mocks.dialog.open.value).toBe(false)
   })
 
+  it('asks the new EDC only for its own partners after switching to an infrastructure with other partners', async () => {
+    const partnerC: CatenaXPartner = { id: 'partner-c', name: 'Partner C', counterPartyId: 'BPNL-C', counterPartyAddress: 'https://c.test/api/v1/dsp' }
+    const movedPartnerA = { ...partnerA, counterPartyAddress: 'https://a-elsewhere.test/api/v1/dsp' }
+    mountCatalog()
+    await flushPromises()
+
+    switchInfrastructure({ proxyId: 'proxy-c', partners: [partnerC], defaultPartnerId: 'partner-c' })
+    await flushPromises()
+    switchInfrastructure({ proxyId: 'proxy-d', partners: [movedPartnerA], defaultPartnerId: 'partner-a' })
+    await flushPromises()
+    // The same partner A under another ID isn't the selected one
+    switchInfrastructure({ proxyId: 'proxy-e', partners: [{ ...movedPartnerA, id: 'partner-a-renamed' }, partnerB], defaultPartnerId: 'partner-b' })
+    await flushPromises()
+
+    // Partner A of proxy-a is never sent to the EDC of proxy-c, nor with its old address to the one of proxy-d
+    expect(mocks.queryCatalogPage.mock.calls.map(([proxyId, partner]) => [proxyId, partner.counterPartyAddress])).toEqual([
+      ['proxy-a', partnerA.counterPartyAddress],
+      ['proxy-c', partnerC.counterPartyAddress],
+      ['proxy-d', movedPartnerA.counterPartyAddress],
+      ['proxy-e', partnerB.counterPartyAddress],
+    ])
+  })
+
   it('loads the catalog from the new address when the address of the selected partner changes in the config', async () => {
     const { partnerSelect } = mountCatalog()
     await flushPromises()
@@ -236,6 +268,16 @@ describe('Catalog', () => {
 
   it('restores the Send Data dialog from the URL for the EDC it was opened for', async () => {
     mocks.queryCatalogPage.mockResolvedValue(catalogOf(partnerA, ['push-asset']))
+    openSendDataDialog({ proxy: 'proxy-a', partner: 'partner-a', dataset: 'push-asset' })
+    const { wrapper } = mountCatalog()
+    await flushPromises()
+
+    expect(mocks.dialog.open.value).toBe(true)
+    expect(previewTitles(wrapper)).toEqual(['Catalog Dataset'])
+  })
+
+  it('restores the Send Data dialog from the URL for a dataset of a compacted catalog', async () => {
+    mocks.queryCatalogPage.mockResolvedValue(catalogOf(partnerA, ['push-asset'], 'id'))
     openSendDataDialog({ proxy: 'proxy-a', partner: 'partner-a', dataset: 'push-asset' })
     const { wrapper } = mountCatalog()
     await flushPromises()
@@ -271,6 +313,22 @@ describe('Catalog', () => {
     expect(previewTitles(wrapper)).toEqual(['Catalog Dataset', 'Fetched Data'])
     expect(wrapper.find('.preview[data-title="Fetched Data"]').text()).toBe('{"value":42}')
     expect(wrapper.find('button[data-text="Data Fetched"]').exists()).toBe(true)
+  })
+
+  it('lists, fetches and deselects a dataset of a compacted catalog by its id', async () => {
+    mocks.queryCatalogPage.mockResolvedValue(catalogOf(partnerA, ['asset-a1', 'asset-a2'], 'id'))
+    mocks.fetchData.mockResolvedValue({ success: true, data: { data: { value: 42 } } })
+    const { wrapper } = mountCatalog()
+    await flushPromises()
+    expect(datasetIds(wrapper)).toEqual(['asset-a1', 'asset-a2'])
+
+    await wrapper.find('.dataset').trigger('click')
+    await wrapper.find('button[data-text="Fetch Data"]').trigger('click')
+    await flushPromises()
+    expect(mocks.fetchData).toHaveBeenCalledWith('proxy-a', expect.objectContaining({ assetId: 'asset-a1' }))
+
+    await wrapper.find('.dataset').trigger('click')
+    expect(previewTitles(wrapper)).toEqual([])
   })
 
   it('drops fetched data of a dataset that is no longer selected', async () => {
@@ -316,6 +374,19 @@ describe('Catalog', () => {
     expect(wrapper.find('button[data-text="Send Data"]').attributes('disabled')).toBeUndefined()
     expect(wrapper.find('.tooltip').exists()).toBe(false)
     expect(wrapper.find('button[data-text="Fetch Data"]').exists()).toBe(false)
+  })
+
+  it('offers Fetch Data for a dataset whose @id is no push asset, even if its id is', async () => {
+    mocks.fetchStatus.mockResolvedValue({ dataPushAllowed: true })
+    mocks.queryCatalogPage.mockResolvedValue({ success: true, data: [{ '@id': 'asset-1', 'id': 'push-asset' }], hasMore: false })
+    const { wrapper } = mountCatalog()
+    await flushPromises()
+
+    await wrapper.find('.dataset').trigger('click')
+
+    expect(datasetIds(wrapper)).toEqual(['asset-1'])
+    expect(wrapper.find('button[data-text="Fetch Data"]').exists()).toBe(true)
+    expect(wrapper.find('button[data-text="Send Data"]').exists()).toBe(false)
   })
 
   it('disables Send Data for a push asset and tells why if the BFF doesn\'t allow pushing', async () => {

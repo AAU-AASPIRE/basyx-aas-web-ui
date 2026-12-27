@@ -1,5 +1,5 @@
 import type { Element, Section } from './terms'
-import { readBatchInformation, readControlRecipe, readDeviations, readEligibility, readGoal, readOrderInformation, readOrderStatus } from './order'
+import { readBatchInformation, readControlRecipe, readDeviations, readEligibility, readGoal, readOrderInformation, readOrderStatus, readRecoveries } from './order'
 import { readBindings, readFlat, readProcessInformation, readProcessParameters, readSequence, readValidation } from './process'
 import { readParameters } from './variables'
 
@@ -24,6 +24,7 @@ export const LAB_VIEWS: Record<string, LabView> = {
   [`${LAB}/submodels/OrderStatus/1/0`]: { title: 'Order status', note: 'How far the order is, and how it came there.', read: readOrderStatus },
   [`${LAB}/submodels/ControlRecipe/1/0`]: { title: 'Control recipe', note: 'The tasks of the order, one per unit.', read: readControlRecipe },
   [`${LAB}/submodels/Deviations/1/0`]: { title: 'Deviations', note: 'What went wrong while the order was made, why, and how it was put right.', read: readDeviations, empty: 'Nothing went wrong.' },
+  [`${LAB}/submodels/Recoveries/1/0`]: { title: 'Recoveries', note: 'How the line was brought back after something failed: what was planned, who had to do what, and how it ended.', read: readRecoveries, empty: 'It never had to be.' },
   [`${LAB}/submodels/Eligibility/1/0`]: { title: 'Eligibility', note: 'Which resource can do which step, and why another cannot.', read: readEligibility },
   [`${LAB}/submodels/BatchInformation/1/0`]: { title: 'Batch', note: 'What the batch makes and how many.', read: readBatchInformation },
   [`${LAB}/submodels/Goal/1/0`]: { title: 'Goal', note: 'What must hold when the batch is done; the planner finds the way there.', read: readGoal },

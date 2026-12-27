@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * main.ts
  *
@@ -10,9 +14,9 @@ import type { App as AppType, defineComponent } from 'vue'
 // Components
 import { createPinia } from 'pinia'
 // Composables
-import VueApexCharts from 'vue3-apexcharts'
 import App from '@/App.vue'
 import { restoreInvitation } from '@/composables/ShareInvitation'
+import { registerI18n } from '@/i18n'
 // Plugins
 import { registerVuetify } from '@/plugins'
 import { createAppRouter } from '@/router'
@@ -29,8 +33,8 @@ async function initialize (): Promise<void> {
   const pinia = createPinia()
   app.use(pinia)
 
-  // ApexCharts
-  app.component('ApexChart', VueApexCharts)
+  // Internationalization
+  registerI18n(app)
 
   // Stores
   const navigationStore = useNavigationStore()

@@ -1,5 +1,5 @@
 <template>
-  <svg :aria-label="`The stations weighed for ${options[0]?.step}`" class="option-chart" role="img" :viewBox="`0 0 ${WIDTH} ${top + rows.length * ROW + 30}`">
+  <svg :aria-label="`The modules weighed for ${options[0]?.step}`" class="option-chart" role="img" :viewBox="`0 0 ${WIDTH} ${top + rows.length * ROW + 30}`">
     <g v-for="tick in ticks" :key="tick">
       <line
         class="grid"

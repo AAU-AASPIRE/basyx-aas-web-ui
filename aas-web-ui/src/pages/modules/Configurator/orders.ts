@@ -39,7 +39,7 @@ export function createOrder (input: OrderInput, token = uuid(), timestamp = new 
     shell: {
       modelType: 'AssetAdministrationShell', id: aasId, idShort: `Order_${token.replace(/-/g, '_')}`,
       displayName: [{ language: 'en', text: name.trim() }],
-      assetInformation: { assetKind: 'Instance', assetType: 'ProductionOrder', globalAssetId: `https://smartproductionlab.aau.dk/assets/orders/${token}` },
+      assetInformation: { assetKind: 'Instance', assetType: 'ProductionOrder', globalAssetId: `https://smartproductionlab.aau.dk/aas/orders/${token}` },
       submodels: [reference('Submodel', submodelId)],
     },
     submodels: [{ modelType: 'Submodel', id: submodelId, idShort: 'OrderInformation', kind: 'Instance',

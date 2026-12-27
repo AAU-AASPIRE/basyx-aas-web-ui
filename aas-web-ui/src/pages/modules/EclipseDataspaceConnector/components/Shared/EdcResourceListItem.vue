@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-list-item
     :active="selected"
@@ -25,9 +31,9 @@
       transition="slide-x-transition"
     >
       <!-- ID -->
-      <div v-if="resource['@id']" class="text-body-small">
+      <div v-if="resourceId" class="text-body-small">
         <span class="font-weight-bold">{{ 'ID: ' }}</span>
-        {{ resource['@id'] }}
+        {{ resourceId }}
       </div>
 
       <!-- Created At -->
@@ -104,6 +110,7 @@
 <script lang="ts" setup>
   import { useTheme } from 'vuetify'
   import { useClipboardUtil } from '@/composables/ClipboardUtil'
+  import { edcResourceId } from '@/utils/Edc/EdcResourceId'
 
   const props = defineProps<{
     resource: any
@@ -127,13 +134,15 @@
   const copyIcon = ref<string>('mdi-clipboard-file-outline')
 
   // Computed properties
+  const resourceId = computed(() => edcResourceId(props.resource))
+
   const borderColor = computed(() => {
     const colors = theme.current.value.colors
     return `${props.selected ? colors.primary : colors.listItem} !important`
   })
 
   function copyId (): void {
-    copyToClipboard(props.resource['@id'], `${props.label} ID`, copyIcon)
+    copyToClipboard(resourceId.value, `${props.label} ID`, copyIcon)
   }
 </script>
 

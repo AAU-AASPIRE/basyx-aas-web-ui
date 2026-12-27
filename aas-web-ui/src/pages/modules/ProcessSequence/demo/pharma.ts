@@ -35,8 +35,8 @@ export const PHARMA_RECIPES: Recipe[] = [
   { id: 'cartridge-5ml', name: 'Cartridge 5 mL', format: 'cartridge', volume: [5], diameter: 14, stopper: 12.3, accuracy: 0.05 },
 ]
 const operations = ['Unpacking', 'Loading', 'Filling', 'Stoppering', 'Capping', 'Inspection', 'Unloading', 'Packing'] as const
-const stationName = (operation: string) => `${operation.toLowerCase()}-station`
-const stationOperations = operations.filter(operation => !['Unpacking', 'Packing'].includes(operation))
+const moduleName = (operation: string) => `${operation.toLowerCase()}-module`
+const moduleOperations = operations.filter(operation => !['Unpacking', 'Packing'].includes(operation))
 
 function unitDefinition (name: string, unit?: string) {
   return unit
@@ -84,8 +84,8 @@ export function buildPharmaDemo (planId: (aasId: string) => string) {
     shell(owner, name, [sm(owner, 'parameters'), sm(owner, 'bom'), sm(owner, 'specification'), planId(aas(owner))])
   }
 
-  for (const operation of stationOperations) {
-    const owner = stationName(operation)
+  for (const operation of moduleOperations) {
+    const owner = moduleName(operation)
     const formats = operation === 'Capping' ? ['vial'] : ['vial', 'syringe', 'cartridge']
     const capabilities: unknown[] = []
     const skills: unknown[] = []
@@ -117,7 +117,7 @@ export function buildPharmaDemo (planId: (aasId: string) => string) {
     }
     submodels.push(submodel(sm(owner, 'capabilities'), 'CapabilityDescription', 'https://admin-shell.io/idta/SubmodelTemplate/CapabilityDescription/1/0', [collection('Capabilities', capabilities, cap('CapabilitySet'))]),
       submodel(sm(owner, 'skills'), 'Skills', SKILLS_SUBMODEL_SEMANTIC_ID, skills))
-    shell(owner, `${operation} station`, [sm(owner, 'capabilities'), sm(owner, 'skills')], true)
+    shell(owner, `${operation} module`, [sm(owner, 'capabilities'), sm(owner, 'skills')], true)
   }
 
   for (const recipe of PHARMA_RECIPES) {
@@ -195,9 +195,9 @@ export function buildPharmaDemo (planId: (aasId: string) => string) {
         collection('ResourceParameters', [], processParameterSemantic('ResourceParameters')), collection('ProcessBoM', material, processParameterSemantic('ProcessBoM')),
         ...requiredCapabilities.map(item => ({ ...reference('RequiredCapability', item.reference, PROCESS_STEP_CAPABILITY_SEMANTIC_ID), displayName: [{ language: 'en', text: name }] })),
       ], processParameterSemantic('Process')))
-      const station = stationName(operation)
-      return { id, kind: 'step', name, process, requiredCapabilities, executionMode: manual ? 'manual' : 'station', resourceAasId: manual ? '' : aas(station), skillId: manual ? '' : `${operation}_${recipe.format}`,
-        ...(manual ? {} : { skillReference: skillRef(station, `${operation}_${recipe.format}`) }), bindings: manual ? [] : parameters.filter(parameter => parameter.group === 'ProductParameters').map(parameter => ({ name: parameter.name, value: '', source: parameter.source })) }
+      const module = moduleName(operation)
+      return { id, kind: 'step', name, process, requiredCapabilities, executionMode: manual ? 'manual' : 'module', resourceAasId: manual ? '' : aas(module), skillId: manual ? '' : `${operation}_${recipe.format}`,
+        ...(manual ? {} : { skillReference: skillRef(module, `${operation}_${recipe.format}`) }), bindings: manual ? [] : parameters.filter(parameter => parameter.group === 'ProductParameters').map(parameter => ({ name: parameter.name, value: '', source: parameter.source })) }
     })
     submodels.push(submodel(sm(recipe.id, 'parameters'), 'ProcessParameters', PROCESS_PARAMETERS_SUBMODEL.semanticId, [collection('Processes', processes, processParameterSemantic('Processes'))]),
       submodel(sm(recipe.id, 'capabilities'), 'CapabilityDescription', 'https://admin-shell.io/idta/SubmodelTemplate/CapabilityDescription/1/0', [collection('Capabilities', capabilities, cap('CapabilitySet'))]))

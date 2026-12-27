@@ -75,7 +75,7 @@
         <InspectorSection
           collapsible
           color="info"
-          help="Assign one station skill, choose a manual operation, or leave the resource unassigned until later. Capability matching compares all available resources."
+          help="Assign one module skill, choose a manual operation, or leave the resource unassigned until later. Capability matching compares all available resources."
           :initially-open="false"
           :summary="resourceSummary"
           title="Resource assignment"
@@ -84,9 +84,9 @@
             class="mb-3"
             density="compact"
             hide-details="auto"
-            :items="[{ title: 'Station skill', value: 'station' }, { title: 'Manual operation', value: 'manual' }]"
+            :items="[{ title: 'Module skill', value: 'module' }, { title: 'Manual operation', value: 'manual' }]"
             label="Execution"
-            :model-value="node.executionMode ?? 'station'"
+            :model-value="node.executionMode ?? 'module'"
             @update:model-value="setExecution"
           />
 
@@ -135,7 +135,7 @@
     const process = node.value?.kind === 'step' ? node.value.process : null
     return process?.requiredCapabilities ?? props.processes.find(item => JSON.stringify(item.source) === JSON.stringify(process?.source))?.requiredCapabilities ?? []
   })
-  function setExecution (mode: 'manual' | 'station'): void {
+  function setExecution (mode: 'manual' | 'module'): void {
     if (node.value?.kind !== 'step') return
     node.value.executionMode = mode
     if (mode === 'manual') {

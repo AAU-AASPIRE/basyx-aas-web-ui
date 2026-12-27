@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <template v-if="submodelElementData && Array.isArray(submodelElementData) && submodelElementData.length > 0">
     <template v-for="(submodelElement, index) in submodelElementData" :key="index">
@@ -6,7 +12,7 @@
           <td colspan="4">
             <p class="text-title-small py-4" :class="'pl-' + level * 3">
               <v-icon class="mr-2" color="icon" size="small">mdi-folder</v-icon>
-              <span class="text-titleText">{{ nameToDisplay(submodelElement) }}</span>
+              <span class="text-titleText">{{ uniqueNameToDisplay(submodelElement, submodelElementData) }}</span>
             </p>
           </td>
         </tr>
@@ -21,7 +27,7 @@
         <tr>
           <td>
             <p class="text-body-small">
-              {{ nameToDisplay(submodelElement) }}
+              {{ uniqueNameToDisplay(submodelElement, submodelElementData) }}
             </p>
           </td>
 
@@ -61,7 +67,7 @@
 
   // Composables
   const { cdDefinition } = useConceptDescriptionHandling()
-  const { descriptionToDisplay, nameToDisplay } = useReferableUtils()
+  const { descriptionToDisplay, uniqueNameToDisplay } = useReferableUtils()
   const { valueToDisplay } = useSME()
 
   // Properties

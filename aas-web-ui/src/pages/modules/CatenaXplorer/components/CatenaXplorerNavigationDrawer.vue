@@ -1,7 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-navigation-drawer
     class="catena-xplorer-navigation-drawer"
-    floating
     permanent
     :scrim="false"
     :width="drawerWidth"

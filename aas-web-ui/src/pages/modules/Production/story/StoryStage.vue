@@ -210,7 +210,7 @@
   }).toSorted((a, b) => a.y - b.y))
 
   const tools = computed(() => props.story.agents.flatMap(agent => {
-    const tool = agent.station && toolOf(agent.id, agent.station)
+    const tool = agent.dock && toolOf(agent.id, agent.dock)
     if (!tool) return []
     const work = busy.value.find(item => item.agent === agent.id)
     // down in the first fifth of its work, up again in the last

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0 ma-0" fluid :style="{ height: EDC_TAB_HEIGHT }">
     <v-layout :style="{ height: EDC_TAB_HEIGHT }">
@@ -49,9 +55,9 @@
         </template>
 
         <!-- Without a name, the ID is the title instead of the subtitle -->
-        <template #item-title="{ item }">{{ abbreviateAasTerms(edcCatalogDatasetName(item)) || item['@id'] }}</template>
+        <template #item-title="{ item }">{{ abbreviateAasTerms(edcCatalogDatasetName(item)) || edcResourceId(item) }}</template>
 
-        <template #item-subtitle="{ item }">{{ edcCatalogDatasetName(item) ? item['@id'] : '' }}</template>
+        <template #item-subtitle="{ item }">{{ edcCatalogDatasetName(item) ? edcResourceId(item) : '' }}</template>
 
         <template #item-tooltip="{ item }">
           <div v-if="edcPropertyText(item, 'displayName')" class="text-body-small mt-1">
@@ -146,11 +152,11 @@
   import { useEdcDialogRoute } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcDialogRoute'
   import { type EdcVirtualScroll, useEdcPagedList } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcPagedList'
   import { edcBffFailureText, useEdcRequestFailureMessage } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcRequestFailure'
-  import { isSameEdcResource } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcResourceId'
   import { useEdcWritePermissions } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcWritePermissions'
   import { assetTypeFilterItems, type AssetTypeFilterValue, isPushAsset } from '@/pages/modules/EclipseDataspaceConnector/data/assetTypeFilters'
   import { EDC_TAB_HEIGHT } from '@/pages/modules/EclipseDataspaceConnector/data/heights'
   import { getCatenaXPartnerKey, normalizeCatenaXPartners } from '@/utils/CatenaXPartnerUtils'
+  import { edcResourceId, isSameEdcResource } from '@/utils/Edc/EdcResourceId'
 
   // Composables
   const { selectedEdcConfig, edcProxyId } = useSelectedEdcConfig()
@@ -169,7 +175,7 @@
   const sendDataDialog = dialogOpen('send-data', () => ({
     proxy: edcProxyId.value,
     partner: selectedBusinessPartner.value?.id,
-    dataset: selectedCatalogDataset.value?.['@id'],
+    dataset: edcResourceId(selectedCatalogDataset.value),
   }))
   const sendDataProxyId = dialogState('proxy')
   const sendDataPartnerId = dialogState('partner')
@@ -223,9 +229,11 @@
   // The selection and the open dialog belong to the previous EDC, its IDs must not reach the new one.
   watch(
     [edcProxyId, selectedBusinessPartner, selectedCatalogFilter],
-    ([proxyId], [previousProxyId]) => {
+    ([proxyId, partner], [previousProxyId]) => {
       if (proxyId !== previousProxyId) {
         sendDataDialog.value = false
+        // A partner of the previous config waits for the watcher above to replace it, which runs this one again
+        if (partner && !businessPartners.value.some(current => isSamePartnerConfig(current, partner))) return
       }
       initialize()
     },
@@ -260,7 +268,7 @@
     const datasetId = sendDataDatasetId.value
     let catalogDataset = null
     if (partner?.counterPartyAddress && datasetId && partner.id === sendDataPartnerId.value && edcProxyId.value === sendDataProxyId.value) {
-      catalogDataset = catalogList.value.find(dataset => dataset['@id'] === datasetId)
+      catalogDataset = catalogList.value.find(dataset => edcResourceId(dataset) === datasetId)
         ?? await findCatalogDataset(edcProxyId.value, partner, datasetId)
     }
     if (catalogDataset && isPushAsset(catalogDataset)) {
@@ -272,7 +280,9 @@
   }
 
   function isSamePartnerConfig (partner: CatenaXPartner, other: CatenaXPartner): boolean {
-    return getCatenaXPartnerKey(partner) === getCatenaXPartnerKey(other) && partner.name === other.name
+    return partner.id === other.id
+      && getCatenaXPartnerKey(partner) === getCatenaXPartnerKey(other)
+      && partner.name === other.name
   }
 
   function selectCatalogDataset (dataset: any): void {

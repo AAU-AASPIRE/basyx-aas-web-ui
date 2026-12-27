@@ -15,7 +15,7 @@
         </p>
 
         <p class="text-body-small text-medium-emphasis mb-3">
-          {{ run.counts.plans ?? 0 }} plans, {{ run.counts.switched ?? 0 }} changes of station, {{ run.counts.gaveWay ?? 0 }} bookings given up for another vial, {{ run.counts.messages ?? 0 }} messages
+          {{ run.counts.plans ?? 0 }} plans, {{ run.counts.switched ?? 0 }} changes of module, {{ run.counts.gaveWay ?? 0 }} bookings given up for another vial, {{ run.counts.messages ?? 0 }} messages
         </p>
 
         <v-alert

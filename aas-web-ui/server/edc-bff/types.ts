@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 export type EdcBffAuthMode = 'jwt' | 'none'
 
 export interface EdcProxyConfig {
@@ -90,6 +94,7 @@ export interface EdcDtrDescriptorRequest {
   counterPartyId?: string
   counterPartyAddress?: string
   transferProcessId?: string
+  dtrAssetId?: string // Negotiates this Digital Twin Registry asset instead of the first one in the catalog
   assetIds?: Array<{ name?: string, value?: string }>
   cursor?: string
   limit?: number
@@ -99,6 +104,7 @@ export interface EdcDtrDescriptorByIdRequest {
   counterPartyId?: string
   counterPartyAddress?: string
   transferProcessId?: string
+  dtrAssetId?: string // Negotiates this Digital Twin Registry asset instead of the first one in the catalog
   descriptorId?: string
 }
 

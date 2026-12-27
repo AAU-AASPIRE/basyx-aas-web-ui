@@ -42,7 +42,7 @@ describe('Production: the agents\' story', () => {
     expect([x, y]).toEqual(one.docks.Filling!.slice(0, 2))
   })
 
-  it('weighs a busy station against a free one', () => {
+  it('weighs a busy module against a free one', () => {
     const steps = negotiation(recording.choice)
     const choices = steps.filter(step => step.kind === 'decision').map(step => step.title)
     expect(choices).toEqual(['Plans Filling at the filling module', 'Chooses the stoppering module for Stoppering', 'Chooses the stoppering module for Stoppering'])

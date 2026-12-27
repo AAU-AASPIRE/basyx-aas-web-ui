@@ -1,10 +1,15 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-expansion-panels class="mt-3" multiple>
-      <v-expansion-panel v-for="(submodelElement, index) in localSubmodelElementData" :key="submodelElement.id">
+      <v-expansion-panel v-for="submodelElement in localSubmodelElementData" :key="submodelElement.id">
         <v-expansion-panel-title color="elevatedCard">
-          <span v-if="submodelElement.idShort">{{ nameToDisplay(submodelElement) }}</span>
-          <span v-else>{{ 'Element ' + (index + 1) }}</span>
+          <span>{{ uniqueNameToDisplay(submodelElement, localSubmodelElementData) }}</span>
         </v-expansion-panel-title>
 
         <v-expansion-panel-text>
@@ -106,7 +111,7 @@
     },
   })
 
-  const { nameToDisplay } = useReferableUtils()
+  const { uniqueNameToDisplay } = useReferableUtils()
 
   const localSubmodelElementData = ref<Array<any>>([])
 

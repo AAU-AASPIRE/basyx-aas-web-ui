@@ -217,7 +217,7 @@ describeFixtures('parseAimc (stoppering)', () => {
 
   it('names each route by its display name', () => {
     expect(result.mappings.map(mapping => mapping.name)).toEqual([
-      'StationState',
+      'ModuleState',
       'Halt',
       'Occupy',
       'Release',
@@ -242,8 +242,8 @@ describeFixtures('parseAimcRoute (stoppering)', () => {
 
   it('parses a single route on its own, without the surrounding submodel', () => {
     const mqtt = parseAimcRoute(items[0], 0)
-    expect(mqtt.name).toBe('StationState')
-    expect(mqtt.sources.map(source => source.sourceId)).toEqual(['StationState'])
+    expect(mqtt.name).toBe('ModuleState')
+    expect(mqtt.sources.map(source => source.sourceId)).toEqual(['ModuleState'])
     expect(mqtt.sinks.map(sink => sink.sinkId)).toEqual(['Live', 'OccupiedBy'])
   })
 
@@ -321,11 +321,11 @@ describeFixtures('semantic AID reference resolution (stoppering)', () => {
   })
 })
 
-describeFixtures('OPC UA only station (dispensingStation)', () => {
+describeFixtures('OPC UA only module (dispensingModule)', () => {
   if (skipWithoutFixtures()) {
     return
   }
-  const { aimc, submodels } = loadCase('station-dispensingStation')
+  const { aimc, submodels } = loadCase('module-dispensingModule')
   const routes = parseAimc(aimc).mappings.map(route => resolveAimcMapping(route, submodels))
 
   it('takes the protocol from interface_opcua instead of assuming MQTT', () => {
@@ -351,7 +351,7 @@ describeFixtures('OPC UA only station (dispensingStation)', () => {
 
     const written = index.filter(entry => entry.kind === 'aas-element' && entry.writers.some(
       use => use.routeName === routes[0]!.name))
-    expect(written.map(entry => entry.label).toSorted()).toEqual(['Knowledge/OccupiedBy', 'State/Station/Segments/Live'])
+    expect(written.map(entry => entry.label).toSorted()).toEqual(['Knowledge/OccupiedBy', 'State/Module/Segments/Live'])
     expect(written.map(entry => entry.origin)).toEqual(['Variables', 'Variables'])
 
     // An action is written by its operation route.

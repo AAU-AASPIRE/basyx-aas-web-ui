@@ -96,6 +96,11 @@ export function useGateway () {
     return send('/line/shuttle', { shuttle: id, why, ...(toService ? { to: 'service' } : {}) })
   }
 
+  /** A person has looked at the resource of a call that got no answer: its unit's release goes on. */
+  function confirm (call: string, why: string) {
+    return send('/line/confirm', { call, why })
+  }
+
   onMounted(() => {
     users++
     if (users === 1) {
@@ -111,5 +116,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, shuttle }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, shuttle, confirm }
 }

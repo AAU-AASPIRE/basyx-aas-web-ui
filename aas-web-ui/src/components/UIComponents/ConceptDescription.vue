@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-card v-if="conceptDescriptionObject && Object.keys(conceptDescriptionObject).length > 0">
@@ -97,7 +103,7 @@
           </div>
 
           <!-- hasDataSpecification -->
-          <SemanticID
+          <SemanticId
             v-if="
               embeddedDataSpecification.dataSpecification &&
                 embeddedDataSpecification.dataSpecification.keys &&

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { InfrastructureConfig } from '@/types/Infrastructure'
 import type { LocationQueryRaw, RouteLocationRaw, Router, RouteRecordNameGeneric, RouteRecordRaw } from 'vue-router'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -28,7 +32,13 @@ import { useAASStore } from '@/store/AASDataStore'
 import { useEnvStore } from '@/store/EnvironmentStore'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
 import { useNavigationStore } from '@/store/NavigationStore'
-import { supportsInfrastructureTemplate } from '@/utils/InfrastructureUtils'
+import { supportsInfrastructure } from '@/utils/InfrastructureUtils'
+import {
+  moduleFileRecords,
+  moduleFolderIndexFileRecords,
+  moduleFolderManifestFileRecords,
+  moduleManifestFileRecords,
+} from '@/utils/ModuleFiles'
 import {
   buildModuleRouteMeta,
   buildValidatedModuleChildRoutes,
@@ -188,11 +198,6 @@ const staticRoutes: Array<RouteRecordRaw> = [
 
 // Function to generate routes from modules
 async function generateModuleRoutes (): Promise<Array<RouteRecordRaw>> {
-  const moduleFileRecords = import.meta.glob('@/pages/modules/*.vue')
-  const moduleFolderIndexFileRecords = import.meta.glob('@/pages/modules/*/index.vue')
-  const moduleManifestFileRecords = import.meta.glob('@/pages/modules/*.routes.ts', { eager: true })
-  const moduleFolderManifestFileRecords = import.meta.glob('@/pages/modules/*/routes.ts', { eager: true })
-
   const moduleRoutes: Array<RouteRecordRaw> = []
   const moduleDefinitionsByName = new Map<string, ModuleDefinition>()
 
@@ -408,12 +413,7 @@ export async function createAppRouter (): Promise<Router> {
     if (lacksRequiredAuthenticationCredentials(meta)) {
       return 'AASViewer'
     }
-    if (
-      !supportsInfrastructureTemplate(
-        meta.supportedInfrastructureTemplates,
-        infrastructureStore.getSelectedInfrastructure,
-      )
-    ) {
+    if (!supportsInfrastructure(meta, infrastructureStore.getSelectedInfrastructure)) {
       return 'AASViewer'
     }
     if (meta.isOnlyVisibleWithSelectedAas && (!query || !Object.hasOwn(query, 'aas') || !String(query.aas).trim())) {
@@ -958,6 +958,11 @@ export async function createAppRouter (): Promise<Router> {
       return { name: startRouteName, query: to.query, replace: true }
     }
 
+    // This also covers the configured start page after the Root redirect.
+    if (Array.isArray(to.meta.needsModules) && to.meta.needsModules.some(name => !findRouteByName(moduleRoutes, name))) {
+      return { name: 'AASViewer', query: to.query, replace: true }
+    }
+
     if (lacksRequiredAuthenticationCredentials(to.meta)) {
       showLoginRequiredSnackbar()
       return { name: 'AASViewer', replace: true }
@@ -982,12 +987,7 @@ export async function createAppRouter (): Promise<Router> {
       }
     }
 
-    if (
-      !supportsInfrastructureTemplate(
-        to.meta?.supportedInfrastructureTemplates,
-        infrastructureStore.getSelectedInfrastructure,
-      )
-    ) {
+    if (!supportsInfrastructure(to.meta, infrastructureStore.getSelectedInfrastructure)) {
       return { name: 'AASViewer', replace: true }
     }
 

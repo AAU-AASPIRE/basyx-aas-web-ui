@@ -35,7 +35,7 @@ export interface Recording {
   shuttles: Record<string, number[][]>
   end: number
   table: Record<string, unknown>
-  stations: Record<string, number[]>
+  docks: Record<string, number[]>
 }
 
 export interface Stop { step: string, by: string }
@@ -244,11 +244,11 @@ export function recordedShuttles (recording: Recording, now: Audience, t: number
   })
 }
 
-/** The recording's modules, each on the slot before its station; the robots stand for loading and unloading. */
+/** The recording's modules, each on the slot before its dock; the robots stand for loading and unloading. */
 export function recordedModules (recording: Recording, layout: TableLayout, now: Audience): BoardModule[] {
   const { flyway, columns, rows } = layout
   const middle = (value: number) => (Math.floor(value / flyway) + 0.5) * flyway
-  return Object.entries(recording.stations).filter(([agent]) => !/loading/.test(agent)).map(([agent, [x, y, rz]]) => {
+  return Object.entries(recording.docks).filter(([agent]) => !/loading/.test(agent)).map(([agent, [x, y, rz]]) => {
     const front: Pose = rz === 90
       ? { x: 0, y: middle(y!), yaw: -90 }
       : (rz === -90 ? { x: columns * flyway, y: middle(y!), yaw: 90 } : { x: middle(x!), y: rows * flyway, yaw: 180 })

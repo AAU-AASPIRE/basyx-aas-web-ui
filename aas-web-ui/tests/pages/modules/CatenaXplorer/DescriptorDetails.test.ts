@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
@@ -87,5 +91,36 @@ describe('DescriptorDetails.vue', () => {
     await wrapper.find('[data-testid="show-json"]').trigger('click')
 
     expect(wrapper.find('[data-testid="descriptor-json-preview"]').text()).toContain('urn:example:aas:1')
+  })
+
+  it('passes the load event of the submodel panels through', () => {
+    const wrapper = createWrapper({ id: 'urn:example:aas:1', idShort: 'ExampleShell' })
+    const descriptor = { id: 'sm' }
+    const endpoint = { href: 'https://dp.test' }
+
+    wrapper.findComponent({ name: 'SubmodelDescriptorPanels' }).vm.$emit('load-edc-submodel', descriptor, endpoint)
+
+    expect(wrapper.emitted('load-edc-submodel')?.[0]).toEqual([descriptor, endpoint])
+  })
+
+  it('passes the add event of the submodel panels through', () => {
+    const wrapper = createWrapper({ id: 'urn:example:aas:1', idShort: 'ExampleShell' })
+    const descriptor = { id: 'sm' }
+
+    wrapper.findComponent({ name: 'SubmodelDescriptorPanels' }).vm.$emit('add-dsp-endpoint', descriptor)
+
+    expect(wrapper.emitted('add-dsp-endpoint')?.[0]).toEqual([descriptor])
+  })
+
+  it.each([
+    { event: 'edit-dsp-endpoint', args: [{ id: 'sm' }, 1] },
+    { event: 'delete-dsp-endpoint', args: [{ id: 'sm' }, 1] },
+    { event: 'open-submodel', args: [{ id: 'sm' }, 'https://sm.test/submodels/x'] },
+  ])('passes the $event event of the submodel panels through', ({ event, args }) => {
+    const wrapper = createWrapper({ id: 'urn:example:aas:1', idShort: 'ExampleShell' })
+
+    wrapper.findComponent({ name: 'SubmodelDescriptorPanels' }).vm.$emit(event, ...args)
+
+    expect(wrapper.emitted(event)?.[0]).toEqual(args)
   })
 })

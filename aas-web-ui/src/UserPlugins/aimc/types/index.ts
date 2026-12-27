@@ -53,7 +53,7 @@ export interface AimcSource {
   sourceId: string
   keys: AimcReferenceKey[]
   kind: AimcEndpointKind
-  /** Human readable reference path, e.g. `.../InteractionMetadata/properties/StationState`. */
+  /** Human readable reference path, e.g. `.../InteractionMetadata/properties/ModuleState`. */
   refPath: string
   /** Protocol inferred from the `interface_*` segment, e.g. `mqtt`. */
   protocol: string

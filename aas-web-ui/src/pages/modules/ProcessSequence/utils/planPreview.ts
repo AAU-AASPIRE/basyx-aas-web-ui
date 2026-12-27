@@ -7,7 +7,7 @@ export type FlowChoice = { id: string, name: string, condition: string, path: st
 export type PreviewValue = boolean | number | string
 export const outputKey = (invocation: string[], stepId: string, outputId: string) => JSON.stringify([...invocation, stepId, outputId])
 
-/** Preview only: supplied results are scoped to an invocation; no station is contacted. */
+/** Preview only: supplied results are scoped to an invocation; no module is contacted. */
 export function previewPlan (plan: ProcessPlan, scopeId = plan.rootScopeId, productNumber = 1, values: Record<string, PreviewValue> = {}) {
   if (!Number.isSafeInteger(productNumber) || productNumber < 1) {
     throw new Error('Product number must be a positive whole number within this production run.')

@@ -1,6 +1,6 @@
 import type { Model, Pose } from '../Configurator/model'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { asset, children, coordinate, entry, kind, label, pose, tableGeometry } from '../Configurator/model'
+import { asset, children, coordinate, entry, inStorage, kind, label, pose, tableGeometry } from '../Configurator/model'
 import { useRepository } from '../Configurator/useRepository'
 
 /** The lab's table when the server has no planar table AAS: 3 by 4 flyways of 240 mm (deploy's places.yaml). */
@@ -45,7 +45,7 @@ export function useLine () {
       return []
     }
     return models.value.flatMap(model => {
-      const at = kind(model) === 'Module' && (!line.value || members.value.has(asset(model)) || members.value.has(model.shell.id)) ? pose(model, table.value!) : undefined
+      const at = kind(model) === 'Module' && !inStorage(model) && (!line.value || members.value.has(asset(model)) || members.value.has(model.shell.id)) ? pose(model, table.value!) : undefined
       return at ? [{ id: model.shell.id, name: label(model.shell), pose: at, model }] : []
     })
   })

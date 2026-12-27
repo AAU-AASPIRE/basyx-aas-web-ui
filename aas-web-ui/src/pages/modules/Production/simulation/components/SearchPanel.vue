@@ -34,7 +34,7 @@
         v-model="wanted.policies"
         density="compact"
         hide-details
-        label="Also every way to choose a station"
+        label="Also every way to choose a module"
       />
     </div>
 

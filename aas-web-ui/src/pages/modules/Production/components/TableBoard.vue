@@ -179,7 +179,7 @@
       <text v-if="item.state" class="module-state" :x="item.cx" :y="item.cy + 52">{{ item.state }}</text>
     </g>
 
-    <!-- Links: a unit's quotes (dashed) and bookings (solid) from its shuttle to the stations. -->
+    <!-- Links: a unit's quotes (dashed) and bookings (solid) from its shuttle to the docks. -->
     <line
       v-for="(link, i) in links ?? []"
       :key="`l${i}`"
@@ -431,9 +431,9 @@
   export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
-  /** A place the route layout gives the shuttles: a station's dock (``rz``: the way a shuttle stands there), a spot of
+  /** A place the route layout gives the shuttles: a dock (``rz``: the way a shuttle stands there), a spot of
    * its queue (``number``: 1 is next), a place to wait, the one where a shuttle is taken off for service. */
-  export interface BoardPlace { kind: 'dock' | 'queue' | 'waiting' | 'service', x: number, y: number, rz?: number, station?: string, number?: number }
+  export interface BoardPlace { kind: 'dock' | 'queue' | 'waiting' | 'service', x: number, y: number, rz?: number, dock?: string, number?: number }
   export interface BoardLink { from: [number, number], to: [number, number], kind: 'quote' | 'booking', color?: string }
 
   const props = defineProps<{
@@ -553,8 +553,8 @@
     return props.geometry.height - y
   }
 
-  function placeTitle ({ kind, station, number, x, y }: BoardPlace): string {
-    const what = { dock: `${station}: a shuttle stands here while it works`, queue: `${station}: number ${number} in its queue`, waiting: 'A shuttle waits here', service: 'A shuttle is taken off or put back here' }[kind]
+  function placeTitle ({ kind, dock, number, x, y }: BoardPlace): string {
+    const what = { dock: `${dock}: a shuttle stands here while it works`, queue: `${dock}: number ${number} in its queue`, waiting: 'A shuttle waits here', service: 'A shuttle is taken off or put back here' }[kind]
     return `${what} (${Math.round(x)}, ${Math.round(y)} mm)`
   }
 

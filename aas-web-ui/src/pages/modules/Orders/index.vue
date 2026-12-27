@@ -64,6 +64,25 @@
             />
 
             <v-select
+              v-if="configurationList"
+              v-model="form.configuration"
+              :class="{ 'mb-3': configurationList.length === 0 }"
+              clearable
+              density="compact"
+              :hint="configurationList.length > 0 ? '' : 'None kept yet: make one on the Simulation page'"
+              :item-props="item => ({ title: item.name, subtitle: item.problems[0] ?? item.note, disabled: item.problems.length > 0 })"
+              item-title="name"
+              item-value="id"
+              :items="configurationList"
+              label="Line configuration"
+              no-data-text="None kept yet"
+              persistent-hint
+              persistent-placeholder
+              placeholder="The line as it is by then"
+              variant="outlined"
+            />
+
+            <v-select
               v-model="form.kind"
               density="compact"
               :items="samplingKinds"
@@ -198,7 +217,7 @@
               </v-expansion-panel>
             </v-expansion-panels>
 
-            <div class="text-body-small text-medium-emphasis mb-3">The order names no nests: the loading station's supply nest must hold the material the product's bill of material names. Placing the order plans its process; nothing runs until it is released.</div>
+            <div class="text-body-small text-medium-emphasis mb-3">Placing the order plans its process; nothing runs until it is released. By then each module has to hold what the order uses up, the empty containers in the loading module too.</div>
 
             <v-btn
               block
@@ -214,6 +233,8 @@
       </v-col>
 
       <v-col cols="12" lg="8">
+        <QueuePanel :configurations="configurationList ?? []" :product-name="productName" :view="queue" @changed="load" />
+
         <v-card class="pa-4">
           <div class="d-flex align-center ga-3 mb-2 flex-wrap">
             <v-card-title class="px-0 pt-0">Orders</v-card-title>
@@ -281,6 +302,16 @@
                     variant="tonal"
                     @click="run(order, 'release')"
                   >Release</v-btn>
+
+                  <v-btn
+                    v-if="order.state === 'Checked'"
+                    class="ms-1"
+                    :disabled="busy !== undefined"
+                    size="small"
+                    title="It runs when its turn comes, once the line is ready for it"
+                    variant="text"
+                    @click="enqueue(order)"
+                  >Queue</v-btn>
 
                   <v-btn
                     v-if="order.state === 'Running'"
@@ -379,7 +410,15 @@
             variant="tonal"
           >{{ warning }}</v-alert>
 
-          <DeviationsPanel :allowed="idle" :order="current" @changed="load" />
+          <div v-if="current.changeover?.startedAt" class="mb-3">
+            <div class="text-title-small mb-1">Changeover <v-chip :color="RESULTS[current.changeover.result ?? 'Running'].color" size="x-small" variant="tonal">{{ RESULTS[current.changeover.result ?? 'Running'].text }}</v-chip></div>
+            <div class="text-body-small text-medium-emphasis">Approved {{ when(current.changeover.approvedAt) }}, begun {{ when(current.changeover.startedAt) }}<template v-if="current.changeover.endedAt">, ended {{ when(current.changeover.endedAt) }}</template></div>
+            <ul class="ps-5 text-body-medium"><li v-for="s in current.changeover.steps" :key="s">{{ s }}</li></ul>
+            <div v-if="current.state === 'ChangingOver'" class="text-body-medium mt-1">The operator's page has these steps.</div>
+          </div>
+
+          <RecoveryPanel :key="current.number" :allowed="idle" :order="current" @changed="load" />
+          <DeviationsPanel :order="current" @changed="load" />
 
           <v-row>
             <v-col cols="12" md="5">
@@ -393,7 +432,7 @@
                   size="x-small"
                 >
                   <div class="text-body-medium"><strong>{{ entry.state }}</strong> <span class="text-body-small text-medium-emphasis">{{ when(entry.at) }}</span></div>
-                  <div v-if="entry.note" class="text-body-small">{{ entry.note }}</div>
+                  <div v-if="entry.note" class="note text-body-small">{{ entry.note }}</div>
                 </v-timeline-item>
               </v-timeline>
             </v-col>
@@ -439,7 +478,7 @@
 
     <v-dialog v-model="abortOpen" max-width="420">
       <v-card :title="`Abort ${aborting?.idShort}?`">
-        <v-card-text>Its units still running are stopped, and the order ends Aborted.</v-card-text>
+        <v-card-text>{{ aborting?.state === 'Interrupted' ? `The ${toCome(aborting)} units still to be made are not made` : 'Its units still running are stopped' }}, and the order ends Aborted.</v-card-text>
 
         <v-card-actions>
           <v-spacer />
@@ -453,12 +492,18 @@
 
 <script setup lang="ts">
   import type { Health, Order, Product, Unit } from './orders'
+  import type { Configuration, Queue } from '@/composables/OrderManager'
   import { useRoute, useRouter } from 'vue-router'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
-  import { openDeviations, recovering } from './deviations'
+  import * as line from '@/composables/OrderManager'
+  import { RESULTS } from '@/composables/OrderManager'
+  import { openDeviations } from './deviations'
   import DeviationsPanel from './DeviationsPanel.vue'
   import * as api from './orders'
-  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, traceRange, unitColor, when, WORKING } from './orders'
+  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, toCome, traceRange, unitColor, when, WORKING } from './orders'
+  import QueuePanel from './QueuePanel.vue'
+  import { recovering } from './recovery'
+  import RecoveryPanel from './RecoveryPanel.vue'
 
   defineOptions({ inheritAttrs: false, moduleTitle: 'Orders', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
@@ -476,6 +521,8 @@
   const productList = ref<Product[]>([])
   const orderList = ref<Order[]>([])
   const unitList = ref<Unit[]>([])
+  const queue = ref<Queue>() // none where the order manager is older and has none
+  const configurationList = ref<Configuration[]>() // the same
   const selected = ref<number>()
   const filter = ref<'active' | 'all'>('active')
   const loading = ref(false), placing = ref(false)
@@ -484,7 +531,7 @@
   const error = ref(''), unreachable = ref('')
 
   const form = ref({
-    product: null as string | null, quantity: 1, kind: 'All' as 'All' | 'Every' | 'Rate', every: 3, offset: 0, percent: 10,
+    product: null as string | null, configuration: null as string | null, quantity: 1, kind: 'All' as 'All' | 'Every' | 'Rate', every: 3, offset: 0, percent: 10,
     method: 'Systematic' as 'Systematic' | 'Random', seed: 0, due: '', priority: 0, instances: 0,
     target: 'AllUnitsEnded' as 'AllUnitsEnded' | 'GoodUnits', maxReject: '' as number | string, objective: null as 'Makespan' | 'Tardiness' | null,
   })
@@ -492,8 +539,8 @@
   const abortOpen = computed({ get: () => aborting.value !== null, set: open => {
     if (!open) aborting.value = null
   } })
-  const shown = computed(() => orderList.value.filter(o => filter.value === 'all' || WORKING.has(o.state) || o.state === 'Checked' || openDeviations(o).length > 0).toReversed())
-  const idle = computed(() => !orderList.value.some(o => ACTIVE.has(o.state) || recovering(o)))
+  const shown = computed(() => orderList.value.filter(o => filter.value === 'all' || WORKING.has(o.state) || ['Checked', 'Queued'].includes(o.state) || openDeviations(o).length > 0).toReversed())
+  const idle = computed(() => !orderList.value.some(o => (ACTIVE.has(o.state) && o.state !== 'Interrupted') || recovering(o))) // nothing runs
   const current = computed(() => orderList.value.find(o => o.number === selected.value))
   const names = computed(() => new Map(productList.value.map(p => [p.id, p.name])))
 
@@ -536,6 +583,9 @@
       const [found, listed] = await Promise.all([api.products(), api.orders()])
       productList.value = found
       orderList.value = listed
+      const [waiting, layouts] = await Promise.all([line.queue().catch(() => undefined), line.configurations().catch(() => undefined)])
+      queue.value = waiting
+      configurationList.value = layouts
       if (selected.value === undefined && shown.value[0]) {
         selected.value = shown.value[0].number
       }
@@ -576,6 +626,7 @@
         product: f.product!, quantity: f.quantity, sampling, priority: f.priority, instances: f.instances,
         goal: { target: f.target, max_reject_rate: f.maxReject === '' ? null : Number(f.maxReject) / 100, objective: f.objective },
         ...(f.due ? { due: new Date(f.due).toISOString() } : {}),
+        ...(f.configuration ? { configuration: f.configuration } : {}),
       })
       selected.value = placed.number
       filter.value = 'active'
@@ -599,6 +650,17 @@
     }
   }
 
+  async function enqueue (order: Order) {
+    busy.value = order.number
+    try {
+      await line.enqueue(order.number)
+    } catch (error_) {
+      error.value = `${order.idShort}: ${(error_ as Error).message}`
+    }
+    await load()
+    busy.value = undefined
+  }
+
   // Its trace, in the Production module's Analyze section when the orders are shown there, else the Execution Trace module.
   async function openTrace (order: Order) {
     const path = route.path.startsWith('/modules/production') ? '/modules/production/trace' : '/modules/executiontrace'
@@ -618,7 +680,7 @@
   let timer: ReturnType<typeof setInterval> | undefined
   async function tick () {
     ticks += 1
-    const working = orderList.value.some(o => WORKING.has(o.state) || recovering(o))
+    const working = orderList.value.some(o => WORKING.has(o.state) || recovering(o)) || queue.value?.running || queue.value?.looking
     if ((working || ticks % 10 === 0) && !loading.value && !placing.value && busy.value === undefined) {
       await load()
     }
@@ -632,6 +694,8 @@
 </script>
 
 <style scoped>
+/* A note names an AAS by its id: it breaks anywhere, else it runs into the units. */
+.note { overflow-wrap: anywhere; }
 .orders tbody tr { cursor: pointer; }
 .orders tbody tr.chosen { background: rgba(var(--v-theme-primary), 0.08); }
 .units td { white-space: nowrap; }

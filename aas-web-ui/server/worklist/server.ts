@@ -1,10 +1,11 @@
+import type { Values } from './worklist.js'
 // The work list over REST, on two ports so that who may call a skill and who may answer it are kept apart:
 //   the device's side (3004, the lab's network only; what an operator's AID describes, aas-model's operator.py)
-//     POST /operators/<id>/<Skill>   {Session, <parameters>} -> {State, Result?}, held until the person answers
+//     POST /operators/<id>/<Skill>   {Session, <parameters>} -> {State, <results>}, held until the person answers
 //     GET  /operators/<id>/state     {OccupiedBy, Available}
 //   the person's side (3005, loopback; nginx serves it at /api/worklist/)
 //     GET  /api/worklist             {operators, calls}
-//     POST /api/worklist/calls/<id>/answer        {done, result?}
+//     POST /api/worklist/calls/<id>/answer        {done, values?: {<result>: <what was found>}}
 //     POST /api/worklist/operators/<id>/available {available}
 //     POST /api/worklist/operators/<id>/leave     {}
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http'
@@ -84,11 +85,11 @@ export function createPersonServer (list: WorkList) {
       fail('Method not allowed', 405)
     }
     if (kind === 'calls' && id && name === 'answer') {
-      const { done, result } = await read(request)
-      if (typeof done !== 'boolean' || (result !== undefined && typeof result !== 'string')) {
+      const { done, values } = await read(request)
+      if (typeof done !== 'boolean' || (values !== undefined && (values === null || typeof values !== 'object' || Array.isArray(values)))) {
         fail('Say whether it is done')
       }
-      list.answer(id, { done, result })
+      list.answer(id, { done, values: values as Values | undefined })
       return { answered: id }
     }
     if (kind === 'operators' && id && name === 'available') {

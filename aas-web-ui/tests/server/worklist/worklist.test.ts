@@ -59,9 +59,29 @@ describe('the work list', () => {
     expect(await removed).toEqual({ State: 'SUCCESS' })
     const inspected = invoke('InspectUnit', { Session: TASK, Unit: UNIT })
     expect((await answer('InspectUnit', { done: true })).status).toBe(400) // which is it?
-    await answer('InspectUnit', { done: true, result: 'Damaged' })
+    expect((await answer('InspectUnit', { done: true, values: { Result: 'Fine' } })).status).toBe(400)
+    await answer('InspectUnit', { done: true, values: { Result: 'Damaged' } })
     expect(await inspected).toEqual({ State: 'SUCCESS', Result: 'Damaged' })
     expect(await calls()).toEqual([])
+  })
+
+  it('holds the steps of a changeover side by side, to be done in any order', async () => {
+    await occupy()
+    const MODULE = 'https://example.org/aas/StopperingModule', PLACE = 'https://example.org/aas/Line/submodels/Variables#Measurements.Coordinates.Place_N2'
+    const off = invoke('DismountModule', { Session: TASK, Module: SHUTTLE }), on = invoke('MountModule', { Session: TASK, Module: MODULE, Place: PLACE })
+    const filled = invoke('Replenish', { Session: TASK, Module: MODULE, Material: 'https://example.org/aas/Stopper', Amount: 52 })
+    await vi.waitFor(async () => expect(await calls()).toHaveLength(3))
+    const id = async (skill: string) => (await calls()).find((c: { skill: string }) => c.skill === skill).id
+    expect((await calls()).find((c: { skill: string }) => c.skill === 'Replenish').parameters.Amount).toBe('52')
+    const say = async (skill: string, reply: object) => post(`${person}/calls/${await id(skill)}/answer`, reply)
+    for (const values of [undefined, { Lot: 'L1' }, { Lot: 'L1', Loaded: 'many' }, { Lot: '', Loaded: 60 }, { Lot: 'L1', Loaded: -1 }]) {
+      expect((await say('Replenish', { done: true, values })).status).toBe(400)
+    }
+    await say('Replenish', { done: true, values: { Lot: 'L1', Loaded: 60.5, State: 'FAILURE' } })
+    expect(await filled).toEqual({ State: 'SUCCESS', Lot: 'L1', Loaded: 60.5 })
+    await say('MountModule', { done: true })
+    await say('DismountModule', { done: false })
+    expect([await off, await on]).toEqual([{ State: 'FAILURE' }, { State: 'SUCCESS' }])
   })
 
   it('answers FAILURE when declined, when not available and for who is not served', async () => {

@@ -3,7 +3,7 @@
     <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <div>
         <h1 class="text-headline-medium">{{ shadowing ? 'Live' : 'Simulation' }}</h1>
-        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a station set to be the real one is ever moved from here.' }}</p>
+        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a module set to be the real one is ever moved from here.' }}</p>
       </div>
 
       <v-spacer />
@@ -124,6 +124,17 @@
           />
 
           <v-btn
+            aria-label="Keep as a line configuration"
+            :disabled="line.modules.length === 0"
+            icon="mdi-content-save-cog-outline"
+            :loading="keeping"
+            size="small"
+            title="Keep as a line configuration: orders can ask for it, and the changeover to it is planned"
+            variant="text"
+            @click="keep"
+          />
+
+          <v-btn
             aria-label="Save as a file"
             icon="mdi-download-outline"
             size="small"
@@ -173,6 +184,7 @@
 
 <script setup lang="ts">
   import { useRoute, useRouter } from 'vue-router'
+  import * as orderManager from '@/composables/OrderManager'
   import { label } from '../../Configurator/model'
   import { BASE } from '../sections'
   import { useLine } from '../useLine'
@@ -190,6 +202,7 @@
   import RunTimeline from './components/RunTimeline.vue'
   import SearchPanel from './components/SearchPanel.vue'
   import SimulationView from './components/SimulationView.vue'
+  import { modulesAt } from './configuration'
   import { labLine, parseLine } from './engine/config'
   import { provideSimulation } from './useSimulation'
 
@@ -217,6 +230,25 @@
     }
   })
   const file = useTemplateRef<HTMLInputElement>('file')
+
+  // The layout with the lab's own modules in it, kept by the order manager; the line itself is changed by an order that asks for it.
+  const keeping = ref(false)
+  async function keep () {
+    keeping.value = true
+    try {
+      const { modules, missing } = modulesAt(line.value.modules, (await orderManager.modules()).modules)
+      if (missing.length > 0) {
+        say(`The lab has no module left for ${missing.join(', ')}`, true)
+      } else {
+        const kept = await orderManager.configure(line.value.name, modules)
+        say(`Kept as ${kept.name}: choose it as the line configuration of an order`)
+      }
+    } catch (error_) {
+      say(`Not kept: ${(error_ as Error).message}`, true)
+    } finally {
+      keeping.value = false
+    }
+  }
 
   function save () {
     const url = URL.createObjectURL(new Blob([JSON.stringify(line.value, null, 1)], { type: 'application/json' }))

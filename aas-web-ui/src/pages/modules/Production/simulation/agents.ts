@@ -36,11 +36,11 @@ export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, r
   }
 }
 
-/** A run as the page has one: its stations at their places. */
+/** A run as the page has one: its modules at their places. */
 export function placed ({ modules }: LineConfig, run: RunResult): RunResult {
   const names = moduleNames(modules)
-  const at = <T extends { id: string }>(station: T) => ({ ...station, place: modules[names.indexOf(station.id)]!.place })
-  return { ...run, stations: run.stations.map(station => at(station)), ...(run.log && { log: { ...run.log, stations: run.log.stations.map(station => at(station)), problems: run.problems ?? [] } }) }
+  const at = <T extends { id: string }>(module: T) => ({ ...module, place: modules[names.indexOf(module.id)]!.place })
+  return { ...run, modules: run.modules.map(module => at(module)), ...(run.log && { log: { ...run.log, moduleSteps: run.log.moduleSteps.map(module => at(module)), problems: run.problems ?? [] } }) }
 }
 
 /** The rows of a text that comes in pieces. */
@@ -74,6 +74,9 @@ export interface AskAgents {
   signal?: AbortSignal
   /** Told of each run as it ends. */
   each?: (run: RunResult) => void
+  /** Told of a run in ``log`` while it is still computed, as far as it is: its ``span`` is the time it has come to. Only the
+   * scheduler's service does so. */
+  soFar?: (run: RunResult) => void
 }
 
 /** The service at ``url`` (asked for each time: the AAS server may be changed). */
@@ -100,12 +103,17 @@ export function createAgents (url: () => string) {
   }
 
   /** The line's runs with these seeds, in their order. */
-  async function runs (config: LineConfig, seeds: number[], { log = [], signal, each }: AskAgents = {}): Promise<RunResult[]> {
-    const body = JSON.stringify({ line: lineRequest(config), seeds, log })
+  async function runs (config: LineConfig, seeds: number[], { log = [], signal, each, soFar }: AskAgents = {}): Promise<RunResult[]> {
+    const body = JSON.stringify({ line: lineRequest(config), seeds, log, ...(soFar && { follow: true }) })
     const { body: stream } = await answer('/simulate/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal })
     const found: RunResult[] = []
     for await (const row of rows(piecesOf(stream!))) {
-      const run = placed(config, JSON.parse(row))
+      const { partial, ...told } = JSON.parse(row)
+      const run = placed(config, told)
+      if (partial) {
+        soFar?.(run)
+        continue
+      }
       found.push(run)
       each?.(run)
     }

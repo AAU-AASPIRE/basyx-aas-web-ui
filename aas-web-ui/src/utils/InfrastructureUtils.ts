@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import type { BaSyxComponentKey } from '@/types/BaSyx'
 import type { CatenaXAccessMode, InfrastructureConfig, InfrastructureTemplate } from '@/types/Infrastructure'
 
@@ -309,6 +313,25 @@ export function supportsInfrastructureTemplate (
   }
 
   return validSupportedTemplates.includes(getInfrastructureTemplate(templateOrInfra))
+}
+
+/**
+ * Whether a module with this route meta supports the infrastructure: its template and,
+ * for Catena-X infrastructures only, its access mode.
+ */
+export function supportsInfrastructure (
+  meta: Record<string, unknown> | undefined,
+  infrastructure?: Pick<InfrastructureConfig, 'template' | 'catenaX' | 'components'> | null,
+): boolean {
+  if (!supportsInfrastructureTemplate(meta?.supportedInfrastructureTemplates, infrastructure)) {
+    return false
+  }
+
+  const accessModes = meta?.supportedCatenaXAccessModes
+  return !Array.isArray(accessModes)
+    || accessModes.length === 0
+    || getInfrastructureTemplate(infrastructure) !== 'catena-x'
+    || accessModes.includes(getCatenaXAccessMode(infrastructure))
 }
 
 export function usesAasEnvironment (

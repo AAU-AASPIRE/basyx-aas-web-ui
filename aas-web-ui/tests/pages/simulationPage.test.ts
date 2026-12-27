@@ -50,8 +50,8 @@ describe('the real agents', () => {
 
   /** A run as the service gives it: without the places, which only the page has. */
   function answer (seed: number, more: Partial<RunResult> = {}) {
-    const { stations, ...result } = run(labLine(), seed)
-    return JSON.stringify({ ...result, stations: stations.map(({ place: _, ...station }) => station), agents: { plans: 70 + seed, gaveWay: 1, switched: 0, late: 0, heldUp: 2, collisions: 0 }, givenUp: 0, problems: ['near'], computing: 7, ...more })
+    const { modules, ...result } = run(labLine(), seed)
+    return JSON.stringify({ ...result, modules: modules.map(({ place: _, ...module }) => module), agents: { plans: 70 + seed, gaveWay: 1, switched: 0, late: 0, heldUp: 2, collisions: 0 }, givenUp: 0, problems: ['near'], computing: 7, ...more })
   }
   /** A service whose answer comes in these pieces. */
   function serve (pieces: string[], status = 200) {
@@ -86,10 +86,25 @@ describe('the real agents', () => {
     const runs = await createAgents(() => 'http://lab:8097').runs(labLine(), [1, 2], { log: [1], each: ({ seed }) => came.push(seed) })
     expect(came).toEqual([2, 1])
     expect(runs.map(({ seed }) => seed)).toEqual([1, 2])
-    expect(runs[0]!.stations.map(({ place }) => place)).toEqual(labLine().modules.map(({ place }) => place))
+    expect(runs[0]!.modules.map(({ place }) => place)).toEqual(labLine().modules.map(({ place }) => place))
     expect(fetched.mock.calls[0]![0]).toBe('http://lab:8097/simulate/runs')
     expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string)).toMatchObject({ seeds: [1, 2], log: [1] })
     expect(gather(labLine(), runs, 'agents')).toMatchObject({ by: 'agents', givenUp: 0, means: { agents: { plans: 71.5 }, computing: 7 } })
+  })
+
+  it('tell how far a run is before its end, to who asks for it', async () => {
+    const { log, ...figures } = JSON.parse(answer(1)) as RunResult
+    const early = { ...figures, ok: false, span: 12.5, log, partial: true }
+    const fetched = serve([`${JSON.stringify(early)}\n${answer(1)}\n`])
+    const came: [string, number][] = []
+    const runs = await createAgents(() => 'http://lab:8099').runs(labLine(), [1], {
+      log: [1],
+      each: ({ span }) => came.push(['ended', span]),
+      soFar: run => came.push(['partial' in run ? 'as it came' : 'so far', run.span]),
+    })
+    expect(came).toEqual([['so far', 12.5], ['ended', figures.span]])
+    expect(runs).toHaveLength(1)
+    expect(JSON.parse(fetched.mock.calls[0]![1]!.body as string).follow).toBe(true)
   })
 
   it('is the lab\'s scheduler\'s way of answering too', async () => {

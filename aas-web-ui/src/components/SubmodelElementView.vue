@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <!-- Detailed View of the selected Submodel/SubmodelElement (e.g. Property, Operation, etc.) -->
@@ -52,6 +58,7 @@
           <!-- SubmodelELement Description -->
           <DescriptionElement
             v-if="submodelElementData.description && submodelElementData.description.length > 0"
+            collapsible
             :description-array="submodelElementData.description"
             :description-title="'Description'"
             :small="false"
@@ -66,12 +73,13 @@
             class="mt-2"
           />
           <!-- SubmodelELement SemanticID -->
-          <SemanticID
+          <SemanticId
             v-if="
               submodelElementData.semanticId &&
                 submodelElementData.semanticId.keys &&
                 submodelElementData.semanticId.keys.length > 0
             "
+            collapsible
             :semantic-id-object="submodelElementData.semanticId"
             :semantic-title="'Semantic ID'"
             :small="false"
@@ -84,8 +92,8 @@
             "
             class="mt-2"
           />
-          <!-- SubmodelELement SupplementalSemanticID -->
-          <SupplementalSemanticID
+          <!-- SubmodelELement SupplementalSemanticId -->
+          <SupplementalSemanticId
             v-if="
               submodelElementData.supplementalSemanticIds &&
                 submodelElementData.supplementalSemanticIds.length > 0
@@ -111,8 +119,14 @@
 
         <v-list class="px-4 pt-0 pb-5" nav>
           <!-- SubmodelELement Representation for different modelTypes -->
+          <template v-if="invocationResult">
+            <OperationResultNotice class="mt-4" :completed-at="invocationResult.completedAt" read-only />
+
+            <OperationResultValue :element="invocationResult.element" :operation-path="submodelElementData.persistence.operationPath" />
+          </template>
+
           <Submodel
-            v-if="submodelElementData.modelType === 'Submodel'"
+            v-else-if="submodelElementData.modelType === 'Submodel'"
             :submodel-object="submodelElementData"
           />
 
@@ -171,7 +185,7 @@
 
           <Range
             v-else-if="submodelElementData.modelType === 'Range'"
-            :range-object="submodelElementData"
+            :range-object="rangeObjectForDisplay"
           />
 
           <Entity
@@ -245,6 +259,7 @@
 
 <script lang="ts" setup>
   import { useRoute } from 'vue-router'
+  import { isDateTimeRange } from '@/components/SubmodelElements/DateTimeRange/timespan'
   import { useConceptDescriptionHandling } from '@/composables/AAS/ConceptDescriptionHandling'
   import { useOperationTreeMutation } from '@/composables/AAS/OperationTreeMutation'
   import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
@@ -252,6 +267,9 @@
   import { useAASStore } from '@/store/AASDataStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
   import { useNavigationStore } from '@/store/NavigationStore'
+  import { useOperationInputStore } from '@/store/OperationInputStore'
+  import { useOperationResultStore } from '@/store/OperationResultStore'
+  import { canonicalTreeElementJson } from '@/utils/AAS/OperationTreeUtils'
 
   // Vue Router
   const route = useRoute()
@@ -260,6 +278,8 @@
   const navigationStore = useNavigationStore()
   const aasStore = useAASStore()
   const infrastructureStore = useInfrastructureStore()
+  const operationInputStore = useOperationInputStore()
+  const operationResultStore = useOperationResultStore()
 
   // Composables
   const { fetchCds } = useConceptDescriptionHandling()
@@ -271,7 +291,7 @@
   const submodelElementData = ref({} as any)
   const conceptDescriptions = ref([] as Array<any>)
   const autoSyncInterval = ref<number | undefined>(undefined) // interval to send requests to the AAS
-  const expandedCdIndex = ref(0)
+  const expandedCdIndex = ref<number | undefined>(undefined)
 
   // Computed Properties
   const aasRegistryURL = computed(() => infrastructureStore.getAASRegistryURL)
@@ -281,6 +301,22 @@
   const autoSync = computed(() => navigationStore.getAutoSync)
   const editorMode = computed(() => ['AASEditor', 'SMEditor'].includes(route.name as string))
   const operationOwned = computed(() => submodelElementData.value?.persistence?.kind === 'operation')
+  // Overlay a transient (session-only) date-time selection made in the range picker onto the
+  // read-only Range detail view, verifying the argument's definition fingerprint so reordered
+  // arguments never inherit another argument's draft.
+  const rangeObjectForDisplay = computed(() => {
+    const node = submodelElementData.value
+    if (!isDateTimeRange(node)) return node
+    const expectedDefinitionId = node.persistence?.expectedJson ?? canonicalTreeElementJson(node)
+    const storedRange = typeof node.path === 'string'
+      ? operationInputStore.draftFor(node.path, expectedDefinitionId)
+      : undefined
+    if (!storedRange) return node
+    return { ...node, min: storedRange.min, max: storedRange.max }
+  })
+  const invocationResult = computed(() => operationOwned.value
+    ? operationResultStore.forNode(submodelElementData.value.persistence, submodelElementData.value)
+    : undefined)
   const pendingOperationValueUpdates = new Map<string, string>()
 
   const conceptDescriptionPanelTitleStyle = {

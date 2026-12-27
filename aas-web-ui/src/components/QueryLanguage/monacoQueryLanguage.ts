@@ -1,4 +1,8 @@
-import { mergeQueryLanguageSchemaRegistration } from '@/pages/modules/queryLanguage/queryLanguageDiagnostics'
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
+import { mergeQueryLanguageSchemaRegistration } from '@/components/QueryLanguage/queryLanguageDiagnostics'
 
 export const queryLanguageSchemas = mergeQueryLanguageSchemaRegistration()
 

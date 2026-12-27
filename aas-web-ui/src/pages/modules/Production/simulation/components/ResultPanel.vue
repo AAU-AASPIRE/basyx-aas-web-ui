@@ -75,19 +75,19 @@
       <h3 class="text-title-small mb-2">How busy the modules are</h3>
 
       <div class="bars">
-        <template v-for="station in stations" :key="station.id">
-          <span>{{ station.id }}</span>
+        <template v-for="module in modules" :key="module.id">
+          <span>{{ module.id }}</span>
 
           <div class="track">
-            <div class="busy" :style="{ width: `${100 * station.used}%` }" />
-            <div v-if="station.down > 0" class="down" :style="{ width: `${100 * station.down}%` }" />
+            <div class="busy" :style="{ width: `${100 * module.used}%` }" />
+            <div v-if="module.down > 0" class="down" :style="{ width: `${100 * module.down}%` }" />
 
             <v-tooltip activator="parent" location="top">
-              {{ station.id }} at {{ station.place }}: {{ digits(station.done, 1) }} vials, busy {{ digits(100 * station.used, 1) }} %{{ station.down > 0 ? `, stopped ${digits(100 * station.down, 1)} %` : '' }}
+              {{ module.id }} at {{ module.place }}: {{ digits(module.done, 1) }} vials, busy {{ digits(100 * module.used, 1) }} %{{ module.down > 0 ? `, stopped ${digits(100 * module.down, 1)} %` : '' }}
             </v-tooltip>
           </div>
 
-          <span class="number">{{ digits(100 * station.used) }} %</span>
+          <span class="number">{{ digits(100 * module.used) }} %</span>
         </template>
       </div>
 
@@ -197,7 +197,7 @@
       ? [
         [digits(agents.plans), 'Plans made'],
         [digits(agents.gaveWay, 1), 'Bookings given up for a vial that goes first'],
-        [digits(agents.switched, 1), 'Stations changed on the way'],
+        [digits(agents.switched, 1), 'Modules changed on the way'],
         [digits(agents.late, 1), 'Bookings missed'],
         [digits(agents.heldUp, 1), 'Shuttles held up by another'],
         [`${digits(computing ?? 0, 1)} s`, 'Computing for one batch'],
@@ -214,13 +214,13 @@
       [digits(means.value.messages.mean / line.value.vials), 'messages per vial'],
     ] as const
     : [])
-  const stations = computed(() => (means.value?.stations ?? []).toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)))
+  const modules = computed(() => (means.value?.modules ?? []).toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)))
   const pace = computed(() => {
-    const top = stations.value.toSorted((a, b) => b.used - a.used)[0]
+    const top = modules.value.toSorted((a, b) => b.used - a.used)[0]
     if (!top) {
       return ''
     }
-    const several = stations.value.filter(station => station.kind === top.kind).length > 1
+    const several = modules.value.filter(module => module.kind === top.kind).length > 1
     return top.used > 0.75
       ? `${top.id} is busy ${digits(100 * top.used)} % of the time: ${several ? 'the modules of its kind set' : 'it sets'} the pace.`
       : `No module is busy more than ${digits(100 * top.used)} % of the time: the line waits for shuttles, not for modules.`

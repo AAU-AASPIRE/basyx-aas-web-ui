@@ -16,8 +16,7 @@ const repository = process.env.PS_REPO_URL
 const shots = process.env.IT_SHOTS
 const prefix = `urn:skill-editor:test:${Date.now()}`
 const copy = JSON.parse(JSON.stringify(fixture)
-  .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}/aas/`)
-  .replaceAll('https://smartproductionlab.aau.dk/assets/', `${prefix}/assets/`)) as typeof fixture
+  .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}/aas/`)) as typeof fixture
 const encode = (value: string) => Buffer.from(value).toString('base64url')
 const moduleId = `${prefix}/aas/FillingModule`
 const skillsId = `${moduleId}/submodels/Skills`
@@ -108,8 +107,7 @@ test('the Skills submodel opens on the overview, a skill in the editor', async (
 test('a skill with decisions shows them, and a decision its condition', async ({ page, request }) => {
   test.setTimeout(180_000)
   const flows = JSON.parse(JSON.stringify(flowFixture)
-    .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}-flows/aas/`)
-    .replaceAll('https://smartproductionlab.aau.dk/assets/', `${prefix}-flows/assets/`)) as typeof flowFixture
+    .replaceAll('https://smartproductionlab.aau.dk/aas/', `${prefix}-flows/aas/`)) as typeof flowFixture
   const shellId = `${prefix}-flows/aas/FillingModule`
   for (const [collection, models] of [['submodels', flows.submodels], ['shells', flows.assetAdministrationShells]] as const) {
     for (const data of models) {

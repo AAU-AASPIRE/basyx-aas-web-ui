@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, it, vi } from 'vitest'
 import { useEdcAssetFromAas } from '@/pages/modules/EclipseDataspaceConnector/composables/EdcAssetFromAas'
 import {
@@ -78,6 +82,7 @@ describe('assetTypeFilters', () => {
 
     expect(querySpec).toBeUndefined()
     expect(matches?.({ '@id': 'asset-PUSH-1' })).toBe(true)
+    expect(matches?.({ id: 'asset-PUSH-1' })).toBe(true) // Compacted catalog dataset
     expect(matches?.({ '@id': 'asset-1', 'displayName': 'Push data' })).toBe(true)
     expect(matches?.({ '@id': 'asset-1', 'edc:description': 'Data to push' })).toBe(true)
     expect(matches?.({
@@ -85,6 +90,11 @@ describe('assetTypeFilters', () => {
       'aas-referables:displayName': [{ 'aas-langstrings:language': 'en', 'aas-langstrings:text': 'Push' }],
     })).toBe(true)
     expect(matches?.({ '@id': 'asset-1', 'name': 'Push', 'displayName': 'Pull' })).toBe(false)
+  })
+
+  it('matches the ID the catalog shows: @id, else id', () => {
+    expect(isPushAsset({ '@id': 'asset-1', 'id': 'push-asset' })).toBe(false)
+    expect(isPushAsset({ '@id': ' ', 'id': 'push-asset' })).toBe(true)
   })
 
   it('finds assets created from the Push Asset template', () => {
@@ -95,6 +105,14 @@ describe('assetTypeFilters', () => {
     expect(isPushAsset({ '@id': 'asset-1', 'displayName': 'Pushbutton assembly' })).toBe(false)
     expect(isPushAsset({ '@id': 'asset-1', 'description': 'Data pushed weekly' })).toBe(false)
     expect(isFetchAsset({ '@id': 'asset-1', 'displayName': 'Pushbutton assembly' })).toBe(true)
+  })
+
+  it('finds no push asset in a Digital Twin Registry whose text mentions push', () => {
+    expect(isPushAsset({
+      '@id': 'dtr-1',
+      'dct:type': { '@id': 'cx-taxo:DigitalTwinRegistry' },
+      'description': 'Registry for push notifications',
+    })).toBe(false)
   })
 
   it('matches assets of the management API by the texts in their properties', () => {

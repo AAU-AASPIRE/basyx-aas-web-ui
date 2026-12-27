@@ -48,7 +48,8 @@ export function newProduct (family: string, name: string, id: string, reference?
   const template = reference ? { assetAdministrationShells: [reference.shell], submodels: reference.submodels } : templates[family]!
   const shell = template.assetAdministrationShells[0]
   const encoded = btoa(String.fromCodePoint(...new TextEncoder().encode(id))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
-  const ids = new Map<string, string>([[shell.id, id], [shell.assetInformation.globalAssetId, `${id}/asset`]])
+  // An asset's id is its AAS's id, as every asset's of the lab.
+  const ids = new Map<string, string>([[shell.assetInformation.globalAssetId, id], [shell.id, id]])
   for (const sm of template.submodels) {
     ids.set(sm.id, semantic(sm).includes('/ProductionSequence/') ? `https://smartproductionlab.aau.dk/sm/process-plan/${encoded}` : `${id}/submodels/${sm.idShort}`)
   }
@@ -100,9 +101,9 @@ export function newSystem (name: string, id: string, table: Model): Model {
   const ref = (value: string) => ({ type: 'ExternalReference', keys: [{ type: 'GlobalReference', value }] })
   const hierarchyId = `${id}/submodels/HierarchicalStructures`
   const model: Model = {
-    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: `${id}/asset` }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
+    shell: { modelType: 'AssetAdministrationShell', id, idShort: `Line_${uuid().replaceAll('-', '')}`, displayName: [{ language: 'en', text: name.trim() }], assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/System', globalAssetId: id }, submodels: [{ type: 'ModelReference', keys: [{ type: 'Submodel', value: hierarchyId }] }] },
     submodels: [{ modelType: 'Submodel', id: hierarchyId, idShort: 'HierarchicalStructures', kind: 'Instance', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'), submodelElements: [
-      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: `${id}/asset`, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
+      { modelType: 'Entity', idShort: 'EntryNode', entityType: 'SelfManagedEntity', globalAssetId: id, semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/EntryNode/1/0'), statements: [] },
       { modelType: 'Property', idShort: 'ArcheType', valueType: 'xs:string', value: 'OneDown', semanticId: ref('https://admin-shell.io/idta/HierarchicalStructures/ArcheType/1/0') },
     ] }],
   }
@@ -376,6 +377,45 @@ export function place (model: Model, table: Model, next: Pose): void {
     relative.value = reference
   } else {
     found.node.value.push({ modelType: 'ReferenceElement', idShort: 'RelativeTo', semanticId: { type: 'ExternalReference', keys: [{ type: 'GlobalReference', value: 'https://smartproductionlab.aau.dk/variables/Coordinate/RelativeTo/1/0' }] }, value: reference })
+  }
+}
+/** Whether a module is in its line's storage (its Parameters' Installation): its base still says where it stood last. */
+export function inStorage (model: Model): boolean {
+  const at = field(field(submodel(model, 'Parameters'), 'Installation'), 'Place')?.value
+  return typeof at === 'string' && at.endsWith('#Measurements.Coordinates.Storage')
+}
+/** A module taken out of the line in the editor stands at none of its places any more. */
+export function uninstall (model: Model, timestamp = new Date().toISOString()): void {
+  const installation = field(submodel(model, 'Parameters'), 'Installation')
+  for (const [name, value] of Object.entries({ Place: '', PlacedAt: timestamp, PlacedBy: '' })) {
+    const property = field(installation, name)
+    if (property) {
+      property.value = value
+    }
+  }
+}
+/** Whether a module that can be moved was put where the line has no place for one: no changeover can be planned with it there. */
+export function atNoPlace (model: Model): boolean {
+  const place = field(field(submodel(model, 'Parameters'), 'Installation'), 'Place')
+  return !!place && !place.value
+}
+
+/** A module moved in the editor also says at which of the line's places it is now (its Parameters' Installation, plan D85): the one with
+ * the pose it was given, or none. Whoever plans a changeover goes by it. */
+export function install (model: Model, line: Model, next: Pose, timestamp = new Date().toISOString()): void {
+  const installation = field(submodel(model, 'Parameters'), 'Installation')
+  const variables = submodel(line, 'Variables')
+  if (!installation) {
+    return
+  }
+  const same = (node: Element, name: string, value: number) => Math.abs(Number(field(node, name)?.value) - value) < 1
+  const at = children(field(field(variables, 'Measurements'), 'Coordinates'))
+    .find(node => hasMeaning(node, 'ModulePlace') && same(node, 'X', next.x) && same(node, 'Y', next.y) && same(node, 'Yaw', next.yaw))
+  for (const [name, value] of Object.entries({ Place: at ? `${variables!.id}#Measurements.Coordinates.${at.idShort}` : '', PlacedAt: timestamp, PlacedBy: '' })) {
+    const property = field(installation, name)
+    if (property) {
+      property.value = value
+    }
   }
 }
 /** Where a table's shuttles hold the unit, from their centre (their Mount coordinate, mm and degrees): that of the

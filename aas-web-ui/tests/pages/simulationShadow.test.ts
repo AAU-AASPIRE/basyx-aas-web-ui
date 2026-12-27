@@ -172,6 +172,74 @@ describe('what moves on the real line', () => {
     expect(line.joints('Unloading')).toBeUndefined()
   })
 
+  it('is a robot\'s hand on its way through its step, while nobody tells its joints', () => {
+    const line = tracks()
+    const loads = (more: Partial<Real>) => line.followed({ ...loading, state: 6, took: { mean: 9.5, spread: 0, n: 3 }, ...more }, 5000 + now)
+    const hand = (time: number) => line.hand(loading.aas, time + 0.5)! // the picture is half a second behind
+    now = 10
+    loads({})
+    expect(line.hand(loading.aas)).toBeUndefined() // it did nothing yet
+    now = 21
+    loads({ doing: 'Loading', began: 5020 }) // told a second late, by the service's clock
+    now = 21.3
+    loads({ doing: 'Loading', began: 5020 }) // the same step
+    expect(hand(20)).toMatchObject({ from: 'rest', holds: false })
+    expect(hand(23)).toEqual({ from: 'over from', to: 'from', part: expect.closeTo(0.5), holds: false })
+    expect(hand(25)).toMatchObject({ from: 'over from', to: 'over to', holds: true })
+    expect(hand(27.4)).toMatchObject({ from: 'to', to: 'to', holds: false }) // let go on the shuttle
+    expect(line.moving(25)).toBe(true)
+    now = 28.5 // a second sooner than it takes: home at once
+    loads({ steps: [[5020, 5028.5, true]] })
+    expect(hand(28.8)).toMatchObject({ to: 'rest', part: 1 })
+    expect(line.moving(31)).toBe(false)
+
+    now = 40
+    loads({ doing: 'Loading', began: 5040 })
+    now = 45
+    loads({ state: 9, steps: [[5040, 5045, false]] })
+    expect(hand(60)).toEqual(hand(45)) // failed: it stands where it was
+    expect(hand(60).holds).toBe(true)
+    expect(line.moving(60)).toBe(false)
+    now = 70
+    loads({ doing: 'Loading' }) // told without when it began, and not how long it takes
+    expect(hand(73)).toMatchObject({ from: 'over from', to: 'from' })
+    line.followed({ ...stoppering, doing: 'Stoppering' })
+    expect(line.hand(stoppering.aas)).toBeUndefined() // no robot
+  })
+
+  it('is a robot\'s hand that takes and lets go when its gripper is told to', () => {
+    const line = tracks()
+    const grips = (time: number, closed: boolean, more: Partial<Real> = {}) => {
+      now = time
+      line.followed({ ...loading, state: 6, took: { mean: 9.5, spread: 0, n: 3 }, sensors: { 'Gripper/Closed': closed }, doing: 'Loading', began: 5000 + Math.floor(time / 20) * 20, ...more }, 5000 + now)
+    }
+    const hand = (time: number) => line.hand(loading.aas, time + 0.5)! // the picture is half a second behind
+    grips(20.1, false)
+    grips(23.9, true)
+    grips(26.1, false) // a second sooner than loading does: Rejecting's way is shorter
+    expect(hand(23.8)).toMatchObject({ from: 'from', to: 'from', holds: false })
+    expect(hand(23.95).holds).toBe(true)
+    expect(hand(26)).toMatchObject({ to: 'to', holds: true })
+    expect(hand(26.2)).toMatchObject({ from: 'to', to: 'to', holds: false })
+    grips(28.7, false, { doing: null, steps: [[5020, 5028.7, true]] })
+    expect(hand(29.1)).toMatchObject({ to: 'rest', part: 1 })
+
+    grips(40.1, true) // still closed from before: that is not the vial
+    grips(40.3, false)
+    expect(hand(47)).toMatchObject({ from: 'from', to: 'from', holds: false }) // it waits at the vial
+    grips(48, true)
+    expect(hand(47.6)).toMatchObject({ from: 'from', to: 'from', holds: false })
+    expect(hand(59)).toMatchObject({ to: 'to', holds: true }) // and where the vial goes
+    expect(line.moving(59)).toBe(true)
+    grips(59.5, true, { doing: null, state: 9, began: 5040, steps: [[5040, 5059.5, false]] })
+    expect(hand(70)).toMatchObject({ to: 'to', holds: true }) // failed with the vial in its hand
+
+    grips(85, true) // first seen on its way
+    expect(hand(84.9)).toMatchObject({ from: 'over from', to: 'over to', holds: true })
+    grips(108, false)
+    expect(hand(107.9)).toMatchObject({ from: 'to', holds: false }) // it let go before it was seen
+  })
+
   it('is read only when it is a batch', () => {
     expect(parseBatch('{"at":1,"ms":[0],"of":{"1":[1,2,3]}}')?.of[1]).toEqual([1, 2, 3])
     for (const text of ['', '{}', '{"at":1,"ms":[0]}', '{"at":1,"ms":[0],"of":{"1":["x"]}}']) {
@@ -218,7 +286,7 @@ describe('real modules in a live run', () => {
     socket.tell({ began: { shuttles: [], motion: {}, vials: 12, problems: [] } })
     socket.tell({
       t: 0,
-      stations: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Filling', kind: 'filling', steps: [] }],
+      moduleSteps: [{ id: 'Stoppering', kind: 'stoppering', steps: [] }, { id: 'Filling', kind: 'filling', steps: [] }],
       modules: [{ t: 0, id: 'Stoppering', state: 'at the module', dock: dockOf('stoppering', 'W2') }, { t: 0, id: 'Filling', state: 'on', dock: dockOf('filling', 'N2') }],
       real: [{ id: 'Stoppering', ...stoppering, state: 2 }],
     })

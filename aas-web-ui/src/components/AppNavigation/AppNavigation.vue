@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container>
     <!-- Main App Bar -->
@@ -108,6 +114,9 @@
             <v-row align="start" justify="center" style="max-height: calc(100vh - 64px); overflow-y: auto">
               <v-col class="text-center px-5" cols="12">
                 <ThemeSwitch />
+                <v-divider class="mt-2" />
+
+                <LanguageSwitch />
                 <v-divider class="mt-2" />
 
                 <InfrastructureSelector

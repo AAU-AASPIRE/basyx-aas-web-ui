@@ -3,7 +3,7 @@ import type { Placement } from './frames'
 import type { TableLayout } from './live'
 import type { AasRobot, Robot } from './robots'
 import type { Ref } from 'vue'
-import { asset, children, entry, kind, label, TABLE_AAS } from '../Configurator/model'
+import { asset, children, entry, inStorage, kind, label, TABLE_AAS } from '../Configurator/model'
 import { moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
 import { machineState } from './gateway'
 import { stateColor } from './health'
@@ -52,7 +52,7 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
     const byId = new Map(list.value.map(reading => [reading.service.id, reading]))
     const known = new Map((view.value?.machines ?? []).flatMap(machine => machine.id ? [[machine.id, machine] as const] : []))
     // A module whose service stopped answering is offline, not in the state it last reported; it is asked again every 3 s. One
-    // without that service (a simulated one, a station) is in the state the behaviour tree has of it, while it answers.
+    // without that service (a simulated one) is in the state the behaviour tree has of it, while it answers.
     const state = (id: string) => {
       const reading = byId.get(id)
       if (reading?.health && !reading.error) {
@@ -66,7 +66,7 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
       const id = model.shell.id
       const port = ports.value.get(id)
       const base = bases.get(id)
-      if (kind(model) !== 'Module' || (!port && (!base || (line.value && !members.value.has(asset(model)) && !members.value.has(id))))) {
+      if (kind(model) !== 'Module' || (!port && (!base || inStorage(model) || (line.value && !members.value.has(asset(model)) && !members.value.has(id))))) {
         return []
       }
       const pose = base ?? port!.pose

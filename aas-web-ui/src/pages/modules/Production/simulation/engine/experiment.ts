@@ -1,5 +1,5 @@
 import type { Kind, LineConfig, LineModule, Place, Policy } from './config'
-import type { AgentsDid, Parts, RunResult, StationUse } from './run'
+import type { AgentsDid, ModuleUse, Parts, RunResult } from './run'
 import { PLACE_NAMES } from './config'
 import { run } from './run'
 
@@ -30,7 +30,7 @@ const MEASURE_NAMES = Object.keys(MEASURES) as Measure[]
 export interface Job { config: LineConfig, seed: number }
 export type Ask = (jobs: Job[]) => Promise<RunResult[]>
 /** ``agents``, ``computing`` (s): of the real agents' runs only. */
-export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, stations: StationUse[], agents?: AgentsDid, computing?: number }
+export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, modules: ModuleUse[], agents?: AgentsDid, computing?: number }
 /** What a run came from: the real agents (aaspire-mas), the lab's scheduler and behaviour trees (aaspire-tools, modsim, with
  * bt-controller), or the page's own model. */
 export const ENGINES = { agents: 'the real agents', scheduler: 'the real scheduler', model: 'the quick model' }
@@ -63,11 +63,11 @@ export function gather (config: LineConfig, runs: RunResult[], by: Engine = 'mod
     steady: of(result => result.steady),
     messages: of(result => result.messages),
     parts: { work: part('work'), handling: part('handling'), move: part('move'), wait: part('wait'), talk: part('talk') },
-    stations: good[0]!.stations.map((station, i) => ({
-      ...station,
-      used: of(result => result.stations[i]!.used).mean,
-      down: of(result => result.stations[i]!.down).mean,
-      done: of(result => result.stations[i]!.done).mean,
+    modules: good[0]!.modules.map((module, i) => ({
+      ...module,
+      used: of(result => result.modules[i]!.used).mean,
+      down: of(result => result.modules[i]!.down).mean,
+      done: of(result => result.modules[i]!.done).mean,
     })),
   }
   if (good.every(result => result.agents)) {

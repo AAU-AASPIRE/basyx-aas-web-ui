@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 # Catena-X EDC BFF
 
 This guide explains how to run the Catena-X EDC backend-for-frontend (BFF) locally with the Vite dev server for the BaSyx AAS Web UI, how the BFF decides which requests it lets through, and how to configure it.
@@ -51,7 +57,7 @@ infrastructures:
       type: none
 ```
 
-Only `proxyId` and optional UI defaults belong in this file. Do not add the EDC Management API URL or API key here.
+Only `proxyId` and optional UI defaults belong in this file. `catenaX.edc.dspEndpoint` and `catenaX.edc.dataplaneUrl` describe the own connector and are used by "Add DSP Endpoint" in CatenaXplorer. Do not add the EDC Management API URL or API key here.
 
 ## 2. Run the BFF
 
@@ -333,7 +339,7 @@ The BFF reads environment variables. Variables named `CX_EDC_DEFAULT_*` configur
 | `CX_EDC_DEFAULT_API_KEY` | `apiKey` | | Server-side EDC Management API key. Required. |
 | `CX_EDC_DEFAULT_API_KEY_HEADER` | `apiKeyHeader` | `X-Api-Key` | API key header. |
 | `CX_EDC_DEFAULT_PARTICIPANT_ID` | `participantId` | | Own participant ID, shown in the status. |
-| `CX_EDC_DEFAULT_DSP_ENDPOINT` | `dspEndpoint` | | Own DSP endpoint metadata. |
+| `CX_EDC_DEFAULT_DSP_ENDPOINT` | `dspEndpoint` | | Own DSP endpoint. The BFF reads its DSP versions to pick one the own connector speaks, see [9. Supported Tractus-X EDC Versions](#9-supported-tractus-x-edc-versions). |
 | `CX_EDC_DEFAULT_DATA_PLANE_PROXY_URL` | `dataPlaneProxyUrl` | | Data plane proxy metadata for later phases. |
 
 ### Access of the default proxy
@@ -383,7 +389,8 @@ adds a contract agreement.
 
 When the client closes the connection before the answer, e.g. because a proxy timed out, the BFF stops the transfer:
 it polls no more and sends nothing more to the EDC or the data plane. A push that was already posted to the data plane
-may still reach the partner, so the UI says so when a push gets no answer.
+may still reach the partner, so the UI says so when a push gets no answer. A catalog request stops the same way, with
+its lookup of the partner's DSP versions.
 
 The asset type filters *Push Asset*, *Digital Product Passport*, *Asset Administration Shell* and *Submodel* have no
 `querySpec`, so the UI evaluates them in the browser: it requests the Assets or the partner's catalog in up to 10
@@ -546,15 +553,15 @@ The BFF starts, but warns about a configuration that can't work:
 | Status | `code` or `error` | Cause | Fix |
 | --- | --- | --- | --- |
 | 401 | `MISSING_BEARER_TOKEN` | Auth mode `jwt`, but the UI sends no token. | Set the `security` of the infrastructure to `oauth2`, see [Auth modes](#auth-modes). |
-| 401 | `JWT_EXPIRED`, `JWT_NOT_ACTIVE_YET`, `INVALID_JWT_FORMAT`, `UNSUPPORTED_JWT_HEADER`, `JWT_SIGNING_KEY_NOT_FOUND`, `INVALID_JWT_SIGNATURE` | The token is not accepted. | Sign in again. Check that `CX_EDC_BFF_AUTH_JWKS_URL` belongs to the identity provider of the UI and that it signs with RS256. |
-| 403 | `JWT_ISSUER_MISMATCH`, `JWT_AUDIENCE_MISMATCH` | `iss` or `aud` of the token differ. | Check `CX_EDC_BFF_AUTH_ISSUER` and `CX_EDC_BFF_AUTH_AUDIENCE`. |
+| 401 | `JWT_EXPIRED`, `JWT_EXPIRATION_MISSING`, `JWT_NOT_ACTIVE_YET`, `INVALID_JWT_FORMAT`, `UNSUPPORTED_JWT_HEADER`, `JWT_SIGNING_KEY_NOT_FOUND`, `INVALID_JWT_SIGNATURE` | The token is not accepted. A token without `exp` is never accepted. The BFF fetches the JWKS at most every 30 s, so a new signing key can take up to 30 s to be accepted. It fetches the JWKS again after 10 min, without making requests wait for it: a key the identity provider removed is refused once that fetch is done. | Sign in again. Check that `CX_EDC_BFF_AUTH_JWKS_URL` belongs to the identity provider of the UI and that it signs with RS256. |
+| 401 | `JWT_ISSUER_MISMATCH`, `JWT_AUDIENCE_MISMATCH` | `iss` or `aud` of the token differ. The UI asks the user to sign in again, which doesn't help. | Check `CX_EDC_BFF_AUTH_ISSUER` and `CX_EDC_BFF_AUTH_AUDIENCE` against the value the BFF logs for the token. |
 | 403 | `JWT_ROLE_MISSING` | The token has none of `CX_EDC_BFF_REQUIRED_ROLES`. | Assign one of them to the user, as a realm role or a role of `CX_EDC_BFF_AUTH_CLIENT_ID`: roles of other clients and scopes don't count, see [Auth modes](#auth-modes). |
 | 403 | `EDC_PROXY_READ_ROLE_MISSING` | The proxy has `readRoles`, and the user has none of them. With `jwt`, also a proxy that doesn't exist, so users can't find out which proxy IDs do. | Assign one of the proxy's `readRoles` to the user, or select the infrastructure of another proxy. Check that `catenaX.edc.proxyId` in `basyx-infra.yml` names a proxy of the BFF. |
 | 403 | `EDC_MANAGEMENT_WRITES_DISABLED`, `EDC_DATA_PUSH_DISABLED` | The write is not allowed for this proxy. | Set `allowManagementWrites` or `allowDataPush`, see [Writes](#writes). |
 | 403 | `EDC_MANAGEMENT_WRITE_ROLE_MISSING`, `EDC_DATA_PUSH_ROLE_MISSING` | The write is allowed, but the user has none of the proxy's roles for it. | Assign one of `managementWriteRoles` or `dataPushRoles` to the user. |
 | 400 | `EDC_COUNTER_PARTY_ADDRESS_NOT_ALLOWED` | The partner's DSP endpoint is not on the allowlist. | Add its prefix to `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. |
 | 404 | Body with `"configured": false` | Auth mode `none`: no proxy with the `proxyId` of the infrastructure. | Match `catenaX.edc.proxyId` in `basyx-infra.yml` to a proxy of the BFF. |
-| 500 | `Could not fetch JWKS: …`, `Could not parse JWKS` | The BFF can't load the signing keys. | Check `CX_EDC_BFF_AUTH_JWKS_URL` and that the BFF can reach it. |
+| 500 | `Could not fetch JWKS: …`, `Could not parse JWKS` | The BFF can't load the signing keys, e.g. the identity provider doesn't answer within 10 s, or its answer holds no list of keys. It tries again at most every 30 s, and answers with the same error until then. Signing keys it fetched before stay in use while it can't fetch them, and the BFF logs `JWKS refresh from … failed: …`. | Check `CX_EDC_BFF_AUTH_JWKS_URL` and that the BFF can reach it. |
 | 502 | `EDC_MANAGEMENT_API_UNAUTHORIZED` | The EDC answered the Management API request with 401 or 403. The BFF doesn't pass these on, as the UI would ask the user to sign in again. | Check the API key of the proxy and its header (`CX_EDC_DEFAULT_API_KEY`, `CX_EDC_DEFAULT_API_KEY_HEADER`). |
 | 502 | `DATA_PLANE_ADDRESS_NOT_ALLOWED` | The partner's data plane is not on the allowlist. | Add the origin named in `details` to `CX_EDC_ALLOWED_DATA_PLANE_ADDRESSES`. |
 | 502 | `DATA_PLANE_REDIRECT_REFUSED` | The partner's data plane redirected. | Ask the partner for the final data plane address. |
@@ -578,12 +585,37 @@ branches of [tractusx-edc](https://github.com/eclipse-tractusx/tractusx-edc).
 Older versions miss parts of the connector discovery, and versions before 0.11 do not support DSP 2025-1 or the
 Catena-X 2025/9 policy context the policy templates use.
 
-**Partner connectors** have to support DSP 2025-1 as well, i.e. tractusx-edc 0.11 or later (0.12.3 or later is
-recommended, as it fixes a security issue). The BFF sends all catalog and contract requests with
-`dataspace-protocol-http:2025-1` and adds the version path `/2025-1` to the path of a partner's DSP address, e.g.
-`https://partner.test/api/v1/dsp?tenant=a` becomes `https://partner.test/api/v1/dsp/2025-1?tenant=a`. Partners that
-only speak DSP 0.8 can't be reached. Between 0.12.x and 0.13.0 the request bodies of all endpoints
-above are the same, and the policy validation for `/v3/policydefinitions` is unchanged.
+**Partner connectors** are asked which DSP versions they speak. Before a catalog or contract request, the BFF reads
+`/.well-known/dspace-version` below the partner's DSP address (DSP 2025-1, Exposure of Versions), e.g.
+`https://partner.test/api/v1/dsp/.well-known/dspace-version`, and picks the newest version that the own connector
+lists at its `dspEndpoint` as well, with 2024/1 below 0.8 (see below). It sends the requests to the version's path with its protocol, e.g.
+`https://partner.test/api/v1/dsp/2025-1` with `dataspace-protocol-http:2025-1`, or
+`https://partner.test/api/v1/dsp` with `dataspace-protocol-http` for DSP 0.8.
+
+- The lookup goes through `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`, ends after `CX_EDC_REQUEST_TIMEOUT_MS` and
+  doesn't follow redirects.
+- A partner address with a version path, e.g. `…/api/v1/dsp/2025-1` or `…/api/v1/dsp/v0.8`, works as well: the BFF
+  looks for the versions up to two path segments above it.
+- Without `dspEndpoint`, or if the own connector doesn't answer, every version of the partner counts.
+- Without a usable answer of the partner, the BFF tries DSP 2025-1 and, if the catalog request fails, DSP 0.8. For
+  2025-1 it adds `/2025-1` to the path of the address, e.g. `https://partner.test/api/v1/dsp?tenant=a` becomes
+  `https://partner.test/api/v1/dsp/2025-1?tenant=a`; for 0.8 it takes the address as it is. A version path at the end
+  of the address (`/2025-1`, `/2024/1` or `/v0.8`) is removed first, and a version whose address is then off the
+  allowlist isn't tried, so allow the address without version path. DSP 2024/1 isn't tried, as tractusx-edc speaks it
+  only next to 0.8. The version that answered is used for the contract request and kept like a listed one. Only a
+  failure that shows the version isn't spoken leads to 0.8: the own EDC has no dispatcher for it (`No provider
+  dispatcher registered for protocol`), or the partner answers `404 Not Found`. Other failures, e.g. a missing
+  credential, an unreachable partner or a DSP error, are returned at once.
+- The answers are cached per proxy for 10 minutes, a failed lookup for 1 minute.
+
+The BFF prefers DSP 0.8 to 2024/1 and takes 2024/1 only if it is the one version both connectors list: tractusx-edc
+0.10 lists DSP 0.8 and 2024/1, but can't read the tokens of 0.11 in DSP 2024/1 (`Invalid JWS header`), so a consumer
+EDC on 0.11 reaches partners on 0.10 with DSP 0.8, and connectors on 0.10 reach each other with DSP 0.8 as well.
+A consumer EDC on 0.13.0 reads the catalog of a partner on 0.10 with DSP 0.8, but its contract negotiations end in
+`TERMINATED`: it rejects the agreement of 0.10, which carries `odrl:assigner` and `odrl:assignee` without `@id`.
+
+Between 0.12.x and 0.13.0 the request bodies of all endpoints above
+are the same, and the policy validation for `/v3/policydefinitions` is unchanged.
 
 0.13.0 also serves the connector discovery under `/v3/connectordiscovery` and marks `/v4alpha` as deprecated, to be
 removed in a future release. `/v4alpha` still works on 0.13.0 and on the tractusx-edc `main` branch (0.14.0-SNAPSHOT),
@@ -606,8 +638,9 @@ how the BFF reaches partners and their data planes. Before upgrading a BFF that 
    `CX_EDC_ALLOWED_COUNTER_PARTY_ADDRESSES`. Without it, every DTR descriptor, Submodel and data transfer fails with
    `502 DATA_PLANE_ADDRESS_NOT_ALLOWED`, and the BFF warns about each such proxy at startup. With
    `CX_EDC_PROXY_CONFIG_*`, `allowedDataPlaneAddresses` of a proxy adds to the variable.
-2. **Check that your partners speak DSP 2025-1**, i.e. run tractusx-edc 0.11 or later. Partners that only speak
-   DSP 0.8 can't be reached anymore, and a `protocol` in a request is ignored. See
+2. **Check the DSP versions of your partners.** The BFF picks the DSP version from the partner's
+   `/.well-known/dspace-version` and falls back to DSP 2025-1, then 0.8, and a `protocol` in a request is ignored. Set
+   `dspEndpoint` of each proxy, so the BFF picks only versions the own connector speaks. See
    [9. Supported Tractus-X EDC Versions](#9-supported-tractus-x-edc-versions).
 3. **Use `http:` or `https:` addresses.** `CX_EDC_ALLOW_INSECURE_COUNTER_PARTY_ADDRESSES` used to let any scheme
    through. Now it allows only `http:` besides `https:`, for DSP and data plane addresses alike.
@@ -636,3 +669,16 @@ The BFF also refuses more than before. Callers other than the UI may notice:
 
 The module's writes and data pushes are off by default and need no change when upgrading. To use them, see
 [Writes](#writes).
+
+### From v2-261215
+
+With `CX_EDC_BFF_AUTH_MODE=jwt`, the BFF checks tokens more strictly
+([#1697](https://github.com/eclipse-basyx/basyx-aas-web-ui/issues/1697)). The UI needs no change, as the tokens of
+common identity providers, e.g. Keycloak, carry `exp`. Callers other than the UI may notice:
+
+| Change | Answer |
+| --- | --- |
+| A token without `exp`, or with an `exp` that is no number, is refused. Before, it never expired. | `401 JWT_EXPIRATION_MISSING` |
+| A token of another issuer or for another audience is not authenticated. Before, it got `403`. | `401 JWT_ISSUER_MISMATCH`, `401 JWT_AUDIENCE_MISMATCH` |
+| The BFF fetches the JWKS at most every 30 s. Before, every token with a signing key ID that wasn't in the cached JWKS fetched it again, and so did every request while the JWKS couldn't be fetched. After a key rotation, tokens with the new key can get `401` for up to 30 s. | `401 JWT_SIGNING_KEY_NOT_FOUND`, `500 Could not fetch JWKS: …` |
+| The BFF fetches the JWKS again after 10 min. Before, it kept the keys until it restarted, so a key the identity provider removed was still accepted. | `401 JWT_SIGNING_KEY_NOT_FOUND` |

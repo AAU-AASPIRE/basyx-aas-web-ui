@@ -32,9 +32,9 @@ export interface Tool { picture: string, width: number, height: number, x: numbe
 
 const TOOL = { width: 110, height: 200 }
 
-/** A station's tool, where it is at home; ``travel``: how far down it goes (px of the stage). */
-export function toolOf (agent: string, station: number[]): Tool | undefined {
-  const [x, y] = station as [number, number]
+/** A module's tool, where it is at home; ``travel``: how far down it goes (px of the stage). */
+export function toolOf (agent: string, dock: number[]): Tool | undefined {
+  const [x, y] = dock as [number, number]
   if (agent === 'filling') {
     return { picture: toolFilling, ...TOOL, ...above(onStage(x - 60, y)), travel: 28 }
   }

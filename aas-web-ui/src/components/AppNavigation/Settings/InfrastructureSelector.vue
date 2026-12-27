@@ -1,6 +1,12 @@
+<!--
+SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
-  <v-container class="px-2 pt-2 pb-0" fluid>
-    <v-list-subheader class="mb-3">Infrastructures</v-list-subheader>
+  <v-container class="px-2 pt-2 pb-0" fluid :lang="locale">
+    <v-list-subheader class="mb-3">{{ t('navigation.infrastructure.title') }}</v-list-subheader>
 
     <v-select
       v-model="selectedInfraId"
@@ -9,7 +15,8 @@
       item-title="name"
       item-value="id"
       :items="infrastructureItems"
-      label="Select Infrastructure"
+      :label="t('navigation.infrastructure.select')"
+      :menu-props="{ contentProps: { lang: locale } }"
       variant="outlined"
       @update:model-value="onInfrastructureChange"
     >
@@ -19,14 +26,20 @@
 
       <template v-if="endpointConfigAvailable" #append>
         <v-btn
-          aria-label="Manage Infrastructures"
+          :aria-label="t('navigation.infrastructure.manage')"
           icon="mdi-cog"
           size="small"
           variant="text"
           @click="openManageDialog"
         >
           <v-icon>mdi-cog</v-icon>
-          <v-tooltip activator="parent" location="bottom">Manage Infrastructures</v-tooltip>
+
+          <v-tooltip
+            activator="parent"
+            :content-props="{ lang: locale }"
+            location="bottom"
+            :text="t('navigation.infrastructure.manage')"
+          />
         </v-btn>
       </template>
     </v-select>
@@ -34,6 +47,7 @@
 </template>
 
 <script lang="ts" setup>
+  import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
@@ -45,6 +59,7 @@
   const envStore = useEnvStore()
   const navigationStore = useNavigationStore()
 
+  const { locale, t } = useI18n({ useScope: 'global' })
   const router = useRouter()
 
   // Emit
@@ -65,7 +80,7 @@
   const infrastructureItems = computed(() =>
     infrastructures.value.map(infra => ({
       id: infra.id,
-      name: infra.name + (infra.isDefault ? ' (Default)' : ''),
+      name: infra.name + (infra.isDefault ? ` (${t('navigation.infrastructure.default')})` : ''),
     })),
   )
 

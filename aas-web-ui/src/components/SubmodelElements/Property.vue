@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2024 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-container class="pa-0" fluid>
     <v-list-item v-if="!isOperationVariable" class="px-1 pb-1 pt-0">
@@ -30,10 +36,7 @@
 
           <template #subtitle>
             <v-list-item-subtitle v-for="(valueId, i) in propertyObject.valueId.keys" :key="i">
-              <div class="pt-2">
-                <v-chip border class="mr-2" label size="x-small">{{ valueId.type }}</v-chip>
-                <span>{{ valueId.value }}</span>
-              </div>
+              <ReferenceKey copy-title="ValueId" :reference-key="valueId" />
             </v-list-item-subtitle>
           </template>
         </v-list-item>

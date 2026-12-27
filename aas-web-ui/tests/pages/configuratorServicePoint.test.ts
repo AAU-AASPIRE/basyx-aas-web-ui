@@ -33,11 +33,11 @@ function line (t: Model): Model {
   system.shell.submodels.push({ type: 'ModelReference', keys: [{ type: 'Submodel', value: 'urn:line/Variables' }] })
   return system
 }
-/** A station west of the table's second row, its process point 60 mm onto the table: (60, 360). */
-function station (t: Model, system: Model): Model {
+/** A module west of the table's second row, its process point 60 mm onto the table: (60, 360). */
+function placedModule (t: Model, system: Model): Model {
   const module: Model = {
-    shell: { id: 'urn:station', idShort: 'Station', assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/Module', globalAssetId: 'urn:station/asset' } },
-    submodels: [variables('urn:station', [
+    shell: { id: 'urn:module', idShort: 'Module', assetInformation: { assetKind: 'Instance', assetType: 'https://smartproductionlab.aau.dk/Resource/Module', globalAssetId: 'urn:module/asset' } },
+    submodels: [variables('urn:module', [
       collection('ModuleBase', [property('X', '0'), property('Y', '0'), property('Yaw', '0')], 'ModuleBase'),
       collection('Process', [property('X', '300'), property('Y', '120')], 'ProcessingPoint'),
     ])],
@@ -61,13 +61,13 @@ describe('The line\'s service point', () => {
     expect(() => moveServicePoint(none, 60, 60)).toThrow('no service point')
   })
 
-  it('knows where a shuttle stands for a placed station', () => {
-    const t = table(), module = station(t, line(t))
+  it('knows where a shuttle stands for a placed module', () => {
+    const t = table(), module = placedModule(t, line(t))
     expect(processingPoints(module, moduleBase({ x: 0, y: 360, yaw: -90 }, 240))).toEqual([{ x: 60, y: 360 }])
   })
 
   it('is where the shuttle stands, which holds the unit beside its centre', () => {
-    const t = table(), system = line(t), module = station(t, system)
+    const t = table(), system = line(t), module = placedModule(t, system)
     const shuttle: Model = {
       shell: { id: 'urn:shuttle', idShort: 'Shuttle', assetInformation: { assetKind: 'Instance', globalAssetId: 'urn:shuttle/asset' } },
       submodels: [variables('urn:shuttle', [collection('Mount', [property('X', '30'), property('Y', '0'), property('Yaw', '0')], 'Mount')])],
@@ -77,7 +77,7 @@ describe('The line\'s service point', () => {
     const held = shuttleMount(t, [t, module, shuttle])
     expect(held).toEqual({ x: 30, y: 0, yaw: 0 })
     const process = field(field(field(module.submodels[0], 'Measurements'), 'Coordinates'), 'Process')!
-    field(process, 'X')!.value = '270' // 30 mm onto the table, the unit towards the station
+    field(process, 'X')!.value = '270' // 30 mm onto the table, the unit towards the module
     process.value.push(property('Yaw', '180'))
     const base = moduleBase({ x: 0, y: 360, yaw: -90 }, 240)
     expect(processingPoints(module, base)).toEqual([{ x: 30, y: 360 }])
@@ -101,8 +101,8 @@ describe('The line\'s service point', () => {
     expect(field(state.writes[0]!.value, 'X')?.value).toBe('180')
   })
 
-  it('is moved by a click on a slot of the board, but not into a station\'s way', async () => {
-    const t = table(), system = line(t), module = station(t, system)
+  it('is moved by a click on a slot of the board, but not into a module\'s way', async () => {
+    const t = table(), system = line(t), module = placedModule(t, system)
     const wrapper = mount(LineEditor, {
       props: { modelValue: [t, module, system], system, readonly: false },
       global: { stubs: { RoutingEditor: true }, renderStubDefaultSlot: true },
@@ -117,7 +117,7 @@ describe('The line\'s service point', () => {
     await wrapper.findAll('v-btn-stub').find(button => button.text().includes('Move the service point'))!.trigger('click')
     await click(70, 350)
     expect(servicePoint(system, t)).toEqual({ x: 660, y: 360 })
-    expect(wrapper.text()).toContain('would block Station')
+    expect(wrapper.text()).toContain('would block Module')
     await click(-100, 500)
     expect(servicePoint(system, t)).toEqual({ x: 660, y: 360 })
     await click(200, 500)
@@ -125,9 +125,9 @@ describe('The line\'s service point', () => {
     expect(wrapper.emitted('change')).toEqual([[['urn:line']]])
   })
 
-  it('keeps a station from being placed over it', async () => {
-    const t = table(), system = line(t), module = station(t, system)
-    moveServicePoint(system, 60, 600) // where the station's process would be one zone north
+  it('keeps a module from being placed over it', async () => {
+    const t = table(), system = line(t), module = placedModule(t, system)
+    moveServicePoint(system, 60, 600) // where the module's process would be one zone north
     const before = pose(module, t)
     const wrapper = mount(LineEditor, { props: { modelValue: [t, module, system], system, readonly: false }, global: { stubs: { RoutingEditor: true }, renderStubDefaultSlot: true }, shallow: true })
     await wrapper.find('.placed-module').trigger('click')
@@ -139,7 +139,7 @@ describe('The line\'s service point', () => {
   })
 
   it('takes a robot\'s module in the table\'s corners, turned so that its robot reaches the table', async () => {
-    const t = table(), system = line(t), module = station(t, system)
+    const t = table(), system = line(t), module = placedModule(t, system)
     const [x, y] = ['X', 'Y'].map(name => field(field(field(field(module.submodels[0], 'Measurements'), 'Coordinates'), 'Process'), name)!)
     x!.value = '360'
     y!.value = '-120' // the loading module's: the corner flyway's centre, to its front right
@@ -162,7 +162,7 @@ describe('The line\'s service point', () => {
   })
 
   it('keeps every other module out of the corners', async () => {
-    const t = table(), system = line(t), module = station(t, system), before = pose(module, t)
+    const t = table(), system = line(t), module = placedModule(t, system), before = pose(module, t)
     const wrapper = mount(LineEditor, { props: { modelValue: [t, module, system], system, readonly: false }, global: { stubs: { RoutingEditor: true }, renderStubDefaultSlot: true }, shallow: true })
     await wrapper.find('.placed-module').trigger('click')
     await wrapper.find('[aria-label="Place selected module in South west"]').trigger('click')
@@ -171,9 +171,9 @@ describe('The line\'s service point', () => {
   })
 
   it('knows a module the line names by its AAS, and does not add it again', () => {
-    const t = table(), system = newSystem('Line', 'urn:line', t), module = station(t, system)
+    const t = table(), system = newSystem('Line', 'urn:line', t), module = placedModule(t, system)
     const nodes = children(entry(system))
-    nodes.find(node => node.globalAssetId === 'urn:station/asset')!.globalAssetId = 'urn:station'
+    nodes.find(node => node.globalAssetId === 'urn:module/asset')!.globalAssetId = 'urn:module'
     addMember(system, module)
     expect(children(entry(system))).toHaveLength(nodes.length)
     expect(children(entry(system)).filter(node => isAsset(node, module))).toHaveLength(1)

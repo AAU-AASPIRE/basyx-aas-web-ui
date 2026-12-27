@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2025 the Eclipse BaSyx Authors
+
+SPDX-License-Identifier: MIT
+-->
+
 <template>
   <v-expansion-panels class="border rounded" :elevation="0">
     <v-expansion-panel>
@@ -218,25 +224,15 @@
           <v-row v-if="oAuth2AuthFlow === 'client-credentials'" class="mb-2">
             <v-col>
               <v-btn
-                v-if="!oauth2Token"
                 block
-                color="primary"
+                :color="oauth2Token ? 'success' : 'primary'"
+                :disabled="!oauth2Data.host.trim() || !oauth2Data.clientId.trim() || !oauth2Data.clientSecret"
                 :loading="oauth2Loading"
+                :prepend-icon="oauth2Token ? 'mdi-check-circle' : undefined"
                 variant="tonal"
                 @click="$emit('authenticate-oauth2')"
               >
-                Authenticate
-              </v-btn>
-
-              <v-btn
-                v-else
-                block
-                color="success"
-                prepend-icon="mdi-check-circle"
-                variant="tonal"
-                @click="$emit('authenticate-oauth2')"
-              >
-                Authenticated
+                {{ oauth2Token ? 'Authenticated' : 'Authenticate' }}
               </v-btn>
             </v-col>
           </v-row>

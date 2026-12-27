@@ -8,7 +8,7 @@ import { travel } from '../../src/pages/modules/Production/simulation/engine/tab
 import reference from './simulation.reference.json'
 
 const several = (config: LineConfig, seeds: number) => gather(config, Array.from({ length: seeds }, (_, i) => run(config, i + 1)))
-/** Many shuttles, a stopped station, rejects. */
+/** Many shuttles, a stopped module, rejects. */
 const crowded: LineConfig = {
   ...labLine(),
   modules: [{ kind: 'capping', place: 'W3' }, { kind: 'filling', place: 'N2' }, { kind: 'inspection', place: 'N1' }, { kind: 'stoppering', place: 'W2', faultEvery: 3, repair: 30 }, { kind: 'stoppering', place: 'E2' }],
@@ -59,15 +59,15 @@ describe('the simulated line', () => {
 
   it('works on a vial while its shuttle stands at the module', () => {
     const { log } = run(crowded, 3, true)
-    const { stations, units, shuttles, docks, motion } = log!
-    for (const { id, steps } of stations) {
+    const { moduleSteps, units, shuttles, docks, motion } = log!
+    for (const { id, steps } of moduleSteps) {
       for (const [i, { unit, t0, t1 }] of steps.entries()) {
         expect(t0).toBeGreaterThanOrEqual(steps[i - 1]?.t1 ?? 0)
         expect(poseAt(shuttles[units[unit - 1]!.shuttle - 1]!, t0 + 0.01, motion).slice(0, 2)).toEqual(docks[id]!.slice(0, 2))
         expect(stepAt(log!, id, (t0 + t1) / 2)?.unit).toBe(unit)
       }
     }
-    expect(stations.some(({ steps }) => steps.some(step => step.fault))).toBe(true)
+    expect(moduleSteps.some(({ steps }) => steps.some(step => step.fault))).toBe(true)
     for (const { steps, rejected } of units) {
       expect(steps.map(step => step.kind)).toEqual(crowded.recipe)
       expect(rejected).toBeTypeOf('boolean')

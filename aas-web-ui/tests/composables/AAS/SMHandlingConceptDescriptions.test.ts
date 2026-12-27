@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 the Eclipse BaSyx Authors
+//
+// SPDX-License-Identifier: MIT
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -71,6 +75,17 @@ describe('SMHandling concept description requests', () => {
     })
     expect(list.value[2]).toMatchObject({ path: '/submodels/large/submodel-elements/List%5B2%5D', conceptDescriptions: [] })
     expect(entity.statements[0].conceptDescriptions).toMatchObject([{ id: 'cd-a' }])
+  })
+
+  it('setData leaves the passed object and its children unchanged', async () => {
+    const { useSMHandling } = await import('@/composables/AAS/SMHandling')
+    const submodel = largeSubmodel()
+    const unchanged = largeSubmodel()
+
+    const result = await useSMHandling().setData(submodel, '/submodels/large', true)
+
+    expect(submodel).toStrictEqual(unchanged)
+    expect(result.submodelElements[0].value[0].conceptDescriptions).toMatchObject([{ id: 'cd-a' }])
   })
 
   it('does not share the CD cache between separate walks', async () => {
