@@ -25,7 +25,7 @@ const WEARS: Record<string, keyof typeof FINISHES> = {
   'case-bottom/case-bottom': 'satin', 'case-top/case-top': 'satin', 'ebox/shell': 'satin', 'nest-pedestal/nest-pedestal': 'satin', 'gripper/body-dark': 'satin',
   'head-stoppering/head-stoppering': 'polished',
   'head-filling/arm': 'satin', 'head-filling/head': 'polished', 'head-capping/arm': 'satin', 'head-capping/head': 'polished',
-  'tube-clip/bracket': 'dull', 'tube-clip-open/bracket': 'dull',
+  'tube-clip/bracket': 'dull', 'tube-clip-side/plate': 'dull',
   'camera-module/plate': 'satin', 'camera-module/housing': 'satin', 'camera-module/lid': 'satin', 'camera-module/bung': 'dull', 'camera-module/foot': 'dull',
 }
 const before = new Map<THREE.MeshStandardMaterial, { color: THREE.Color, metalness: number, roughness: number }>()

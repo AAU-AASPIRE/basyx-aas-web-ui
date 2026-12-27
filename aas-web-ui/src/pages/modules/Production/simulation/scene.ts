@@ -75,7 +75,7 @@ async function readParts (base: string): Promise<boolean> {
   }
   // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder, the nests' springs.
   await Promise.all([
-    ...['tube-clip', 'tube-clip-open', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)),
+    ...['tube-clip', 'tube-clip-side', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)),
     read('nest-spring', creased, true).catch(() => undefined),
   ])
   plateTexture = await texture
@@ -224,12 +224,13 @@ export const STROKE: Record<Kind, number> = { filling: 0.07, stoppering: 0.091, 
 export interface ModuleObject { kind: Kind, object: THREE.Group, down: (distance: number) => void, stopper?: THREE.Object3D }
 
 type Point = [x: number, y: number, z: number]
-/** ``hose``: where a tube leaves the head. */
-interface Head { head: THREE.Group, stopper?: THREE.Object3D, hose?: Point }
+interface Head { head: THREE.Group, stopper?: THREE.Object3D }
 
-/** A tube through these points. */
-function createTube (points: Point[], radius: number): THREE.TubeGeometry {
-  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point))), 56, radius, 10)
+function createTube (along: THREE.Curve<THREE.Vector3>, radius: number): THREE.TubeGeometry {
+  return new THREE.TubeGeometry(along, 72, radius, 10)
+}
+function through (points: Point[]): THREE.Curve<THREE.Vector3> {
+  return new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)))
 }
 
 function createHead (kind: Kind): Head {
@@ -250,7 +251,7 @@ function createHead (kind: Kind): Head {
     if (!real) {
       head.add(cylinder(0.00105, 0.025, MATERIAL.steel, 0, -0.0275, 0.0634))
     }
-    return { head, hose: [0, real ? 0.05 : 0.015, 0.0634] }
+    return { head }
   }
   if (kind === 'capping') {
     return { head }
@@ -258,25 +259,56 @@ function createHead (kind: Kind): Head {
   const stopper = group(cylinder(0.0045, 0.005, MATERIAL.rubber, 0, -0.0025, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0015, 0))
   stopper.position.set(0, -0.0205, 0.0634)
   head.add(stopper, cylinder(0.0085, 0.006, MATERIAL.steel, 0, -0.0155, 0.0634))
-  return { head, stopper, hose: real ? [-0.022, 0.0595, 0.0634] : undefined }
+  return { head, stopper }
 }
 
-/** A head's tube through the clip on its case, and how it slides there when the head goes down. */
-function createHose ([x, y, z]: Point): { tube: THREE.Mesh, follow: (distance: number) => void } {
-  const shape = (distance: number) => {
-    const from = HOME - PLATE + y - distance
-    return createTube([[x, from, z], [x, from + 0.02, z], [x * 0.4, 0.437 - distance * 0.15, 0.032], [0, 0.45, -0.006], [0, 0.4515, -0.03], [0.006, 0.463, -0.075], [0.016, 0.49, -0.115]], 0.003)
-  }
-  const tube = mesh(shape(0), MATERIAL.tube)
+interface Hose { object: THREE.Group, follow: (distance: number) => void }
+
+/** A tube that is laid anew when the head has moved. */
+function createHose (of: THREE.Material, lay: (distance: number) => THREE.Curve<THREE.Vector3>, ...clip: THREE.Object3D[]): Hose {
+  const tube = mesh(createTube(lay(0), 0.003), of)
   let at = 0
   const follow = (distance: number) => {
     if (Math.abs(distance - at) > 0.0001) {
       at = distance
       tube.geometry.dispose()
-      tube.geometry = shape(distance)
+      tube.geometry = createTube(lay(distance), 0.003)
     }
   }
-  return { tube, follow }
+  return { object: group(tube, ...clip), follow }
+}
+/** The filling head's tube, over the case's front edge through the clip there. */
+function createFillingHose (): Hose {
+  const from = HOME - PLATE + (parts.has('head-filling') ? 0.05 : 0.015)
+  return createHose(MATERIAL.tube, distance => through([
+    [0, from - distance, 0.0634], [0, from - distance + 0.02, 0.0634], [0, 0.437 - distance * 0.15, 0.032],
+    [0, 0.45, -0.006], [0, 0.4515, -0.03], [0.006, 0.463, -0.075], [0.016, 0.49, -0.115],
+  ]), part('tube-clip', () => group()))
+}
+/** The stoppering head's tube, with its motor's wires: out of the case's side, down, and from below up through the clip there, whose disc
+ * turns with it. In bends of about 30 mm radius, as such a tube makes. */
+function createStopperingHose (): Hose {
+  const clip = part('tube-clip-side', () => group())
+  const disc = clip.getObjectByName('disc')
+  disc?.position.set(0.103, 0.411, -0.045)
+  const out = new THREE.Vector3(0.125, 0.365, -0.111)
+  const low = new THREE.Vector3(0.145, 0.303, -0.076)
+  const way = new THREE.Vector3(-0.535, -0.03, 0.844)
+  const held = new THREE.Vector3(0.11025, 0.411, -0.045)
+  const from = (point: THREE.Vector3, direction: THREE.Vector3, length: number) => point.clone().addScaledVector(direction, length)
+  return createHose(MATERIAL.cord, distance => {
+    const y = HOME - PLATE + 0.0595 - distance
+    const turn = 1.3 - distance * 2
+    const along = new THREE.Vector3(0, Math.sin(turn), Math.cos(turn))
+    if (disc) {
+      disc.rotation.x = -turn
+    }
+    const tube = new THREE.CurvePath<THREE.Vector3>()
+    tube.add(new THREE.CubicBezierCurve3(out, from(out, new THREE.Vector3(1, 0, 0), 0.041), from(low, way, -0.044), low))
+    tube.add(new THREE.CubicBezierCurve3(low, from(low, way, 0.062), from(held, along, -0.032), held))
+    tube.add(new THREE.CubicBezierCurve3(held, from(held, along, 0.085), new THREE.Vector3(-0.022, y + 0.14, 0.0634), new THREE.Vector3(-0.022, y, 0.0634)))
+    return tube
+  }, clip)
 }
 
 export interface CablesObject { object: THREE.Group, plug: (corded: boolean) => void }
@@ -288,10 +320,10 @@ export function createCables (place: Place): CablesObject {
   if (object.children.length === 0) {
     return { object, plug: () => undefined }
   }
-  const cord = (socket: number, held: number, radius: number, z: number, of: THREE.Material) => mesh(createTube([
+  const cord = (socket: number, held: number, radius: number, z: number, of: THREE.Material) => mesh(createTube(through([
     [socket, 0.056, -0.212], [socket, 0.056, -0.235], [(socket + held) / 2, 0.047, -0.29], [held, 0.012, z - 0.004],
     [held, -0.0195, z], [held, -0.0595, z], [held, -0.12, z], [held, -0.42, z + 0.004],
-  ], radius), of)
+  ]), radius), of)
   const cords = group(cord(0.028, 0.0236, 0.003, -0.3284, MATERIAL.network), cord(-0.024, -0.0273, 0.0042, -0.3295, MATERIAL.cord))
   object.add(cords)
   const plug = (corded: boolean) => {
@@ -323,11 +355,12 @@ export function createModule (kind: Kind): ModuleObject {
   if (kind === 'inspection' && parts.has('camera-module')) { // one box with its Pi and the camera, on a profile: no case, no electrical box, and nothing moves
     return { kind, object: group(part('camera-module', () => group())), down: () => undefined }
   }
-  const { head, stopper, hose } = createHead(kind)
-  const { tube, follow } = hose ? createHose(hose) : {}
+  const { head, stopper } = createHead(kind)
+  // Without the CAD's clip nothing says where the stoppering head's tube goes.
+  const hose = kind === 'filling' ? createFillingHose() : (kind === 'stoppering' && parts.has('tube-clip-side') ? createStopperingHose() : undefined)
   const down = (distance: number) => {
     head.position.y = HOME - PLATE - distance
-    follow?.(distance)
+    hose?.follow(distance)
   }
   down(0)
   const object = group(
@@ -335,7 +368,7 @@ export function createModule (kind: Kind): ModuleObject {
     part('case-top', () => box(0.206, 0.318, 0.206, MATERIAL.dark, 0, 0.261, -0.105, 0.004)),
     createElectrics(),
     head,
-    ...(tube ? [tube, part(kind === 'filling' ? 'tube-clip' : 'tube-clip-open', () => group())] : []),
+    ...(hose ? [hose.object] : []),
   )
   return { kind, object, down, stopper }
 }
