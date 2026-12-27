@@ -126,6 +126,27 @@ export function readDeviations (submodel: Element): Section[] {
   }))
 }
 
+/** How the line was brought back for an order, the last time first. */
+export function readRecoveries (submodel: Element): Section[] {
+  const records = children(field(submodel, 'Records'))
+  return filled(records.map((item, i) => {
+    const said = (name: string): string => when(String(field(item, name)?.value ?? ''))
+    return {
+      title: `${valueOf(field(item, 'Result')) || 'Asked'} (${i + 1} of ${records.length})`,
+      facts: ['RequestedAt', 'PlannedAt', 'ApprovedAt', 'StartedAt', 'EndedAt'].filter(name => field(item, name)?.value).map(name => ({ label: words(name.replace(/At$/, '')), value: said(name) })),
+      rules: [
+        { label: 'Units on the line', lines: children(field(item, 'Units')).map(unit => `${unitName(valueOf(field(unit, 'Unit')))}: ${target(field(unit, 'HeldBy')?.value) || 'no longer on the line'}`) },
+        { label: 'Left as it was', lines: list(field(item, 'LeftOut')) },
+        ...children(field(item, 'Parts')).map((part, n) => ({
+          label: `Part ${n + 1}: ${words(valueOf(field(part, 'Result'))).toLowerCase()}`,
+          lines: [valueOf(field(part, 'Unit')) ? `takes ${unitName(valueOf(field(part, 'Unit')))} off the line` : '', ...list(field(part, 'Steps'))].filter(Boolean),
+        })),
+        { label: 'Why', lines: list(field(item, 'Reasons')) },
+      ],
+    }
+  }).toReversed())
+}
+
 /** Which resource can do which step of a process, and why another cannot. */
 export function readEligibility (submodel: Element): Section[] {
   const yes = (item: Element): boolean => String(field(item, 'Eligible')?.value) === 'true'
