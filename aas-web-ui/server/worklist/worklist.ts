@@ -18,6 +18,8 @@ export const SKILLS: Record<string, { parameters: string[], results?: Record<str
   Occupy: { parameters: [] },
   RemoveUnit: { parameters: ['Unit', 'Carrier'] },
   ClearFault: { parameters: ['Resource'] },
+  StopModule: { parameters: ['Module'] },
+  StartModule: { parameters: ['Module'] },
   InspectUnit: { parameters: ['Unit'], results: { Result: ['Intact', 'Damaged'] } },
   // A changeover's (plan D85): what the line is made ready with between two orders.
   MountModule: { parameters: ['Module', 'Place'] },

@@ -6,7 +6,7 @@ What the line asks of a person, and their answers (plan D63). An operator is a r
 - **You are**: the operator whose tasks show; every operator whose AAS is connected (the DMP reads their state) is listed.
 - **Takes tasks**: whether they are `Available`; who is not is given no new task and keeps the one they are on.
 - **A task** is accepted first (its Occupying) and then asked for step by step (`RemoveUnit`, `ClearFault`,
-  `InspectUnit`), each done, with what was found where it matters, or not. One task at a time. Steps of it that do not
+  `InspectUnit`, `StopModule`, `StartModule`), each done, with what was found where it matters, or not. One task at a time. Steps of it that do not
   wait for each other are listed together and confirmed in any order.
 - **A changeover** (plan D85) makes the line ready for the next order: modules taken to the storage (`DismountModule`) and
   put at a place (`MountModule`), modules loaded (`Replenish`: the lot, and how much is in the module now) and emptied

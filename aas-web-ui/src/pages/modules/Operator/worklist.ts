@@ -66,10 +66,16 @@ export function instruction (call: Call): { title: string, text: string, icon: s
       return { title: 'New task', text: 'Accept it to be given its steps.', icon: 'mdi-account-clock-outline' }
     }
     case 'RemoveUnit': {
-      return { title: `Remove unit ${of('Unit')} from ${of('Carrier')}`, text: `Take the unit off ${of('Carrier')} by hand and put it with the rejected ones. Confirm once ${of('Carrier')} is empty.`, icon: 'mdi-tray-arrow-up' }
+      return { title: `Remove unit ${of('Unit')} from ${of('Carrier')}`, text: `Take the unit out by hand and put it with the rejected ones. Confirm once nothing is left on or in ${of('Carrier')}.`, icon: 'mdi-tray-arrow-up' }
     }
     case 'ClearFault': {
       return { title: `Clear the fault on ${of('Resource')}`, text: `Put right what stopped ${of('Resource')}, and clear it at the machine. Confirm once it shows Stopped.`, icon: 'mdi-wrench-outline' }
+    }
+    case 'StopModule': {
+      return { title: `Stop ${of('Module')}`, text: `Stop ${of('Module')} at the machine, so that somebody can reach in. Confirm once it shows Stopped.`, icon: 'mdi-stop-circle-outline' }
+    }
+    case 'StartModule': {
+      return { title: `Start ${of('Module')} again`, text: `Put right what stopped ${of('Module')}, then clear, reset and start it at the machine, in Production. Confirm once it runs.`, icon: 'mdi-play-circle-outline' }
     }
     case 'InspectUnit': {
       return { title: `Inspect unit ${of('Unit')}`, text: 'Look at the unit and its closure, and say what you find.', icon: 'mdi-magnify' }
