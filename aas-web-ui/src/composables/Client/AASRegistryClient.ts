@@ -160,9 +160,10 @@ export function useAASRegistryClient () {
    *
    * @async
    * @param {string} aasId - The ID of the AAS Descriptor to fetch.
+   * @param {boolean} [suppressNotFound] - Whether an AAS that is not there is an expected answer (404), not an error to show.
    * @returns {Promise<any>} A promise that resolves to an AAS Descriptor.
    */
-  async function fetchAasDescriptorById (aasId: string, registryUrl?: string): Promise<any> {
+  async function fetchAasDescriptorById (aasId: string, registryUrl?: string, suppressNotFound = false): Promise<any> {
     const failResponse = {} as any
 
     if (!aasId) {
@@ -182,7 +183,13 @@ export function useAASRegistryClient () {
     const aasRegistryContext = 'retrieving AAS Descriptor'
     const disableMessage = false
     try {
-      const aasRegistryResponse = await getRequest(aasRegistryPath, aasRegistryContext, disableMessage)
+      const aasRegistryResponse = await getRequest(
+        aasRegistryPath,
+        aasRegistryContext,
+        disableMessage,
+        undefined,
+        suppressNotFound ? { suppressStatuses: [404] } : undefined,
+      )
       if (
         aasRegistryResponse?.success
         && aasRegistryResponse?.data
@@ -204,7 +211,12 @@ export function useAASRegistryClient () {
    * @param {string} aasId - The ID of the AAS to retrieve the endpoint for.
    * @returns {Promise<string>} A promise that resolves to an AAS endpoint.
    */
-  async function getAasEndpointById (aasId: string, registryUrl?: string, preferredEndpoint?: string): Promise<string> {
+  async function getAasEndpointById (
+    aasId: string,
+    registryUrl?: string,
+    preferredEndpoint?: string,
+    suppressNotFound = false,
+  ): Promise<string> {
     const failResponse = ''
 
     if (!aasId) {
@@ -217,7 +229,7 @@ export function useAASRegistryClient () {
       return failResponse
     }
 
-    const aasDescriptor = await fetchAasDescriptorById(aasId, registryUrl)
+    const aasDescriptor = await fetchAasDescriptorById(aasId, registryUrl, suppressNotFound)
     const aasEndpoint = extractEndpointHref(aasDescriptor, 'AAS-3.0', preferredEndpoint)
 
     return aasEndpoint || failResponse

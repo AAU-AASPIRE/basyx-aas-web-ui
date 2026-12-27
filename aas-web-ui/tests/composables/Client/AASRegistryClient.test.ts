@@ -201,3 +201,26 @@ describe('AASRegistryClient.ts pagination contract', () => {
     )
   })
 })
+
+describe('AASRegistryClient.ts descriptor that is not there', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockState.aasRegistryUrl = 'https://example.test/shell-descriptors'
+    mockDeps.getRequest.mockResolvedValue({ success: false, status: 404 })
+  })
+
+  it('shows no error for a 404 where it is an expected answer', async () => {
+    const { useAASRegistryClient } = await import('@/composables/Client/AASRegistryClient')
+
+    await expect(useAASRegistryClient().getAasEndpointById('type-1', undefined, undefined, true)).resolves.toBeFalsy()
+    expect(mockDeps.getRequest.mock.calls[0]![4]).toEqual({ suppressStatuses: [404] })
+  })
+
+  it('shows the error otherwise', async () => {
+    const { useAASRegistryClient } = await import('@/composables/Client/AASRegistryClient')
+    await useAASRegistryClient().fetchAasDescriptorById('type-1')
+
+    expect(mockDeps.getRequest.mock.calls[0]![2]).toBe(false)
+    expect(mockDeps.getRequest.mock.calls[0]![4]).toBeUndefined()
+  })
+})

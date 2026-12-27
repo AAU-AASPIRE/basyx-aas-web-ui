@@ -392,7 +392,7 @@ export function useAASHandling () {
    * @param {string} aasId - The ID of the AAS to retrieve the endpoint for.
    * @returns {Promise<string>} A promise that resolves to an AAS endpoint.
    */
-  async function getAasEndpointById (aasId: string): Promise<string> {
+  async function getAasEndpointById (aasId: string, suppressNotFound = false): Promise<string> {
     const failResponse = ''
 
     if (!aasId) {
@@ -408,7 +408,7 @@ export function useAASHandling () {
     const configuredEndpoint = getAasEndpointByIdFromRepo(aasId)
 
     // First try to determine AAS endpoint with the help of the registry
-    const aasEndpoint = await getAasEndpointByIdFromRegistry(aasId, undefined, configuredEndpoint)
+    const aasEndpoint = await getAasEndpointByIdFromRegistry(aasId, undefined, configuredEndpoint, suppressNotFound)
 
     if (aasEndpoint && aasEndpoint.trim() !== '') {
       return aasEndpoint.trim()
@@ -575,7 +575,8 @@ export function useAASHandling () {
       return failResponse
     }
 
-    const aasEndpoint = await getAasEndpointById(aasId)
+    // Not being there is one of the two answers asked for, not an error
+    const aasEndpoint = await getAasEndpointById(aasId, true)
 
     return await aasIsAvailableInRepo(aasEndpoint)
   }

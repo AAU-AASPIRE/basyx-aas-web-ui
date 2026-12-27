@@ -168,7 +168,22 @@ describe('AASHandling.ts descriptor endpoints', () => {
       'motor-aas',
       undefined,
       'https://example.test/shells/motor-aas',
+      false,
     )
     expect(result).toBe('https://example.test/shells/motor-aas')
+  })
+
+  it('asks quietly whether an AAS is there, as not being there is an answer', async () => {
+    mockDeps.getAasEndpointByIdFromRegistry.mockResolvedValue('')
+
+    const { useAASHandling } = await import('@/composables/AAS/AASHandling')
+    await useAASHandling().aasIsAvailableById('motor-type')
+
+    expect(mockDeps.getAasEndpointByIdFromRegistry).toHaveBeenCalledWith(
+      'motor-type',
+      undefined,
+      'https://example.test/shells/motor-aas',
+      true,
+    )
   })
 })
