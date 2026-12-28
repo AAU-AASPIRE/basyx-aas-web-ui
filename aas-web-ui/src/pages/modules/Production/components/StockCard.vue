@@ -192,10 +192,6 @@
       ? { stock: row.stock.name, count: count.value }
       : { stock: row.stock.name, low: low.value, ...(otherNest ? { nest: nest.value } : {}),
           ...(!otherNest || capacity.value !== row.stock.capacity ? { capacity: capacity.value } : {}) }
-    try {
-      answer.value = await stock(row.agent, action.value, why.value.trim(), args)
-    } catch (error_) {
-      answer.value = { command: `${action.value} ${row.agent}`, by: '', why: why.value, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
-    }
+    answer.value = await stock(row.agent, action.value, why.value.trim(), args)
   }
 </script>

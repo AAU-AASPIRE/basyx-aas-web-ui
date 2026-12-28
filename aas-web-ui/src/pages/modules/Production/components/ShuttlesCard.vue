@@ -140,10 +140,6 @@
     done.value = service
       ? 'it goes there once it carries no unit'
       : (row.toService ? 'it stays on the line' : 'done; it moves again once your hands are off the table')
-    try {
-      answer.value = await shuttle(row.id, reason, service)
-    } catch (error_) {
-      answer.value = { command: `${service ? 'to' : 'back in'} service shuttle ${row.id}`, by: '', why: reason, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
-    }
+    answer.value = await shuttle(row.id, reason, service)
   }
 </script>

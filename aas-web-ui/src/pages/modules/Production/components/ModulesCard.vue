@@ -114,10 +114,6 @@
       return
     }
     asking.value = false
-    try {
-      answer.value = await module(row.agent, row.order, why.value.trim())
-    } catch (error_) {
-      answer.value = { command: `${row.order} ${row.agent}`, by: by.value, why: why.value, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
-    }
+    answer.value = await module(row.agent, row.order, why.value.trim())
   }
 </script>

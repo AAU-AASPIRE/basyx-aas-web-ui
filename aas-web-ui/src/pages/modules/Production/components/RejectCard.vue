@@ -75,10 +75,6 @@
     done.value = name === 'FailNext'
       ? 'The next vial inspected is rejected'
       : (every.value === 0 ? 'No vial is rejected any more' : `Every ${every.value}. vial is rejected`)
-    try {
-      answer.value = await skill(agent, name, WHY, name === 'FailEvery' ? { Vials: every.value } : {})
-    } catch (error_) {
-      answer.value = { command: name, by: '', why: WHY, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
-    }
+    answer.value = await skill(agent, name, WHY, name === 'FailEvery' ? { Vials: every.value } : {})
   }
 </script>

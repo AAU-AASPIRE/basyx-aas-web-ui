@@ -53,6 +53,7 @@ export function useGateway () {
     }
   }
 
+  /** The gateway's answer; one that could not be had is a refusal too, saying why. */
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
     const name = String(body.command ?? body.orchestrator ?? body.resource ?? (body.shuttle === undefined
       ? (body.agent ? `${body.skill ?? body.action} ${body.agent}` : '')
@@ -63,6 +64,8 @@ export function useGateway () {
       const entry = await answer.json() as CommandEntry
       await read()
       return entry
+    } catch (error_) {
+      return { command: name, by: by.value, why: String(body.why ?? ''), time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
     } finally {
       if (sending.value === name) {
         sending.value = '' // an abort sent meanwhile keeps its mark
@@ -130,5 +133,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, module, shuttle, confirm, by, handOver }
+  return { view, connected, error, sending, url, command, orchestrator, stock, skill, module, shuttle, confirm, by, handOver }
 }

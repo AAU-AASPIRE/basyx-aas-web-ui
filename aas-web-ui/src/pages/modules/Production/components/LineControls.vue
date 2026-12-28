@@ -223,14 +223,9 @@
     }
     asking.value = false
     wanted.value = what.name
-    try {
-      answer.value = what.kind === 'mode'
-        ? await command('mode', why.value.trim(), what.name as UnitMode)
-        : (what.kind === 'orchestrator' ? await orchestrator(what.name as 'mas' | 'bt', why.value.trim()) : await command(what.name, why.value.trim(), undefined, choosing.value ? order.value : undefined))
-    } catch (error_) {
-      answer.value = { command: what.name, by: '', why: why.value, time: Date.now() / 1000, accepted: false, state: view.value?.state ?? '', refused: String(error_) }
-    } finally {
-      wanted.value = ''
-    }
+    answer.value = what.kind === 'mode'
+      ? await command('mode', why.value.trim(), what.name as UnitMode)
+      : (what.kind === 'orchestrator' ? await orchestrator(what.name as 'mas' | 'bt', why.value.trim()) : await command(what.name, why.value.trim(), undefined, choosing.value ? order.value : undefined))
+    wanted.value = ''
   }
 </script>
