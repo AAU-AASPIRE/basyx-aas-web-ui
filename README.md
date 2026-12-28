@@ -7,9 +7,9 @@ SPDX-License-Identifier: MIT
 <img src=".github/aaspire-icon.png" alt="" width="96" align="right">
 
 > **AASPIRE's fork** of Eclipse BaSyx's AAS Web UI, part of [AASPIRE](https://github.com/AAU-AASPIRE/aaspire).
-> Our work is on branches: `feat/process-sequence-pharma` (the Process Sequence plugin: the skill
-> editor, matching and planning by the skill service) and `feat/configurator` on top of it (products,
-> the line on the planar table, shuttle routing, orders). `main` follows upstream.
+> Our work is on `main`: the Process Sequence plugin (the skill editor, matching and planning by the skill
+> service), the Configurator (products, the line on the planar table, shuttle routing, orders), and the line's
+> pages: Production (live and simulated) and Operator. Upstream is merged in from the remote `upstream` when needed.
 
 # BaSyx AAS Web UI
 
