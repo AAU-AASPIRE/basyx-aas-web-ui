@@ -60,8 +60,6 @@ export function robotBase (robot: Pick<Robot, 'inModule' | 'base'>, module: Pose
   return { ...inModule(module, u, v), yaw: module.yaw }
 }
 
-export const CORNER_NAMES: Record<Corner, string> = { southwest: 'bottom left', southeast: 'bottom right', northwest: 'top left', northeast: 'top right' }
-
 /** A robot's base frame in the table's frame, drawn with the modules' frames (``KUKA1_base``). */
 export function robotFrame (robot: Robot): Frame {
   const { x, y, yaw } = robot.base

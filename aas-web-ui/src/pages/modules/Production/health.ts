@@ -1,5 +1,6 @@
 import type { Model, Pose } from '../Configurator/model'
 import { label, walk } from '../Configurator/model'
+import { shortName } from './frames'
 
 /** A module's own service on its Pi (deploy's module_service): GET /health, /position, /aas on port 8000. A host
  * that serves several modules (modpy's robot modules on the research server) has each one's at
@@ -37,7 +38,7 @@ export function moduleServices (models: Model[], endpoints: Record<string, strin
     const host = hostOf(endpoints[model.shell.id]) ?? endpointHost(model)
     // A loopback host is a planned endpoint, not a Pi on the network.
     if (host && !LOOPBACK.test(host)) {
-      byHost.set(host, (byHost.get(host) ?? new Map()).set(model.shell.id, label(model.shell).replace(/(Module)?(AAS)?$/, '')))
+      byHost.set(host, (byHost.get(host) ?? new Map()).set(model.shell.id, shortName(label(model.shell))))
     }
   }
   return [...byHost].flatMap(([host, modules]) => [...modules].map(([id, name]) =>

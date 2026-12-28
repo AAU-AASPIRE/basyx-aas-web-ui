@@ -4,6 +4,7 @@ import type { TableLayout } from '../live'
 import type { Option } from '../story/story'
 import { moduleBase } from '../../Configurator/model'
 import { moduleKind } from '../frames'
+import { upperFirst } from '../simulation/format'
 import { poseAt } from '../story/story'
 
 /** What the page for an audience tells of the line: where each vial is and what has been done to it, and in plain words
@@ -84,18 +85,17 @@ const PRODUCTS = 12
 export function shownName (agent: string): string {
   const product = /^(vial|cartridge|syringe|prefilledsyringe)[^-]*-(\d+)$/i.exec(agent)
   if (product) {
-    return `${opening(product[1]!.toLowerCase().replace('prefilled', ''))} ${product[2]}`
+    return `${upperFirst(product[1]!.toLowerCase().replace('prefilled', ''))} ${product[2]}`
   }
   const text = agent.replace(/module/i, '').replace(/aas$/i, '')
   const number = /\d+$/.exec(text)?.[0] ?? ''
-  const name = opening(text.slice(0, text.length - number.length).replace(/-$/, ''))
+  const name = upperFirst(text.slice(0, text.length - number.length).replace(/-$/, ''))
   return number ? `${name} ${number}` : name
 }
 
-const opening = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 const kindOf = (agent: string): string => shownName(agent).replace(/ \d+$/, '')
 /** The step as a person calls it: the inspection's skill is Capture. */
-const stepName = (step = ''): string => step === 'Capture' ? 'Inspection' : opening(step.replace(/^to[: ]/, ''))
+const stepName = (step = ''): string => step === 'Capture' ? 'Inspection' : upperFirst(step.replace(/^to[: ]/, ''))
 const seconds = (value: number): string => `${Math.round(value)} s`
 
 function options (found: unknown[] | undefined): Option[] {
@@ -141,7 +141,7 @@ export function told (now: Audience, entry: Entry): Audience {
       if (now.down.includes(entry.agent)) {
         return now
       }
-      const why = entry.state === 'Disconnected' ? 'It was unplugged from the line.' : (entry.why ? `${opening(entry.why)}.` : '')
+      const why = entry.state === 'Disconnected' ? 'It was unplugged from the line.' : (entry.why ? `${upperFirst(entry.why)}.` : '')
       return headline({ ...now, down: [...now.down, entry.agent] }, {
         time: entry.time, kind: 'fault', title: `${shownName(entry.agent)} has stopped`, text: `${why} The vials that need it look for another module by themselves.`.trim(),
       })

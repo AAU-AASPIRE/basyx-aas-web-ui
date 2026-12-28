@@ -29,8 +29,7 @@
 </template>
 
 <script setup lang="ts">
-  import { frameLabel, POINT_MEANINGS } from '../../frames'
-  import { shortName } from '../../useBoard'
+  import { frameLabel, POINT_MEANINGS, shortName } from '../../frames'
   import { useSimulation } from '../useSimulation'
 
   /** Where the modules work, in numbers. */

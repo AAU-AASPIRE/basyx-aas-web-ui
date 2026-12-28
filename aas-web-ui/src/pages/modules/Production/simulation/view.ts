@@ -9,6 +9,7 @@ import type { Tracks } from './tracks'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { LAB_ROBOTS } from '../robots'
 import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
@@ -36,11 +37,16 @@ const between = (t: number, a: number, b: number) => ease((t - a) / (b - a))
 const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
-/** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or box (KUKA1, KUKA4, KUKA5). */
+/** Where a robot stands on the table (m) and its turn. */
+function placed (name: string): { base: [number, number], turn: number } {
+  const { x, y, yaw } = LAB_ROBOTS.find(robot => robot.name === name)!.base
+  return { base: [x / 1000, y / 1000], turn: yaw }
+}
+/** The robots: where they stand, where they rest, and the middle of their nest or box. */
 const ROBOTS: Record<RobotName, { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
-  load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [0.12, 0.12], end: [0.12, 0.12] },
-  unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.6, 0.12], end: [0.6, 0.12] },
-  reject: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.12], end: [0.6, 0.84] },
+  load: { ...placed('KUKA1'), rest: [-0.02, 0.17, -0.06], nest: [0.12, 0.12], end: [0.12, 0.12] },
+  unload: { ...placed('KUKA4'), rest: [0.74, 0.17, -0.06], nest: [0.6, 0.12], end: [0.6, 0.12] },
+  reject: { ...placed('KUKA5'), rest: [0.63, 0.2, -0.88], nest: [0.6, -1.12], end: [0.6, 0.84] },
 }
 /** Their second nests, on the robot's other side, for another format: they stand ready, the run does not use them. Turned, the lip to the table's outer edge. */
 const SPARE = { load: { at: [-0.12, -0.12], turn: -Math.PI / 2 }, unload: { at: [0.84, -0.12], turn: Math.PI / 2 } } as const

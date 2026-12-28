@@ -179,6 +179,9 @@ export function moduleBases (frames: Frame[]): Map<string, Pose & { source: Fram
   return new Map(frames.filter(frame => frame.meaning === 'ModuleBase').map(frame => [frame.aas, { x: frame.x, y: frame.y, yaw: frame.heading, source: frame.source }]))
 }
 
+/** A module's or a robot's name without what says that it is one: ``FillingModule`` is Filling. */
+export const shortName = (name: string) => name.replace(/(Module)?(AAS)?$/, '')
+
 /** What a module is, from its name: what the board draws for it and its tool. */
 export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' | 'inspection' | undefined {
   const lower = name.toLowerCase()
@@ -188,7 +191,7 @@ export function moduleKind (name: string): 'filling' | 'stoppering' | 'capping' 
 /** A frame's name as the line knows it: a module's one point (POINT_MEANINGS) is its dock, ``<module>_p``
  * (stoppering_p), its base ``<module>_base``; others their own. */
 export function frameLabel (frame: Pick<Frame, 'owner' | 'name' | 'meaning'>): string {
-  const module = frame.owner.replace(/(Module)?(AAS)?$/, '').toLowerCase()
+  const module = shortName(frame.owner).toLowerCase()
   if (POINT_MEANINGS.includes(frame.meaning)) {
     return `${module}_p`
   }

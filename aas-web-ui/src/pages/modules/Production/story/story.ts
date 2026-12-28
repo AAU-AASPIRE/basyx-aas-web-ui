@@ -1,4 +1,5 @@
 import { nearestTurn } from '../frames'
+import { upperFirst } from '../simulation/format'
 
 /** The agents' story: a recording of the real agents (aaspire-mas, ``python -m aaspire_mas.line.story``) cut into
  * steps to be shown one by one: who asks whom under which key, what the message carries, what an agent decides, and
@@ -85,10 +86,6 @@ export function whoIs (agent: string): string {
   }
   const [kind, number] = agent.split('-')
   return number ? `${kind} module ${number}` : `the ${kind} module`
-}
-
-function opening (text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function seconds (value: number): string {
@@ -193,7 +190,7 @@ function booked (request: Message, answer: Message | undefined): [string, string
 }
 
 function said (message: Message): [string, string] {
-  const [from, to] = [opening(whoIs(message.from)), whoIs(message.to ?? '')]
+  const [from, to] = [upperFirst(whoIs(message.from)), whoIs(message.to ?? '')]
   const e = message.elements ?? {}
   const legs = message.from === 'transport' || message.to === 'transport'
   switch (message.type) {
@@ -261,15 +258,15 @@ function decided (message: Message): [string, string] {
   }
   const other = others[0]!
   return [`Chooses ${whoIs(best.agent)} for ${step}`, best.kind === 'Busy'
-    ? `${opening(whoIs(best.agent))} is busy and the vial waits ${seconds(best.start - best.arrival)} for it. It is still done first: ${seconds(best.finish)} against ${seconds(other.finish)} at ${whoIs(other.agent)}, which is free but farther off.`
-    : `Both can do it in the same time. ${opening(whoIs(best.agent))} is nearer, so it is done first: ${seconds(best.finish)} against ${seconds(other.finish)}.`]
+    ? `${upperFirst(whoIs(best.agent))} is busy and the vial waits ${seconds(best.start - best.arrival)} for it. It is still done first: ${seconds(best.finish)} against ${seconds(other.finish)} at ${whoIs(other.agent)}, which is free but farther off.`
+    : `Both can do it in the same time. ${upperFirst(whoIs(best.agent))} is nearer, so it is done first: ${seconds(best.finish)} against ${seconds(other.finish)}.`]
 }
 
 function passing (story: StoryCase, t: number, until: number): Step {
   const busy = working(story, t)
   const parts = busy.map(work => work.agent === 'transport'
     ? `${nameOf(work.by)} is carried to ${nameOf(stepName(work.step))}`
-    : `${opening(whoIs(work.agent))} works on ${nameOf(work.by)}`)
+    : `${upperFirst(whoIs(work.agent))} works on ${nameOf(work.by)}`)
   return { kind: 'pass', t, until, title: parts[0] ?? 'Time passes', text: `${parts.length > 1 ? `${parts.slice(1).join('. ')}. ` : ''}Takes ${seconds(until - t)}; no message is needed meanwhile.`, flights: [], messages: [] }
 }
 

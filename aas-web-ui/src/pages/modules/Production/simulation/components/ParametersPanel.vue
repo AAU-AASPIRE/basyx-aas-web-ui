@@ -226,6 +226,7 @@
 <script setup lang="ts">
   import type { Kind, LineModule, Place, Source, StepTime } from '../engine/config'
   import type { Motion } from '../engine/table'
+  import { shortName } from '../../frames'
   import { KINDS, MOST_SHUTTLES, NETWORKS, PLACE_NAMES, POLICIES, RECIPE, RULES } from '../engine/config'
   import { MOTION } from '../engine/table'
   import { digits } from '../format'
@@ -284,7 +285,7 @@
       found.push({ value: 'none', title: 'Reading the real modules …', props: { disabled: true } })
     }
     for (const { aas, name: whole } of candidates(module, line.value.modules, field.reals.value)) {
-      const name = whole.replace(/(Module)?(AAS)?$/, '')
+      const name = shortName(whole)
       found.push(
         { value: `shadow ${aas}`, title: `Follows ${name}`, props: {} },
         { value: `real ${aas}`, title: `The real ${name}`, props: { disabled: !commands, subtitle: commands ? 'Its axis moves' : 'The service was started without --commands' } },

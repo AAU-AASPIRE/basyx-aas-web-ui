@@ -4,7 +4,7 @@ import type { TableLayout } from './live'
 import type { AasRobot, Robot } from './robots'
 import type { Ref } from 'vue'
 import { asset, children, entry, inStorage, kind, label, TABLE_AAS } from '../Configurator/model'
-import { moduleBases, moduleKind, placeFrames, POINT_MEANINGS } from './frames'
+import { moduleBases, moduleKind, placeFrames, POINT_MEANINGS, shortName } from './frames'
 import { machineState } from './gateway'
 import { stateColor } from './health'
 import { layoutGeometry } from './live'
@@ -12,8 +12,6 @@ import { describedRobots, LAB_ROBOTS, robotBase, robotFrame, robotModule } from 
 import { useGateway } from './useGateway'
 import { useHealth } from './useHealth'
 import { labGeometry, useLine } from './useLine'
-
-export const shortName = (name: string) => name.replace(/(Module)?(AAS)?$/, '')
 
 /** The table with what stands round it, as the board draws it: the flyways (``layout``: as the table's own controller has
  * them), the modules where they are plugged in with their state, the robots and the coordinate frames. */
@@ -99,7 +97,7 @@ export function useBoard (layout: Ref<TableLayout | undefined>) {
       ? frame.source === 'root'
       : shown.has(frame.aas) && ((frame.meaning === 'ModuleBase' && !isRobot.has(frame.aas)) || POINT_MEANINGS.includes(frame.meaning)))
     const others = modules.filter(item => !isRobot.has(item.id))
-    return { modules: others, listed: others, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
+    return { modules: others, robots, frames: [...drawn, ...robots.map(robot => robotFrame(robot))] }
   })
 
   return { shape, frames, board }
