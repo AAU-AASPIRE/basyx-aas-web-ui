@@ -26,6 +26,7 @@ export const SKILLS: Record<string, { parameters: string[], results?: Record<str
   DismountModule: { parameters: ['Module'] },
   Replenish: { parameters: ['Module', 'Material', 'Amount'], results: { Lot: 'text', Loaded: 'amount' } },
   RemoveMaterial: { parameters: ['Module'] },
+  EmptyNest: { parameters: ['Module'] },
 }
 const NAME = /^[\w-]{1,64}$/
 

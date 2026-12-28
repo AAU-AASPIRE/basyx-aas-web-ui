@@ -97,6 +97,18 @@ describe('BT orchestrator: what a vial waits for', () => {
     expect(waiting(view({ units: [unit(1, {}), ...units], held: { [filler]: 't2' } }), process)[0]!.text).toBe('waits for FillingModule: vial 1 goes first, vial 2 is there now')
   })
 
+  it('says to whom a module of the order goes, and that it can be handed over and taken back', () => {
+    const units = [unit(2, {}), unit(3, { open: [turn('Kim')] })]
+    const goes = view({ units, held: { [filler]: 't2' }, keeps: [filler], handed: { [filler]: { by: 'Kim', given: false } } })
+    expect(waiting(goes, process)[0]!.text).toBe('waits for FillingModule: it goes to Kim once vial 2 is done')
+    const given = view({ units: units.slice(1), keeps: [filler], handed: { [filler]: { by: 'Kim', given: true } } })
+    expect(waiting(given, process)[0]!.text).toBe('waits for FillingModule: handed over to Kim')
+    const row = (of: UnitsView) => resourceRows(of, process).find(row => row.id === filler)
+    expect(row(given)).toMatchObject({ kept: true, handed: { by: 'Kim', given: true } })
+    expect(resourceRows(goes, process).filter(row => row.kept).map(row => row.name)).toEqual(['FillingModule'])
+    expect(row(view({ units }))).toMatchObject({ kept: false, handed: undefined })
+  })
+
   it('says who has a module that is not free, another order\'s too, and what else the line does not show yet', () => {
     const condition = (step: string, resource: string, evidence: unknown[]) => ({ step, resource, since: 90, waits: { for: 'condition' as const, check: step.startsWith('Occ') ? 'Pre' : 'Await', query: 'ASK {}', subjects: [resource], since: 95, evidence: evidence as [] } })
     const claim = condition('Occupying_FillingModule', filler, [{ subject: filler, property: `${SEM}OccupiedBy`, value: 'urn:elsewhere' }])

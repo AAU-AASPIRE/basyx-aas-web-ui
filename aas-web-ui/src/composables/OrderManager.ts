@@ -30,7 +30,8 @@ export function when (at: string | undefined): string {
   return at ? new Date(at).toLocaleString() : '–'
 }
 
-export interface Hold { module: string, material: string, amount: number, unit: string }
+/** `material`: null of a nest that units are put into, whose `amount` is the places to be free. */
+export interface Hold { module: string, material: string | null, amount: number, unit: string }
 /** What makes the line ready for an order. ``forecast``: planned from what the orders before it are expected to leave. */
 export interface Changeover {
   configuration?: string
@@ -64,6 +65,11 @@ export interface LineModule {
   left?: number | null
   unit?: string
   capacity?: number | null
+  /** What it is loaded with stands in a nest it takes in turn: refilled only with a full one. */
+  nest?: boolean
+  /** Of one that puts units into a nest: how many places that has, and how many are taken. */
+  places?: number
+  taken?: number | null
   loadedAt?: string | null
   loadedBy?: string | null
 }
@@ -104,7 +110,7 @@ export function amountText (amount: number | null | undefined, unit = ''): strin
   if (amount === null || amount === undefined) {
     return 'not known'
   }
-  return `${Math.round(amount * 100) / 100} ${unit}${unit === 'piece' && amount !== 1 ? 's' : ''}`.trim()
+  return `${Math.round(amount * 100) / 100} ${unit}${['piece', 'place'].includes(unit) && amount !== 1 ? 's' : ''}${unit === 'place' ? ' free' : ''}`.trim()
 }
 /** What a changeover has come to, for a chip. */
 export const RESULTS: Record<NonNullable<Changeover['result']>, { text: string, color: string }> = {

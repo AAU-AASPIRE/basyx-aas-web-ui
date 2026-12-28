@@ -227,6 +227,9 @@ export function shortName (iri: string | undefined): string {
 const isIri = (value: Value | undefined): value is string => typeof value === 'string' && /^[a-z][\w+.-]*:\S+$/i.test(value) && !/^\d/.test(value)
 const seconds = (ms: number | undefined) => Math.max(0, (ms ?? 0) / 1000)
 
+/** How the runs of the task's process begin: a module kept for all of a run's units is occupied by the run (D93). */
+const runsOf = (task: string) => task.replace(/\/tasks\/.*$/, '/runs/')
+
 /**
  * Why a wait lasted, from the evidence of the check that waited (the fixed rule of plan 4.15): a resource's fluent
  * held by another task is Machine, a term on the unit itself Material, any other false state Machine, no evidence
@@ -237,7 +240,7 @@ export function classifyWait (phase: string, task: string, node: string, check: 
     return { bone: 'Measurement', rib: `${node || 'a step'}: observed effect late`, detail: `waited for the store to show the effect of ${node || 'the call'}`, node }
   }
   const rows = check?.evidence ?? []
-  const held = rows.find(row => isIri(row.value) && row.value !== task && row.subject !== task && (knownTasks.has(row.value) || (row.property ?? '').endsWith('OccupiedBy')))
+  const held = rows.find(row => isIri(row.value) && row.value !== task && !row.value.startsWith(runsOf(task)) && row.subject !== task && (knownTasks.has(row.value) || (row.property ?? '').endsWith('OccupiedBy')))
   if (held) {
     return { bone: 'Machine', rib: `${shortName(held.subject)} held by another task`, detail: `${shortName(held.subject)} ${shortName(held.property)} = ${shortName(String(held.value))}${held.writer ? `, written by ${shortName(held.writer)}` : ''}`, node, holder: String(held.value), resource: held.subject, writer: held.writer }
   }
@@ -260,25 +263,32 @@ const DEVICE_SLACK_MS = 2000 // the DMP logs the reply a moment after the contro
 /**
  * The DMP's call log rows of the task, each on the `invoke` phase whose window holds it (D50, spec 17.10): every call of
  * a task sends the task's IRI as its Session, which the row records among the Operation's variables (`Operation.Uuid`,
- * `Operation.Session`), so the two join with no id passed between them. A row goes to the nearest invoke only.
+ * `Operation.Session`), so the two join with no id passed between them. A module the run keeps for all its units (D93) is sent
+ * the run's IRI: such a row is of the task whose invoke on that module (the row's `asset`) holds it. A row goes to the nearest
+ * invoke only.
  */
 export function attachDeviceCalls (view: TaskView, points: Point[]): TaskView {
-  const calls: DeviceCall[] = points
-    .filter(point => point.measurement.startsWith('operation_') && Object.entries(point.fields).some(([key, value]) => /(?:^|\.)(?:Uuid|Session)$/.test(key) && value === view.task))
-    .map(point => ({
+  const run = runsOf(view.task)
+  const calls: (DeviceCall & { asset?: string })[] = points
+    .filter(point => point.measurement.startsWith('operation_'))
+    .map(point => ({ point, session: Object.entries(point.fields).filter(([key]) => /(?:^|\.)(?:Uuid|Session)$/.test(key)).map(([, value]) => String(value)) }))
+    .filter(({ session }) => session.some(value => value === view.task || value.startsWith(run)))
+    .map(({ point, session }) => ({
+      asset: session.includes(view.task) ? undefined : point.tags.asset ?? '',
       skill: point.measurement.slice('operation_'.length),
       time: point.time,
       outcome: typeof point.fields.Outcome === 'string' ? point.fields.Outcome : undefined,
       durationMs: typeof point.fields.DurationMs === 'number' ? point.fields.DurationMs : undefined,
       fields: point.fields,
     }))
-  const invokes = [...view.nodes.flatMap(node => node.phases), ...view.loose.phases].filter(phase => phase.tags.phase === 'invoke')
-  for (const call of calls) {
+  const invokes = [...view.nodes.flatMap(node => node.phases.map(phase => ({ phase, on: shortName(node.tags.resource ?? '') }))), ...view.loose.phases.map(phase => ({ phase, on: shortName(phase.tags.resource ?? '') }))]
+    .filter(({ phase }) => phase.tags.phase === 'invoke')
+  for (const { asset, ...call } of calls) {
     const distance = (phase: Span) => {
       const end = phase.end ?? phase.start
       return call.time < phase.start ? phase.start - call.time : Math.max(0, call.time - end)
     }
-    const near = invokes.filter(phase => distance(phase) <= DEVICE_SLACK_MS).toSorted((a, b) => distance(a) - distance(b))[0]
+    const near = invokes.filter(({ on }) => asset === undefined || on === asset).map(({ phase }) => phase).filter(phase => distance(phase) <= DEVICE_SLACK_MS).toSorted((a, b) => distance(a) - distance(b))[0]
     if (near) {
       (near.device ??= []).push(call)
     }

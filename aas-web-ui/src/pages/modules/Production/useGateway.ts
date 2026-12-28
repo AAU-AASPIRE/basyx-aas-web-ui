@@ -54,7 +54,7 @@ export function useGateway () {
   }
 
   async function send (path: string, body: Record<string, unknown>): Promise<CommandEntry> {
-    const name = String(body.command ?? body.orchestrator ?? (body.shuttle === undefined
+    const name = String(body.command ?? body.orchestrator ?? body.resource ?? (body.shuttle === undefined
       ? (body.agent ? `${body.skill ?? body.action} ${body.agent}` : '')
       : `${body.to === 'service' ? 'to service' : 'back in service'} ${body.shuttle}`))
     sending.value = name
@@ -110,6 +110,11 @@ export function useGateway () {
     return send('/line/confirm', { call, why })
   }
 
+  /** A module the running order keeps goes to a person (``to``) once no unit is there; back to the order without. */
+  function handOver (resource: string, why: string, to = '') {
+    return send('/line/handover', { resource, to, why })
+  }
+
   onMounted(() => {
     users++
     if (users === 1) {
@@ -125,5 +130,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, module, shuttle, confirm, by }
+  return { view, connected, error, sending, url, read, command, orchestrator, stock, skill, module, shuttle, confirm, by, handOver }
 }

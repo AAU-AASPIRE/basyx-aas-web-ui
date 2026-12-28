@@ -13,12 +13,13 @@
             <td>{{ placeText(item.place) }}</td>
 
             <td>
-              <template v-if="item.left === undefined">–</template>
+              <template v-if="item.places">what is delivered into its nest</template>
+              <template v-else-if="item.left === undefined">–</template>
               <template v-else-if="item.lot">{{ shortName(item.lot) }}<div v-if="item.loadedAt" class="text-body-small text-medium-emphasis">{{ when(item.loadedAt) }}{{ item.loadedBy ? `, ${item.loadedBy}` : '' }}</div></template>
               <template v-else>nothing known</template>
             </td>
 
-            <td class="text-end">{{ item.left === undefined ? '' : amountText(item.left, item.unit) }}</td>
+            <td class="text-end">{{ item.places ? placesText(item) : (item.left === undefined ? '' : amountText(item.left, item.unit)) }}</td>
 
             <td class="text-no-wrap text-end">
               <template v-if="item.left !== undefined">
@@ -31,6 +32,11 @@
                   variant="text"
                   @click="open(item, 'empty')"
                 >Emptied</v-btn>
+              </template>
+
+              <template v-if="item.places">
+                <v-btn :disabled="busy" size="small" variant="text" @click="open(item, 'count')">Correct</v-btn>
+                <v-btn :disabled="busy || item.taken === 0" size="small" variant="text" @click="open(item, 'empty')">Emptied</v-btn>
               </template>
 
               <v-btn
@@ -47,6 +53,7 @@
             <td class="py-3" colspan="5">
               <LoadForm
                 v-if="what === 'load'"
+                :at-least="item.nest ? item.capacity ?? undefined : undefined"
                 :busy="busy"
                 :lots="lots"
                 :module="item"
@@ -59,11 +66,12 @@
                   v-model.number="counted"
                   density="compact"
                   hide-details
-                  label="Counted in it"
+                  :label="placesOf(item) ? 'Last place used' : 'Counted in it'"
+                  :max="placesOf(item)"
                   max-width="200"
                   min="0"
-                  step="any"
-                  :suffix="item.unit"
+                  :step="placesOf(item) ? 1 : 'any'"
+                  :suffix="placesOf(item) ? `of ${placesOf(item)}` : item.unit"
                   type="number"
                   variant="outlined"
                 />
@@ -79,6 +87,7 @@
                   variant="outlined"
                 />
 
+                <span v-else-if="item.places">The nest of {{ item.idShort }} is empty.</span>
                 <span v-else>All of {{ item.lot ? shortName(item.lot) : 'it' }} was taken out of {{ item.idShort }}.</span>
 
                 <v-btn color="primary" :disabled="busy || !ready" @click="enter(item)">Enter</v-btn>
@@ -104,14 +113,25 @@
   const what = ref<'load' | 'count' | 'empty' | 'place'>('load')
   const counted = ref<number | string>('')
   const to = ref<string | null>(null)
-  const ready = computed(() => what.value === 'empty' || (what.value === 'count' ? typeof counted.value === 'number' && counted.value >= 0 : !!to.value))
+  const ready = computed(() => what.value === 'empty' || (what.value === 'count' ? typeof counted.value === 'number' && counted.value >= 0 && fits(counted.value) : !!to.value))
 
   function open (item: LineModule, action: typeof what.value) {
     const again = chosen.value === item.id && what.value === action
     chosen.value = again ? '' : item.id
     what.value = action
-    counted.value = item.left ?? ''
+    counted.value = item.nest && typeof item.left === 'number' ? item.capacity! - item.left : item.left ?? item.taken ?? ''
     to.value = null
+  }
+  /** How many places the nest has whose places it takes or fills in turn. It is corrected by the last one used, not by how many
+   * containers are there: a place that a failed call left out stays left out. */
+  const placesOf = (item?: LineModule) => item?.places ?? (item?.nest ? item.capacity ?? undefined : undefined)
+  /** Of a nest: a whole number of its places. */
+  function fits (count: number) {
+    const places = placesOf(props.modules.find(item => item.id === chosen.value))
+    return !places || (Number.isInteger(count) && count <= places)
+  }
+  function placesText (item: LineModule) {
+    return typeof item.taken === 'number' ? `${item.places! - item.taken} of ${item.places} places free` : 'not known'
   }
   /** The places nothing stands at, and the storage. */
   function free (item: LineModule) {
@@ -120,7 +140,7 @@
   }
   function enter (item: LineModule) {
     if (what.value === 'count') {
-      emit('enter', () => line.count(item.id, Number(counted.value)), close)
+      emit('enter', () => line.count(item.id, item.nest ? item.capacity! - Number(counted.value) : Number(counted.value)), close)
     } else if (what.value === 'place') {
       emit('enter', () => line.place(item.id, to.value!, props.by), close)
     } else {
