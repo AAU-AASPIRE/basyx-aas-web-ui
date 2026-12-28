@@ -129,30 +129,6 @@
       :y="geometry.height - cell.y - geometry.pitch / 2 + 2"
     />
 
-    <!-- The routing: lanes, turn spots, the idle area. -->
-    <g v-if="routing" class="routing">
-      <polyline v-for="lane in routing.lanes" :key="lane.name" class="lane" :points="lane.points.map(([x, y]) => `${x},${sy(y)}`).join(' ')" />
-
-      <circle
-        v-for="([x, y], i) in routing.turnSpots"
-        :key="`t${i}`"
-        class="turn-spot"
-        :cx="x"
-        :cy="sy(y)"
-        r="14"
-      />
-
-      <rect
-        v-for="([x, y], i) in routing.idleArea"
-        :key="`i${i}`"
-        class="idle"
-        height="60"
-        :width="60"
-        :x="x - 30"
-        :y="sy(y) - 30"
-      />
-    </g>
-
     <!-- Where the shuttles dock (the side that faces the module marked), queue in their order, wait and are taken off. -->
     <g v-if="places && places.length > 0" class="places">
       <g v-for="(place, i) in places" :key="`p${i}`" :class="['place', place.kind]" :transform="`translate(${place.x}, ${sy(place.y)})`">
@@ -471,7 +447,6 @@
 
 <script setup lang="ts">
   import type { Corner, Pose } from '../../Configurator/model'
-  import type { Routing } from '../../Configurator/routing'
   import type { Frame } from '../frames'
   import type { Stand } from '../robots'
   import type { Geometry } from '../useLine'
@@ -497,7 +472,6 @@
     modules: BoardModule[]
     shuttles?: BoardShuttle[]
     links?: BoardLink[]
-    routing?: Routing
     places?: BoardPlace[]
     frames?: Frame[]
     robots?: BoardRobot[]
@@ -635,15 +609,12 @@
 .table-board { width: 100%; height: auto; max-height: calc(100vh - 380px); min-height: 360px; display: block; user-select: none; }
 .table-frame { fill: #3a3e45; stroke: #2e3238; stroke-width: 4; rx: 10; }
 .flyway { fill: #474c54; stroke: #52575f; stroke-width: 2; }
-.lane { fill: none; stroke: #008a17; stroke-width: 6; stroke-opacity: .55; stroke-linejoin: round; }
-.turn-spot { fill: none; stroke: #f2a600; stroke-width: 4; }
 .place-body { fill: none; stroke: #dfe5ec; stroke-width: 4; stroke-dasharray: 12 9; }
 .place-front { stroke: #dfe5ec; stroke-width: 9; stroke-linecap: round; }
 .place-spot { fill: none; stroke: #dfe5ec; stroke-opacity: .75; stroke-width: 3; }
 .place.queue .place-spot { fill: #dfe5ec; fill-opacity: .16; }
 .place.service .place-spot { stroke: #f2a600; stroke-opacity: 1; }
 .place-name { font-size: 20px; font-weight: 600; fill: #dfe5ec; text-anchor: middle; dominant-baseline: middle; }
-.idle { fill: #f2a600; fill-opacity: .18; }
 /* the table underneath: matte grey, a slot per module, a plate per robot */
 .carrier { fill: #d3d7dc; stroke: #b5bbc3; stroke-width: 3; }
 .slot { fill: #c2c7ce; stroke: #aab1ba; stroke-width: 2; }
