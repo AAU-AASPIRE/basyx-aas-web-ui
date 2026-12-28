@@ -10,14 +10,17 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 
 /** The top of the plates round the tiles, on which the modules and robots stand. */
 export const PLATE = -0.06
-/** A module's tool in front of its case, and the cup off its shuttle's middle. */
+/** A module's tool in front of its case, and the cup off its shuttle's middle, where the pedestal's screws meet the shuttle's threads. */
 const TOOL = 0.0654
-const CUP = 0.0148
+export const CUP = 0.033
 /** The height of the head's middle when it is up. */
 const HOME = 0.24
+/** How high a shuttle floats, how thick it is, and the floor of its holder over its top. */
+const FLOATS = 0.003
+const SLAB = 0.00985
+const HOLDS = 0.06994
 /** The height of a vial's foot on a shuttle that floats. */
-export const CUP_HEIGHT = 0.002 + 0.012 + 0.074
-const FLOATS = 0.002
+export const CUP_HEIGHT = FLOATS + SLAB + HOLDS
 
 type Solid = THREE.Mesh | THREE.Group
 interface Part { geometry: THREE.BufferGeometry, material?: THREE.Material, name: string }
@@ -72,7 +75,8 @@ async function readParts (base: string): Promise<boolean> {
   await Promise.all([
     ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
     // These came later than the other parts: a server may not have them yet.
-    ...['nest', 'nest-holder', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['nest', 'nest-syringe', 'nest-holder', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
+    read('kr4', creased, false).catch(() => undefined),
     read('camera-module', flat, true).catch(() => undefined),
   ])
   for (const { material: own } of parts.get('ebox') ?? []) {
@@ -218,8 +222,8 @@ export function underTool (place: Place): [x: number, y: number] {
 
 // The modules ----------------------------------------------------------------------------------------------------------
 
-/** How far a module's head comes down to the vial: the nozzle into its neck, the capping head onto its cap. */
-export const STROKE: Record<Kind, number> = { filling: 0.07, stoppering: 0.091, capping: 0.088, inspection: 0 }
+/** How far a module's head comes down to the vial: the nozzle 11 mm into its neck, the stopper home in it, the capping head onto its cap. */
+export const STROKE: Record<Kind, number> = { filling: 0.05, stoppering: 0.071, capping: 0.07, inspection: 0 }
 
 export interface ModuleObject { kind: Kind, object: THREE.Group, down: (distance: number) => void, stopper?: THREE.Object3D }
 
@@ -377,19 +381,34 @@ export function createModule (kind: Kind): ModuleObject {
 
 export interface VialObject { object: THREE.Group, set: (filled: number, stoppered: boolean, capped: boolean) => void }
 
+/** A body of revolution from its outline: (radius, height). */
+function turnedBody (outline: [number, number][], of: THREE.Material): THREE.Mesh {
+  return mesh(new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)), 32), of)
+}
+/** The lab's big vial, 19 x 65.3 mm as measured. */
 export function createVial (): VialObject {
-  const glass = [[0, 0], [0.0088, 0], [0.0092, 0.001], [0.0092, 0.025], [0.005, 0.03], [0.005, 0.035], [0.0068, 0.0355], [0.0068, 0.04], [0.0045, 0.04]].map(([x, y]) => new THREE.Vector2(x, y))
-  const liquid = mesh(new THREE.CylinderGeometry(0.0082, 0.0082, 1, 28).translate(0, 0.5, 0), MATERIAL.liquid, 0, 0.0012, 0)
-  const stopper = group(cylinder(0.0045, 0.006, MATERIAL.rubber, 0, 0.037, 0), cylinder(0.0068, 0.003, MATERIAL.rubber, 0, 0.0415, 0))
-  const cap = group(cylinder(0.0074, 0.008, MATERIAL.crimp, 0, 0.039, 0), cylinder(0.0068, 0.0025, MATERIAL.cap, 0, 0.0443, 0))
+  const glass = turnedBody([[0, 0], [0.0085, 0], [0.0095, 0.0015], [0.0095, 0.0517], [0.0089, 0.0547], [0.0074, 0.0575], [0.0053, 0.0594], [0.0053, 0.0632], [0.00655, 0.0635], [0.00655, 0.0653], [0.0037, 0.0653]], MATERIAL.glass)
+  const liquid = mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 1, 28).translate(0, 0.5, 0), MATERIAL.liquid, 0, 0.0012, 0)
+  const stopper = group(cylinder(0.0035, 0.007, MATERIAL.rubber, 0, 0.0618, 0), cylinder(0.0064, 0.0015, MATERIAL.rubber, 0, 0.06605, 0))
+  const cap = group(cylinder(0.00685, 0.0046, MATERIAL.crimp, 0, 0.0647, 0), cylinder(0.0065, 0.0009, MATERIAL.cap, 0, 0.06745, 0))
   const set = (filled: number, stoppered: boolean, capped: boolean) => {
     liquid.visible = filled > 0.01
-    liquid.scale.y = Math.max(0.0005, 0.022 * filled)
+    liquid.scale.y = Math.max(0.0005, 0.03 * filled)
     stopper.visible = stoppered
     cap.visible = capped
   }
   set(0, false, false)
-  return { object: group(liquid, mesh(new THREE.LatheGeometry(glass, 32), MATERIAL.glass), stopper, cap), set }
+  return { object: group(liquid, glass, stopper, cap), set }
+}
+
+/** The lab's 1 ml syringe, 81.3 mm long as measured, its needle shield down: how it stands in its nest. */
+function createSyringe (): THREE.Group {
+  return group(
+    turnedBody([[0, 0], [0.003, 0], [0.0038, 0.018], [0, 0.018]], MATERIAL.rubber),
+    cylinder(0.0031, 0.036, MATERIAL.liquid, 0, 0.041, 0),
+    cylinder(0.0032, 0.007, MATERIAL.rubber, 0, 0.0625, 0),
+    turnedBody([[0.0037, 0.017], [0.00405, 0.02], [0.00405, 0.0794], [0.0069, 0.0794], [0.0069, 0.0813], [0.0032, 0.0813]], MATERIAL.glass),
+  )
 }
 
 export interface ShuttleObject {
@@ -400,19 +419,19 @@ export interface ShuttleObject {
 }
 
 export function createShuttle (): ShuttleObject {
-  const body = group(box(0.12, 0.0065, 0.12, MATERIAL.slate, 0, 0.0033, 0, 0.003), box(0.119, 0.0055, 0.119, MATERIAL.white, 0, 0.0092, 0, 0.0025))
+  const body = group(box(0.118, 0.0055, 0.118, MATERIAL.slate, 0, 0.00275, 0, 0.0025), box(0.117, SLAB - 0.0053, 0.117, MATERIAL.white, 0, (SLAB + 0.0053) / 2, 0, 0.002))
   const pedestal = part('pedestal', () => cylinder(0.021, 0.06, MATERIAL.slate, 0, 0.03, 0), MATERIAL.slate)
   const holder = part('holder', () => cylinder(0.0145, 0.014, MATERIAL.white, 0, 0.067, 0), MATERIAL.white)
   const vial = createVial()
   const load = group(group(pedestal), group(holder), vial.object)
-  vial.object.position.y = 0.074
-  load.position.set(0, 0.012, -CUP)
+  vial.object.position.y = HOLDS
+  load.position.set(0, SLAB, -CUP)
   body.add(load)
   const object = group(body)
   const put = (x: number, y: number, turn: number, landed: number) => {
     object.position.set(x, 0, -y)
     object.rotation.y = turn
-    body.position.y = FLOATS - 0.0018 * landed
+    body.position.y = FLOATS - (FLOATS - 0.0002) * landed
   }
   return { object, vial, put }
 }
@@ -425,29 +444,37 @@ export function holderAt (shuttles: ShuttleObject[], [x, y]: [number, number]): 
 
 // The robots -----------------------------------------------------------------------------------------------------------
 
-/** The KUKA KR 3 R540's joints (modified Denavit-Hartenberg: alpha, a, theta, d; degrees and metres). */
-const JOINTS = [[0, 0, 0, 0.345], [-90, 0.02, 0, 0], [0, 0.26, -90, 0], [-90, 0.02, 0, 0.26], [90, 0, 0, 0], [-90, 0, 180, 0.075]] as const
-/** The disc between its flange and the gripper; the height is assumed. */
-const DISC = 0.008
+/** The KUKA KR 3 R540 (KUKA1, KUKA4) and the KR 4 R600 (KUKA5): the shoulder's height and how far it stands out, the upper arm, the forearm; m. */
+const ARMS = { kr3: { high: 0.345, out: 0.02, upper: 0.26, fore: 0.26 }, kr4: { high: 0.33, out: 0, upper: 0.29, fore: 0.31 } }
+export type Arm = keyof typeof ARMS
+/** Their joints (modified Denavit-Hartenberg: alpha, a, theta, d; degrees and metres). */
+function jointsOf (arm: Arm): [alpha: number, a: number, theta: number, d: number][] {
+  const { high, out, upper, fore } = ARMS[arm]
+  return [[0, 0, 0, high], [-90, out, 0, 0], [0, upper, -90, 0], [-90, 0.02, 0, fore], [90, 0, 0, 0], [-90, 0, 180, 0.075]]
+}
+/** The plate between a robot's foot and the table's corner plate. */
+export const ADAPTER = 0.005
+/** The disc between its flange and the gripper, as measured. */
+const DISC = 0.0064
 /** From its flange to the foot of the vial in the gripper: a SCHUNK EGP 25 whose fingers hold the vial under its collar. */
-export const GRIP = DISC + 0.0727 + 0.03 + 0.0348
+export const GRIP = DISC + 0.0727 + 0.03 + 0.06315
 
 /** The six angles (degrees) that hold a vial's foot at x, y, z of the robot's base (metres, z up), the gripper straight down. */
-export function robotAngles (x: number, y: number, z: number): number[] {
-  const upper = 0.26
-  const fore = Math.hypot(0.26, 0.02)
-  const out = Math.hypot(x, y) - 0.02
-  const height = z + GRIP + 0.075 - 0.345
+export function robotAngles (x: number, y: number, z: number, arm: Arm = 'kr3'): number[] {
+  const { high, upper, fore: along, out: shoulderOut } = ARMS[arm]
+  const fore = Math.hypot(along, 0.02)
+  const out = Math.hypot(x, y) - shoulderOut
+  const height = z + GRIP + 0.075 - high
   const distance = Math.min(Math.hypot(out, height), upper + fore)
   const shoulder = Math.atan2(height, out) + Math.acos((upper ** 2 + distance ** 2 - fore ** 2) / (2 * upper * distance))
-  const elbow = Math.atan2(height - upper * Math.sin(shoulder), out - upper * Math.cos(shoulder)) - Math.atan2(0.02, 0.26)
+  const elbow = Math.atan2(height - upper * Math.sin(shoulder), out - upper * Math.cos(shoulder)) - Math.atan2(0.02, along)
   return [Math.atan2(y, x), -shoulder, shoulder - elbow, 0, Math.PI / 2 + elbow, 0].map(angle => THREE.MathUtils.radToDeg(angle))
 }
 /** Where the joints' frames are in the base's for these angles; the last is the flange, its z out of it. */
-export function robotFrames (angles: number[]): THREE.Matrix4[] {
+export function robotFrames (angles: number[], arm: Arm = 'kr3'): THREE.Matrix4[] {
   const at = new THREE.Matrix4()
   const step = new THREE.Matrix4()
-  return JOINTS.map(([alpha, a, theta, d], i) => {
+  return jointsOf(arm).map(([alpha, a, theta, d], i) => {
     at.multiply(step.makeRotationX(THREE.MathUtils.degToRad(alpha)))
     at.multiply(step.makeTranslation(a, 0, 0))
     at.multiply(step.makeRotationZ(THREE.MathUtils.degToRad(theta + angles[i]!)))
@@ -507,19 +534,20 @@ function createGripper (): { body: THREE.Object3D, fingers: THREE.Object3D[] } {
   return { body: group(body, ...fingers), fingers }
 }
 
-/** A robot whose base's x points along ``turned`` degrees of the table. */
-export function createRobot (turned: number): RobotObject {
+/** A robot whose base's x points along ``turned`` degrees of the table; a KR 3 where the KR 4's CAD is not there. */
+export function createRobot (turned: number, wanted: Arm = 'kr3'): RobotObject {
+  const arm = parts.has(wanted) ? wanted : 'kr3'
   const base = new THREE.Group()
   base.rotation.set(-Math.PI / 2, 0, THREE.MathUtils.degToRad(turned))
-  const object = group(base)
+  const object = group(base, box(0.2, ADAPTER, 0.2, MATERIAL.steel, 0, -ADAPTER / 2, 0, 0.002))
   const joints: THREE.Object3D[] = [base]
-  for (let i = 0; i < JOINTS.length; i++) {
+  for (let i = 0; i < 6; i++) {
     const joint = new THREE.Group()
     joint.matrixAutoUpdate = false
     base.add(joint)
     joints.push(joint)
   }
-  const cad = parts.get('kr3')
+  const cad = parts.get(arm)
   if (cad) {
     for (const { geometry, name } of cad) { // named by joint and colour: base-dark, j2-white
       const [at = '', color = ''] = name.split('-')
@@ -539,13 +567,13 @@ export function createRobot (turned: number): RobotObject {
   vial.object.position.y = -GRIP
   tool.add(cylinder(0.02, DISC, MATERIAL.steel, 0, -DISC / 2, 0), body, vial.object)
   const grip = (open: number) => {
-    for (const [i, finger] of fingers.entries()) { // 3 mm of stroke each
-      finger.position.x = (i === 0 ? 1 : -1) * (0.0003 + open * 0.0027)
+    for (const [i, finger] of fingers.entries()) { // 3 mm of stroke each; on the vial's neck after half of it
+      finger.position.x = (i === 0 ? 1 : -1) * (0.00144 + open * 0.00156)
     }
   }
   grip(0)
   const turn = (angles: number[]) => {
-    for (const [i, frame] of robotFrames(angles).entries()) {
+    for (const [i, frame] of robotFrames(angles, arm).entries()) {
       joints[i + 1]!.matrix.copy(frame)
     }
     object.updateMatrixWorld(true)
@@ -554,7 +582,7 @@ export function createRobot (turned: number): RobotObject {
   const reach = (x: number, y: number, z: number) => {
     base.updateWorldMatrix(true, false)
     base.worldToLocal(target.set(x, y, z))
-    turn(robotAngles(target.x, target.y, target.z))
+    turn(robotAngles(target.x, target.y, target.z, arm))
   }
   const hold = (axes: number[]) => turn(axes.map((angle, i) => [0, 3, 5].includes(i) ? -angle : angle))
   return { object, vial, grip, reach, hold }
@@ -562,37 +590,44 @@ export function createRobot (turned: number): RobotObject {
 
 // The nests ------------------------------------------------------------------------------------------------------------
 
-/** A nest's places for vials, from its holder's middle, in metres: five by five. Its lip, for the robot that changes it, is at +z. */
+/** A nest's places, from its holder's middle, in metres: five by five. Its lip, for the robot that changes it, is at +z. */
 export const SLOTS = Array.from({ length: 25 }, (_, i) => ({ x: (i % 5 - 2) * 0.04, z: 0.07 - Math.floor(i / 5) * 0.04 }))
 /** The height of a vial's foot in a nest, from the mounting plate. */
 export const NEST_FOOT = 0.077
 
 export interface NestObject {
   object: THREE.Group
-  /** Only the vials in the places ``from`` up to ``to`` are there. */
+  /** Only what stands in the places ``from`` up to ``to`` is there. */
   show: (from: number, to: number) => void
 }
 
-/** A nest in its printed holder, on the mounting plate beside a robot. */
-export function createNest (finished: boolean): NestObject {
+/** A nest in its printed holder, on the mounting plate beside a robot: of vials, empty or ``finished``, or the one for syringes. */
+export function createNest (holds: 'empty' | 'finished' | 'syringes'): NestObject {
   const plainHolder = () => box(0.22, 0.07, 0.22, MATERIAL.slate, 0, 0.035, 0)
   const plainNest = () => group(
     box(0.206, 0.007, 0.206, MATERIAL.white, 0, 0.0735, 0),
     box(0.068, 0.008, 0.017, MATERIAL.white, 0, 0.074, 0.1115),
     ...SLOTS.map(({ x, z }) => cylinder(0.0105, 0.004, MATERIAL.white, x, 0.079, z)),
   )
-  const vials = SLOTS.map(({ x, z }) => {
-    const vial = createVial()
-    vial.set(finished ? 1 : 0, finished, finished)
-    vial.object.position.set(x, NEST_FOOT, z)
-    return vial.object
+  const create = () => {
+    if (holds === 'syringes') {
+      return createSyringe()
+    }
+    const { object, set } = createVial()
+    set(holds === 'finished' ? 1 : 0, holds === 'finished', holds === 'finished')
+    return object
+  }
+  const products = SLOTS.map(({ x, z }) => {
+    const product = create()
+    product.position.set(x, NEST_FOOT, z)
+    return product
   })
   const show = (from: number, to: number) => {
-    for (const [i, vial] of vials.entries()) {
-      vial.visible = i >= from && i < to
+    for (const [i, product] of products.entries()) {
+      product.visible = i >= from && i < to
     }
   }
-  return { object: group(part('nest-holder', plainHolder), part('nest', plainNest), ...vials), show }
+  return { object: group(part('nest-holder', plainHolder), part(holds === 'syringes' && parts.has('nest-syringe') ? 'nest-syringe' : 'nest', plainNest), ...products), show }
 }
 
 /** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x. */

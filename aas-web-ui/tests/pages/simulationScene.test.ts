@@ -50,8 +50,8 @@ describe('the holder that a robot reaches for', () => {
     const north = holderAt([away, there], [0.12, 0.12])!
     there.put(0.12, 0.12, Math.PI, 0)
     const south = holderAt([away, there], [0.12, 0.12])!
-    expect(north).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.1348, 4)])
-    expect(south).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.1052, 4)])
+    expect(north).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.153, 4)])
+    expect(south).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.087, 4)])
   })
 
   it('is nowhere while none stands there', () => {

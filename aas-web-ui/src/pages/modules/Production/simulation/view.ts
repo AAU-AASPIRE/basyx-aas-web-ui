@@ -3,18 +3,17 @@ import type { ModuleStep, RunLog, UnitLog } from './engine/run'
 import type { Hand, Stop } from './hands'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
-import type { ModuleObject, RobotObject, ShuttleObject } from './scene'
+import type { Arm, ModuleObject, RobotObject, ShuttleObject } from './scene'
 import type { RobotName, Shadow } from './shadow'
 import type { Tracks } from './tracks'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { LAB_ROBOTS } from '../robots'
 import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { ADAPTER, createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -37,19 +36,18 @@ const between = (t: number, a: number, b: number) => ease((t - a) / (b - a))
 const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
-/** Where a robot stands on the table (m) and its turn. */
-function placed (name: string): { base: [number, number], turn: number } {
-  const { x, y, yaw } = LAB_ROBOTS.find(robot => robot.name === name)!.base
-  return { base: [x / 1000, y / 1000], turn: yaw }
+/** What stands beside a robot: its middle in the scene, and its turn. */
+interface Stand { at: [x: number, z: number], turn: number }
+/** The robots, KUKA1, KUKA4 and KUKA5: the middle of their corner plates (m of the table) and where their base's X points, as their controllers
+ * have it (28 Dec 2026; the flat plan's ``LAB_ROBOTS`` are the frames the AASs still say); where they rest; their nest of vials, its lip to the
+ * table's outer edge, or their box; where the shuttle stands for them. */
+const ROBOTS: Record<RobotName, { base: [number, number], turn: number, arm: Arm, rest: Point, nest: Stand, end: [number, number] }> = {
+  load: { base: [-0.12, -0.12], turn: 0, arm: 'kr3', rest: [-0.02, 0.17, -0.06], nest: { at: [-0.12, -0.12], turn: -Math.PI / 2 }, end: [0.12, 0.12] },
+  unload: { base: [0.84, -0.12], turn: 180, arm: 'kr3', rest: [0.74, 0.17, -0.06], nest: { at: [0.84, -0.12], turn: Math.PI / 2 }, end: [0.6, 0.12] },
+  reject: { base: [0.84, 1.08], turn: 180, arm: 'kr4', rest: [0.63, 0.2, -0.88], nest: { at: [0.6, -1.12], turn: Math.PI / 2 }, end: [0.6, 0.84] },
 }
-/** The robots: where they stand, where they rest, and the middle of their nest or box. */
-const ROBOTS: Record<RobotName, { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
-  load: { ...placed('KUKA1'), rest: [-0.02, 0.17, -0.06], nest: [0.12, 0.12], end: [0.12, 0.12] },
-  unload: { ...placed('KUKA4'), rest: [0.74, 0.17, -0.06], nest: [0.6, 0.12], end: [0.6, 0.12] },
-  reject: { ...placed('KUKA5'), rest: [0.63, 0.2, -0.88], nest: [0.6, -1.12], end: [0.6, 0.84] },
-}
-/** Their second nests, on the robot's other side, for another format: they stand ready, the run does not use them. Turned, the lip to the table's outer edge. */
-const SPARE = { load: { at: [-0.12, -0.12], turn: -Math.PI / 2 }, unload: { at: [0.84, -0.12], turn: Math.PI / 2 } } as const
+/** The nests of syringes on their other side: they stand ready, the run does not use them. */
+const SPARE: Record<'load' | 'unload', Stand> = { load: { at: [0.12, 0.12], turn: 0 }, unload: { at: [0.6, 0.12], turn: 0 } }
 /** Where the messages of those without a module leave from. */
 const DESKS: Record<string, Point> = { Table: [0.36, 0.05, 0.02], Loading: [-0.12, 0.45, 0.12], Unloading: [0.845, 0.45, 0.12], Rejecting: [0.845, 0.45, -1.08], Controller: [0.36, 0.55, -0.48] }
 const DOTS = 160
@@ -163,20 +161,18 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   // What stands still ------------------------------------------------------------------------------------------------------
 
-  const robots = Object.fromEntries(Object.entries(ROBOTS).map(([name, { base: [x, y], turn, rest: [restX, restY, restZ] }]) => {
-    const robot = createRobot(turn)
-    robot.object.position.set(x, PLATE, -y)
+  const robots = Object.fromEntries(Object.entries(ROBOTS).map(([name, { base: [x, y], turn, arm, rest: [restX, restY, restZ] }]) => {
+    const robot = createRobot(turn, arm)
+    robot.object.position.set(x, PLATE + ADAPTER, -y)
     robot.vial.object.visible = false
     scene.add(robot.object)
     robot.object.updateMatrixWorld(true)
     robot.reach(restX, restY, restZ)
     return [name, robot]
   })) as Record<RobotName, RobotObject>
-  const nests = { load: createNest(false), unload: createNest(true) }
+  const nests = { load: createNest('empty'), unload: createNest('finished') }
   for (const name of ['load', 'unload'] as const) {
-    const spare = createNest(name === 'unload')
-    for (const { object, show } of [nests[name], spare]) {
-      const { at: [x, z], turn } = object === spare.object ? SPARE[name] : { at: ROBOTS[name].nest, turn: 0 }
+    for (const [{ object, show }, { at: [x, z], turn }] of [[nests[name], ROBOTS[name].nest], [createNest('syringes'), SPARE[name]]] as const) {
       object.position.set(x, PLATE, z)
       object.rotation.y = turn
       show(0, name === 'load' ? SLOTS.length : 0)
@@ -184,8 +180,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
   }
   const rejects = createRejectBox()
-  rejects.position.set(ROBOTS.reject.nest[0], PLATE, ROBOTS.reject.nest[1])
-  rejects.rotation.y = Math.PI / 2
+  rejects.position.set(ROBOTS.reject.nest.at[0], PLATE, ROBOTS.reject.nest.at[1])
+  rejects.rotation.y = ROBOTS.reject.nest.turn
   scene.add(rejects)
 
   // Each place's plate lights up while a module is dragged; a ring marks the selected one.
@@ -441,12 +437,13 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   const cups: Partial<Record<RobotName, Point>> = {}
   /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its box), and a point from above. */
   function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
-    const { nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
+    const { nest: { at: [nestX, nestZ], turn }, end: [endX, endY] } = ROBOTS[name]
     const { x, z } = SLOTS[count % SLOTS.length]!
-    cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - 0.0148]
+    const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
+    cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - CUP]
     return {
       cup: cups[name],
-      nest: name === 'reject' ? [nestX, PLATE + 0.12, nestZ] : [nestX + x, PLATE + NEST_FOOT, nestZ + z],
+      nest: name === 'reject' ? [nestX, PLATE + 0.12, nestZ] : [nestX + x * cos + z * sin, PLATE + NEST_FOOT, nestZ - x * sin + z * cos],
       over: ([x, , z]) => [x, 0.2, z],
     }
   }
@@ -555,7 +552,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       }
       shuttle.put(x, y, pose[2], landed)
       if (unit) {
-        label(`shuttle ${track.id}`, 'vial', [String(unit.n)], [x, 0.17, -y])
+        label(`shuttle ${track.id}`, 'vial', [String(unit.n)], [x, 0.19, -y])
       }
     }
     for (const { id, place: last, kind } of log.moduleSteps) {
@@ -616,7 +613,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       shuttle.vial.object.visible = unit !== undefined
       shuttle.vial.set(0, false, false) // what is in it nobody says
       shuttle.put(x, y, THREE.MathUtils.degToRad(pose[2]!), 0)
-      label(`shuttle ${id}`, 'vial', [unit ? `${id}: ${unit.split(/[/#]/).at(-1)}` : String(id)], [x, unit ? 0.17 : 0.11, -y])
+      label(`shuttle ${id}`, 'vial', [unit ? `${id}: ${unit.split(/[/#]/).at(-1)}` : String(id)], [x, unit ? 0.19 : 0.11, -y])
     }
     for (const [place, module] of modules) {
       const { text, mark, aas } = found.modules[place] ?? { text: 'not followed', mark: 'out' }

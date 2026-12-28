@@ -160,8 +160,8 @@ describe('the robots', () => {
   it('reach every place of the nests on both sides of them, and over them, without a stretched or folded arm', () => {
     for (const { x, z } of SLOTS) {
       for (const height of [NEST_FOOT, 0.26]) {
-        // KUKA1: its base in the corner's middle, its X along the table's Y; the nests on the next plates, W1 and S1, their lips to the table's edge
-        for (const [ahead, aside] of [[-x + 0.12 + 0.125, z + 0.12 - 0.125], [-z - 0.12 + 0.125, -x - 0.12 - 0.125]] as const) {
+        // KUKA1: its base in the corner's middle, its X along the table's; the nests on the next plates, S1 and W1, their lips to the table's edge
+        for (const [ahead, aside] of [[0.24 + x, -z], [-z, 0.24 - x]] as const) {
           const angles = robotAngles(ahead, aside, height)
           const vial = new Vector3(0, 0, GRIP).applyMatrix4(robotFrames(angles).at(-1)!)
           expect(vial.distanceTo(new Vector3(ahead, aside, height))).toBeLessThan(1e-6)
@@ -175,7 +175,7 @@ describe('the robots', () => {
   })
 
   it('have nests of 25 vials, shown as they are taken or put in', () => {
-    const { object, show } = createNest(false)
+    const { object, show } = createNest('empty')
     const count = () => object.children.filter(({ visible }) => visible).length
     show(0, 0)
     const empty = count()
