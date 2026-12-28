@@ -72,17 +72,14 @@ async function readParts (base: string): Promise<boolean> {
   await Promise.all([
     ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
     // These came later than the other parts: a server may not have them yet.
-    ...['nest', 'nest-pedestal', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['nest', 'nest-holder', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
     read('camera-module', flat, true).catch(() => undefined),
   ])
   for (const { material: own } of parts.get('ebox') ?? []) {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
-  // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder, the nests' springs.
-  await Promise.all([
-    ...['tube-clip', 'tube-clip-side', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)),
-    read('nest-spring', creased, true).catch(() => undefined),
-  ])
+  // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder.
+  await Promise.all(['tube-clip', 'tube-clip-side', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)))
   plateTexture = await texture
   plateTexture.colorSpace = THREE.SRGBColorSpace
   plateTexture.anisotropy = 16
@@ -110,7 +107,6 @@ const MATERIAL = {
   tube: material('#dfeaf0', 0, 0.3, { transparent: true, opacity: 0.8 }),
   network: material('#2f6fb5', 0, 0.5),
   cord: material('#1d2022', 0, 0.6),
-  board: material('#b98d5c', 0, 0.85),
   slate: material('#5a666d', 0.2, 0.5),
   head: material('#6b767d', 0.15, 0.5),
 }
@@ -566,7 +562,7 @@ export function createRobot (turned: number): RobotObject {
 
 // The nests ------------------------------------------------------------------------------------------------------------
 
-/** A nest's places for vials, from its pedestal's middle, in metres: five by five. Its lip, for the robot that changes it, is at +z. */
+/** A nest's places for vials, from its holder's middle, in metres: five by five. Its lip, for the robot that changes it, is at +z. */
 export const SLOTS = Array.from({ length: 25 }, (_, i) => ({ x: (i % 5 - 2) * 0.04, z: 0.07 - Math.floor(i / 5) * 0.04 }))
 /** The height of a vial's foot in a nest, from the mounting plate. */
 export const NEST_FOOT = 0.077
@@ -577,9 +573,9 @@ export interface NestObject {
   show: (from: number, to: number) => void
 }
 
-/** A nest in its pedestal, on the mounting plate beside a robot. */
+/** A nest in its printed holder, on the mounting plate beside a robot. */
 export function createNest (finished: boolean): NestObject {
-  const plainPedestal = () => box(0.22, 0.07, 0.22, MATERIAL.board, 0, 0.035, 0)
+  const plainHolder = () => box(0.22, 0.07, 0.22, MATERIAL.slate, 0, 0.035, 0)
   const plainNest = () => group(
     box(0.206, 0.007, 0.206, MATERIAL.white, 0, 0.0735, 0),
     box(0.068, 0.008, 0.017, MATERIAL.white, 0, 0.074, 0.1115),
@@ -596,7 +592,7 @@ export function createNest (finished: boolean): NestObject {
       vial.visible = i >= from && i < to
     }
   }
-  return { object: group(part('nest-pedestal', plainPedestal), part('nest', plainNest), part('nest-spring', () => group()), ...vials), show }
+  return { object: group(part('nest-holder', plainHolder), part('nest', plainNest), ...vials), show }
 }
 
 /** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x. */

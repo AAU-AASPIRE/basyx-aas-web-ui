@@ -20,9 +20,9 @@ const FINISHES = {
 
 /** What gets another finish, by the names the scene gives its materials; all else (glass, vials, cables, the nests' plastic) stays. */
 const WEARS: Record<string, keyof typeof FINISHES> = {
-  'case': 'satin', 'dark': 'dull', 'slate': 'dull', 'white': 'polished', 'shell': 'satin', 'head': 'polished', 'board': 'satin',
+  'case': 'satin', 'dark': 'dull', 'slate': 'dull', 'white': 'polished', 'shell': 'satin', 'head': 'polished',
   'robot/white': 'paint', 'robot/dark': 'dull', 'robot/grey': 'polished',
-  'case-bottom/case-bottom': 'satin', 'case-top/case-top': 'satin', 'ebox/shell': 'satin', 'nest-pedestal/nest-pedestal': 'satin', 'gripper/body-dark': 'satin',
+  'case-bottom/case-bottom': 'satin', 'case-top/case-top': 'satin', 'ebox/shell': 'satin', 'gripper/body-dark': 'satin',
   'head-stoppering/head-stoppering': 'polished',
   'head-filling/arm': 'satin', 'head-filling/head': 'polished', 'head-capping/arm': 'satin', 'head-capping/head': 'polished',
   'tube-clip/bracket': 'dull', 'tube-clip-side/plate': 'dull',
