@@ -13,13 +13,16 @@ import { makeFrame, matrix } from './frames'
  * table's slots, X towards the table (the user, 15 Dec 2026), and the plate is drawn so. ``arm``: which way its arm points in the drawing, degrees in the table's frame (towards its point on the
  * table; later its base's turn plus axis 1 as the C3 Bridge reads it). ``module``: the module it is (modpy's robot modules, 15 Dec 2026), built around
  * the robot, whose base is ``inModule`` (mm) in the module's frame: the module's place, once registered, overrides
- * ``base`` (``robotBase``). */
-export interface Robot { id: string, name: string, role: string, corner: Corner, model: string, ip: string, base: Pose, inModule?: [number, number], arm: number, module?: string }
+ * ``base`` (``robotBase``). ``stands``: what stands on the places beside it: the holders for nests, two at each of the loading and unloading robots,
+ * and the box for rejected vials (the user, 28 Dec 2026). */
+export interface Robot { id: string, name: string, role: string, corner: Corner, model: string, ip: string, base: Pose, inModule?: [number, number], arm: number, module?: string, stands?: Stand[] }
+/** A nest in its holder, or the box for rejects, on a ``place`` of the table (``W1``, ``N3``). */
+export interface Stand { place: string, kind: 'nest' | 'box' }
 
 export const LAB_ROBOTS: Robot[] = [
-  { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, inModule: [115, 125], arm: 45, module: 'Loading' },
-  { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, inModule: [115, 115], arm: 135, module: 'Unloading' },
-  { id: 'kuka5', name: 'KUKA5', role: 'Reject', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, inModule: [115, 125], arm: -135, module: 'Rejecting' },
+  { id: 'kuka1', name: 'KUKA1', role: 'Infeed', corner: 'southwest', model: 'KUKA KR3 R540', ip: '172.20.100.15', base: { x: -125, y: -125, yaw: 90 }, inModule: [115, 125], arm: 45, module: 'Loading', stands: [{ place: 'S1', kind: 'nest' }, { place: 'W1', kind: 'nest' }] },
+  { id: 'kuka4', name: 'KUKA4', role: 'Outfeed', corner: 'southeast', model: 'KUKA KR3 R540', ip: '172.20.100.14', base: { x: 845, y: -125, yaw: 90 }, inModule: [115, 115], arm: 135, module: 'Unloading', stands: [{ place: 'S3', kind: 'nest' }, { place: 'E1', kind: 'nest' }] },
+  { id: 'kuka5', name: 'KUKA5', role: 'Reject', corner: 'northeast', model: 'KUKA KR4 R600', ip: '172.20.100.16', base: { x: 845, y: 1085, yaw: -90 }, inModule: [115, 125], arm: -135, module: 'Rejecting', stands: [{ place: 'N3', kind: 'box' }] },
 ]
 
 /** A robot as the AASs describe it (since 17 Dec 2026): a Robot component (``…/Resource/Component/Robot``) of a
@@ -36,7 +39,7 @@ export function describedRobots (described: AasRobot[], width: number, height: n
     const point = robot.module.points?.[0]
     const arm = point ? Math.round(Math.atan2(point[1] - robot.base.y, point[0] - robot.base.x) * 180 / Math.PI) : (lab?.arm ?? 0)
     return { id: robot.module.id, name: robot.name, role: lab?.role ?? robot.module.name, corner, model: lab?.model ?? 'Robot', ip: lab?.ip ?? '',
-      base: robot.base, arm, module: robot.module.name, state: robot.module.state, color: robot.module.color }
+      base: robot.base, arm, module: robot.module.name, state: robot.module.state, color: robot.module.color, stands: lab?.stands }
   })
 }
 

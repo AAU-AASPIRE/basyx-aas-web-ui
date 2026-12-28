@@ -53,6 +53,60 @@
         :x="plate.x - band * 0.4"
         :y="plate.y - band * 0.4"
       />
+
+      <!-- What stands beside the robots: a nest of 25 places, its lip to the table's outer edge, or the box for rejects. -->
+      <g v-for="stand in stands" :key="stand.id" class="stand" :transform="`translate(${stand.x}, ${stand.y}) rotate(${stand.turn}) scale(${p / 240})`">
+        <title>{{ stand.title }}</title>
+
+        <template v-if="stand.kind === 'nest'">
+          <rect
+            class="stand-body"
+            height="17"
+            rx="5"
+            width="68"
+            x="-34"
+            y="97"
+          />
+
+          <rect
+            class="stand-body"
+            height="200"
+            rx="8"
+            width="200"
+            x="-100"
+            y="-100"
+          />
+
+          <circle
+            v-for="k in 25"
+            :key="k"
+            class="stand-cup"
+            :cx="((k - 1) % 5 - 2) * 38"
+            :cy="(Math.floor((k - 1) / 5) - 2) * 38"
+            r="12"
+          />
+        </template>
+
+        <template v-else>
+          <rect
+            class="stand-box"
+            height="200"
+            rx="18"
+            width="150"
+            x="-75"
+            y="-100"
+          />
+
+          <rect
+            class="stand-floor"
+            height="174"
+            rx="6"
+            width="124"
+            x="-62"
+            y="-87"
+          />
+        </template>
+      </g>
     </g>
 
     <!-- The planar table: its frame and flyways (y up in the table, down on the screen). -->
@@ -419,6 +473,7 @@
   import type { Corner, Pose } from '../../Configurator/model'
   import type { Routing } from '../../Configurator/routing'
   import type { Frame } from '../frames'
+  import type { Stand } from '../robots'
   import type { Geometry } from '../useLine'
   import { moduleCenter, moduleSide } from '../../Configurator/model'
   import { frameLabel, nearestTurn } from '../frames'
@@ -427,8 +482,9 @@
   /** ``kind``: filling, stoppering, capping or inspection (how wide its arm is), see moduleKind; ``points``: where it
    * works on the product, in the table's frame (mm), its arm reaching out to each. */
   export interface BoardModule { id: string, name: string, pose: Pose, kind?: string, points?: [number, number][], state?: string, color?: string }
-  /** A robot on the plate at a corner of the table underneath. ``module``: the module the robot is (Loading), named with it; ``state``: that module's. */
-  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string }
+  /** A robot on the plate at a corner of the table underneath. ``module``: the module the robot is (Loading), named with it; ``state``: that module's;
+   * ``stands``: the nests and the box beside it. */
+  export interface BoardRobot { id: string, name: string, role: string, corner: Corner, base: Pose, arm: number, module?: string, state?: string, color?: string, stands?: Stand[] }
   /** A shuttle in the table's coordinates: mm, and rz in degrees counter-clockwise (the PMC's). */
   export interface BoardShuttle { id: string, number: number, x: number, y: number, rz: number, product?: string, route?: [number, number][], color?: string }
   /** A place the route layout gives the shuttles: a dock (``rz``: the way a shuttle stands there), a spot of
@@ -481,6 +537,13 @@
     }
     return result
   })
+
+  /** What stands beside the robots, on its slot, turned so that its lip is to the table's outer edge. */
+  const stands = computed(() => (props.robots ?? []).flatMap(robot => (robot.stands ?? []).flatMap(({ place, kind }) => {
+    const slot = slots.value.find(item => item.id === place)
+    const turn = { S: 0, W: 90, N: 180, E: -90 }[place[0]!] ?? 0
+    return slot ? [{ id: `${robot.id} ${place}`, kind, x: slot.x, y: slot.y, turn, title: `${kind === 'nest' ? 'A nest' : 'The box for rejects'} of ${robot.module ?? robot.name}, at ${place}` }] : []
+  })))
 
   /** A corner's middle on the table underneath, on the screen. */
   function corner (where: Corner): { x: number, y: number } {
@@ -586,6 +649,11 @@
 .slot { fill: #c2c7ce; stroke: #aab1ba; stroke-width: 2; }
 .slot-name { font-size: 20px; font-weight: 600; text-anchor: middle; fill: rgba(var(--v-theme-on-surface), .45); }
 .plate { fill: #bcc2c9; stroke: #aab1ba; stroke-width: 2; }
+/* the nests and the box beside the robots */
+.stand-body { fill: #eceef0; stroke: #8b949e; stroke-width: 2.5; }
+.stand-cup { fill: #ffffff; stroke: #8b949e; stroke-width: 2.5; }
+.stand-box { fill: #6d747c; stroke: #3a3d42; stroke-width: 2.5; }
+.stand-floor { fill: #565c63; stroke: none; }
 /* the modules: black boxes, white writing */
 .module { cursor: pointer; }
 .module-body, .module-arm { fill: #1f2124; stroke: #ffffff; stroke-width: 3; }

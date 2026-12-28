@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import TableBoard from '../../src/pages/modules/Production/components/TableBoard.vue'
 import { nearestTurn } from '../../src/pages/modules/Production/frames'
+import { LAB_ROBOTS } from '../../src/pages/modules/Production/robots'
 import { poseAt } from '../../src/pages/modules/Production/story/story'
 
 describe('A shuttle\'s turn', () => {
@@ -24,5 +25,16 @@ describe('A shuttle\'s turn', () => {
       expect(Math.abs(angles.at(-1)! - angles.at(-2)!)).toBeLessThanOrEqual(180)
     }
     expect(angles.slice(0, 4)).toEqual([-180, -180, -180, -181])
+  })
+})
+
+describe('The robots on the board', () => {
+  it('have their nests, the lips to the outer edge, and the box for rejects beside them', () => {
+    const wrapper = mount(TableBoard, { props: { geometry: { cells: [], columns: 3, rows: 4, pitch: 240, width: 720, height: 960, measured: true }, modules: [], robots: LAB_ROBOTS } })
+    const stands = wrapper.findAll('.stand')
+    expect(stands.map(stand => stand.find('title').text())).toEqual([
+      'A nest of Loading, at S1', 'A nest of Loading, at W1', 'A nest of Unloading, at S3', 'A nest of Unloading, at E1', 'The box for rejects of Rejecting, at N3'])
+    expect(stands[1]!.attributes('transform')).toContain('translate(-120, 840) rotate(90)')
+    expect(wrapper.findAll('.stand-cup')).toHaveLength(100)
   })
 })
