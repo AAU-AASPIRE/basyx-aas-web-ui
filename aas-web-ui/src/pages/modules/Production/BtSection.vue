@@ -149,7 +149,7 @@
 
               <tbody>
                 <tr v-for="row in rows" :key="row.id">
-                  <td class="text-no-wrap">{{ row.name }}</td>
+                  <td><span class="text-no-wrap">{{ row.name }}</span><div v-if="row.handed" class="text-medium-emphasis">{{ row.handed.given ? 'with' : 'goes to' }} {{ row.handed.by }}</div></td>
                   <td class="text-no-wrap">{{ row.on ?? '–' }}<span v-if="row.doing" class="text-medium-emphasis"> · {{ row.doing }}</span></td>
                   <td>{{ row.next.join(', ') || '–' }}<span v-if="row.later > 0" class="text-medium-emphasis"> and {{ row.later }} more</span></td>
 
@@ -164,10 +164,13 @@
                     <span v-else class="text-medium-emphasis">not known</span></td>
 
                   <td class="text-no-wrap text-right">
-                    <template v-if="row.handed">
-                      <span class="text-medium-emphasis mr-2">{{ row.handed.given ? 'with' : 'goes to' }} {{ row.handed.by }}</span>
-                      <v-btn :loading="sending === row.id" size="x-small" variant="tonal" @click="takeBack(row.id)">Take back</v-btn>
-                    </template>
+                    <v-btn
+                      v-if="row.handed"
+                      :loading="sending === row.id"
+                      size="x-small"
+                      variant="tonal"
+                      @click="takeBack(row.id)"
+                    >Take back</v-btn>
 
                     <v-btn v-else-if="row.kept" size="x-small" variant="text" @click="handing = row">Hand over</v-btn>
                   </td>
