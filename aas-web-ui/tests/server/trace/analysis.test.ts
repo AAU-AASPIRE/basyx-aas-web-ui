@@ -204,6 +204,21 @@ describe('The device\'s side of a call', () => {
     const occupy = view.nodes.find(node => node.node === 'occupy')!.phases.find(phase => phase.tags.phase === 'invoke')!
     expect(occupy.device?.map(call => call.skill)).toEqual(['Occupy']) // 12400: nearer Occupying's invoke (12100..12400)
   })
+
+  it('gives a call in the run\'s session to the task that was at the module then (D93)', () => {
+    const task = 'https://x/aas/Order1Process/tasks/2'
+    const log = (session: string, asset: string, at: number): Point => ({ measurement: 'operation_Dispensing', time: T0 + at, tags: { asset }, fields: { 'Outcome': 'Succeeded', 'Operation.Uuid': session } })
+    const at = (rows: Point[]) => {
+      const view = analyseTask(toSpans(parsePoints(csv(unit(task, 200, 11_800, U1)))))!
+      attachDeviceCalls(view, rows)
+      return view.nodes.flatMap(node => node.phases.flatMap(phase => (phase.device ?? []).map(() => node.node)))
+    }
+    const module = shortName(MODULE)
+    expect(at([log('https://x/aas/Order1Process/runs/7', module, 14_500)])).toEqual(['fill'])
+    expect(at([log('https://x/aas/Order1Process/runs/7', module, 60_000)])).toEqual([]) // of the vial there at that time
+    expect(at([log('https://x/aas/Order1Process/runs/7', 'Another', 14_500)])).toEqual([])
+    expect(at([log('https://x/aas/Order2Process/runs/7', module, 14_500)])).toEqual([])
+  })
 })
 
 describe('The trace\'s endpoint', () => {
