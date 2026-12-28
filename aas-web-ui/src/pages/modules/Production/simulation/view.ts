@@ -13,7 +13,7 @@ import { PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { createBin, createCables, createModule, createNest, createRobot, createShuttle, createTable, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -36,14 +36,14 @@ const between = (t: number, a: number, b: number) => ease((t - a) / (b - a))
 const { lerp } = THREE.MathUtils
 
 type Point = [x: number, y: number, z: number]
-/** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or bin (KUKA1, KUKA4, KUKA5). */
+/** The robots: their bases on the table, their turn, where they rest, and the middle of their nest or box (KUKA1, KUKA4, KUKA5). */
 const ROBOTS: Record<RobotName, { base: [number, number], turn: number, rest: Point, nest: [number, number], end: [number, number] }> = {
-  load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [-0.12, -0.12], end: [0.12, 0.12] },
-  unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.84, -0.12], end: [0.6, 0.12] },
-  reject: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.08], end: [0.6, 0.84] },
+  load: { base: [-0.125, -0.125], turn: 90, rest: [-0.02, 0.17, -0.06], nest: [0.12, 0.12], end: [0.12, 0.12] },
+  unload: { base: [0.845, -0.125], turn: 90, rest: [0.74, 0.17, -0.06], nest: [0.6, 0.12], end: [0.6, 0.12] },
+  reject: { base: [0.845, 1.085], turn: -90, rest: [0.63, 0.2, -0.88], nest: [0.6, -1.12], end: [0.6, 0.84] },
 }
-/** The nests' open side, with the lip, is to the table's outer edge (1: to the right), where a mobile robot changes them. */
-const OUTWARD = { load: -1, unload: 1, reject: 1 }
+/** Their second nests, on the robot's other side, for another format: they stand ready, the run does not use them. Turned, the lip to the table's outer edge. */
+const SPARE = { load: { at: [-0.12, -0.12], turn: -Math.PI / 2 }, unload: { at: [0.84, -0.12], turn: Math.PI / 2 } } as const
 /** Where the messages of those without a module leave from. */
 const DESKS: Record<string, Point> = { Table: [0.36, 0.05, 0.02], Loading: [-0.12, 0.45, 0.12], Unloading: [0.845, 0.45, 0.12], Rejecting: [0.845, 0.45, -1.08], Controller: [0.36, 0.55, -0.48] }
 const DOTS = 160
@@ -168,16 +168,19 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   })) as Record<RobotName, RobotObject>
   const nests = { load: createNest(false), unload: createNest(true) }
   for (const name of ['load', 'unload'] as const) {
-    const { object, show } = nests[name]
-    const [x, z] = ROBOTS[name].nest
-    object.position.set(x, PLATE, z)
-    object.rotation.y = OUTWARD[name] * Math.PI / 2
-    show(0, name === 'load' ? SLOTS.length : 0)
-    scene.add(object)
+    const spare = createNest(name === 'unload')
+    for (const { object, show } of [nests[name], spare]) {
+      const { at: [x, z], turn } = object === spare.object ? SPARE[name] : { at: ROBOTS[name].nest, turn: 0 }
+      object.position.set(x, PLATE, z)
+      object.rotation.y = turn
+      show(0, name === 'load' ? SLOTS.length : 0)
+      scene.add(object)
+    }
   }
-  const bin = createBin()
-  bin.position.set(0.6, PLATE, -1.08)
-  scene.add(bin)
+  const rejects = createRejectBox()
+  rejects.position.set(ROBOTS.reject.nest[0], PLATE, ROBOTS.reject.nest[1])
+  rejects.rotation.y = Math.PI / 2
+  scene.add(rejects)
 
   // Each place's plate lights up while a module is dragged; a ring marks the selected one.
   const flat = (size: number, color: string, opacity: number) => {
@@ -430,20 +433,20 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   /** The holder that each robot last had before it: it keeps to that one while the shuttle leaves. */
   const cups: Partial<Record<RobotName, Point>> = {}
-  /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its bin), and a point from above. */
+  /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its box), and a point from above. */
   function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
     const { nest: [nestX, nestZ], end: [endX, endY] } = ROBOTS[name]
     const { x, z } = SLOTS[count % SLOTS.length]!
     cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - 0.0148]
     return {
       cup: cups[name],
-      nest: name === 'reject' ? [nestX, PLATE + 0.1, nestZ] : [nestX + OUTWARD[name] * z, PLATE + NEST_FOOT, nestZ - OUTWARD[name] * x],
+      nest: name === 'reject' ? [nestX, PLATE + 0.12, nestZ] : [nestX + x, PLATE + NEST_FOOT, nestZ + z],
       over: ([x, , z]) => [x, 0.2, z],
     }
   }
 
   /**
-   * A robot's hand: at the shuttle when the run says so, over its nest or the bin before and after. It takes the nest's
+   * A robot's hand: at the shuttle when the run says so, over its nest or the box before and after. It takes the nest's
    * places in turn; an empty nest of vials, or a full one of finished ones, is changed for another at once.
    */
   function moveHand (name: RobotName, handlings: Handling[]) {

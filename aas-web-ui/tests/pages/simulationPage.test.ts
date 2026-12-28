@@ -157,17 +157,18 @@ describe('the real agents', () => {
 })
 
 describe('the robots', () => {
-  it('reach every place of the nest beside them, and over it, without a stretched or folded arm', () => {
+  it('reach every place of the nests on both sides of them, and over them, without a stretched or folded arm', () => {
     for (const { x, z } of SLOTS) {
       for (const height of [NEST_FOOT, 0.26]) {
-        // KUKA1: its base in the corner's middle, its X along the table's Y; the nest on the next plate, its lip to the table's edge
-        const [ahead, aside] = [-x + 0.12 + 0.125, z + 0.12 - 0.125]
-        const angles = robotAngles(ahead, aside, height)
-        const vial = new Vector3(0, 0, GRIP).applyMatrix4(robotFrames(angles).at(-1)!)
-        expect(vial.distanceTo(new Vector3(ahead, aside, height))).toBeLessThan(1e-6)
-        for (const [i, [low, high]] of [[-170, 170], [-170, 50], [-110, 155], [-175, 175], [-120, 120]].entries()) {
-          expect(angles[i]).toBeGreaterThan(low!)
-          expect(angles[i]).toBeLessThan(high!)
+        // KUKA1: its base in the corner's middle, its X along the table's Y; the nests on the next plates, W1 and S1, their lips to the table's edge
+        for (const [ahead, aside] of [[-x + 0.12 + 0.125, z + 0.12 - 0.125], [-z - 0.12 + 0.125, -x - 0.12 - 0.125]] as const) {
+          const angles = robotAngles(ahead, aside, height)
+          const vial = new Vector3(0, 0, GRIP).applyMatrix4(robotFrames(angles).at(-1)!)
+          expect(vial.distanceTo(new Vector3(ahead, aside, height))).toBeLessThan(1e-6)
+          for (const [i, [low, high]] of [[-170, 170], [-170, 50], [-110, 155], [-175, 175], [-120, 120]].entries()) {
+            expect(angles[i]).toBeGreaterThan(low!)
+            expect(angles[i]).toBeLessThan(high!)
+          }
         }
       }
     }

@@ -72,7 +72,7 @@ async function readParts (base: string): Promise<boolean> {
   await Promise.all([
     ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
     // These came later than the other parts: a server may not have them yet.
-    ...['nest', 'nest-pedestal', 'gripper'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['nest', 'nest-pedestal', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
     read('camera-module', flat, true).catch(() => undefined),
   ])
   for (const { material: own } of parts.get('ebox') ?? []) {
@@ -110,7 +110,6 @@ const MATERIAL = {
   tube: material('#dfeaf0', 0, 0.3, { transparent: true, opacity: 0.8 }),
   network: material('#2f6fb5', 0, 0.5),
   cord: material('#1d2022', 0, 0.6),
-  red: material('#c23b2e', 0.1, 0.5),
   board: material('#b98d5c', 0, 0.85),
   slate: material('#5a666d', 0.2, 0.5),
   head: material('#6b767d', 0.15, 0.5),
@@ -600,11 +599,16 @@ export function createNest (finished: boolean): NestObject {
   return { object: group(part('nest-pedestal', plainPedestal), part('nest', plainNest), part('nest-spring', () => group()), ...vials), show }
 }
 
-export function createBin (): THREE.Group {
-  const size = 0.12
-  const wall = 0.004
-  return group(
-    box(size, wall, size, MATERIAL.red, 0, wall / 2, 0),
-    ...[1, -1].flatMap(side => [box(wall, 0.06, size, MATERIAL.red, side * size / 2, 0.03, 0), box(size, 0.06, wall, MATERIAL.red, 0, 0.03, side * size / 2)]),
-  )
+/** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x. */
+export function createRejectBox (): THREE.Group {
+  const [long, wide, high, wall] = [0.27, 0.17, 0.075, 0.003]
+  return group(part('reject-box', () => group(
+    box(long, wall, wide, MATERIAL.slate, 0, 0.01, 0),
+    ...[1, -1].flatMap(side => [
+      box(wall, high, wide, MATERIAL.slate, side * long / 2, high / 2, 0),
+      box(long, high, wall, MATERIAL.slate, 0, high / 2, side * wide / 2),
+      box(0.015, wall, 0.2, MATERIAL.slate, side * 0.1425, high - wall / 2, 0),
+      box(0.3, wall, 0.015, MATERIAL.slate, 0, high - wall / 2, side * 0.0925),
+    ]),
+  )))
 }

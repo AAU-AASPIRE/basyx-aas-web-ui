@@ -20,7 +20,7 @@ const FINISHES = {
 
 /** What gets another finish, by the names the scene gives its materials; all else (glass, vials, cables, the nests' plastic) stays. */
 const WEARS: Record<string, keyof typeof FINISHES> = {
-  'case': 'satin', 'dark': 'dull', 'slate': 'dull', 'white': 'polished', 'shell': 'satin', 'head': 'polished', 'board': 'satin', 'red': 'dull',
+  'case': 'satin', 'dark': 'dull', 'slate': 'dull', 'white': 'polished', 'shell': 'satin', 'head': 'polished', 'board': 'satin',
   'robot/white': 'paint', 'robot/dark': 'dull', 'robot/grey': 'polished',
   'case-bottom/case-bottom': 'satin', 'case-top/case-top': 'satin', 'ebox/shell': 'satin', 'nest-pedestal/nest-pedestal': 'satin', 'gripper/body-dark': 'satin',
   'head-stoppering/head-stoppering': 'polished',
@@ -211,7 +211,7 @@ export function createIsolator (renderer: THREE.WebGLRenderer): Isolator {
   }
   const [half, deep] = [WIDE / 2 - 0.035, DEEP / 2 - 0.05]
   wall(0, WIDE + 0.03, DEEP, [[-half, -0.0225], [0.0225, half]])
-  wall(Math.PI, WIDE + 0.03, DEEP, [[-half, -0.46], [-0.02, half]], { x: -0.24, canister: false }) // at the rejected vials' bin
+  wall(Math.PI, WIDE + 0.03, DEEP, [[-half, -0.46], [-0.02, half]], { x: -0.24, canister: false }) // at the rejected vials' box
   wall(Math.PI / 2, DEEP, WIDE, [[-0.37, 0.225], [0.27, deep]], { x: -0.6, canister: true }) // at the nest of finished vials
   wall(-Math.PI / 2, DEEP, WIDE, [[-deep, -0.27], [-0.225, 0.37]], { x: 0.6, canister: true }) // at the nest of empty ones
 
