@@ -47,12 +47,13 @@ describe('What a step changes on the line', () => {
     await enter(call('MountModule', { Module: module.id, Place: `${AAS}/Line/submodels/Variables#Measurements.Coordinates.Place_N2` }))
     await enter(call('DismountModule', { Module: module.id }))
     await enter(call('RemoveMaterial', { Module: module.id }))
+    await enter(call('EmptyNest', { Module: `${AAS}/UnloadingModule` }))
     await enter(call('Replenish', { Module: module.id, Material: `${AAS}/Stopper`, Amount: '52' }), { Lot: 'L', Loaded: 60 })
     await enter(call('Replenish', { Module: module.id }), { Lot: 'M', Loaded: 60 }, true)
     await enter(call('ClearFault', { Resource: module.id }))
     expect(asked).toEqual([
       ['modules/StopperingModule/place', { place: 'Place_N2', by: 'Operator1' }], ['modules/StopperingModule/place', { place: 'Storage', by: 'Operator1' }],
-      ['modules/StopperingModule/empty', { by: 'Operator1' }], ['modules/StopperingModule/load', { lot: 'L', amount: 60, by: 'Operator1', material: `${AAS}/Stopper` }],
+      ['modules/StopperingModule/empty', { by: 'Operator1' }], ['modules/UnloadingModule/empty', { by: 'Operator1' }], ['modules/StopperingModule/load', { lot: 'L', amount: 60, by: 'Operator1', material: `${AAS}/Stopper` }],
       ['modules/StopperingModule/load', { lot: 'M', amount: 60, by: 'Operator1', emptied: true }]])
   })
   it('stays undone where it is not taken', async () => {
@@ -79,6 +80,39 @@ describe('What a module was loaded with', () => {
     await wrapper.find('input[type=checkbox]').setValue(true)
     await wrapper.find('form').trigger('submit')
     expect(wrapper.emitted('loaded')).toEqual([[`${AAS}/StopperLotB`, 60, true]])
+  })
+  it('is counted by places where it goes into a nest', async () => {
+    const nest: LineModule = { id: `${AAS}/UnloadingModule`, idShort: 'UnloadingModule', name: 'Unloading module', place: null, movable: false, places: 25, taken: 7 }
+    const wrapper = mount(ModulesPanel, { props: { modules: [nest], lots: [], places: [], by: 'Operator1', busy: false }, global: { plugins: [createVuetify({ components })] } })
+    expect(wrapper.text()).toContain('18 of 25 places free')
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual(['Correct', 'Emptied'])
+    await wrapper.findAll('button')[0]!.trigger('click')
+    const button = () => wrapper.findAll('button').find(b => b.text() === 'Enter')!
+    for (const [count, taken] of [[26, false], [6.5, false], [6, true]] as const) {
+      await wrapper.find('input[type=number]').setValue(count)
+      expect(button().attributes('disabled') === undefined).toBe(taken)
+    }
+    await wrapper.setProps({ modules: [{ ...nest, taken: null }] })
+    expect(wrapper.text()).toContain('not known')
+  })
+  it('is corrected by the last place used where it stands in a nest', async () => {
+    const asked: unknown[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_: string, options: RequestInit) => {
+      asked.push(JSON.parse(options.body as string))
+      return { ok: true, json: async () => ({}) }
+    }))
+    const nest: LineModule = { ...module, id: `${AAS}/LoadingModule`, idShort: 'LoadingModule', movable: false, nest: true, capacity: 25, left: 11 }
+    const wrapper = mount(ModulesPanel, { props: { modules: [nest], lots: [lot('StopperLotA')], places: [], by: 'Operator1', busy: false }, global: { plugins: [createVuetify({ components })] } })
+    await wrapper.findAll('button')[1]!.trigger('click')
+    const field = wrapper.find<HTMLInputElement>('input[type=number]')
+    expect(field.element.value).toBe('14')
+    await field.setValue(15)
+    await wrapper.findAll('button').find(b => b.text() === 'Enter')!.trigger('click')
+    await (wrapper.emitted('enter')![0] as [() => Promise<unknown>, () => void])[0]()
+    expect(asked).toEqual([{ amount: 10 }])
+    await wrapper.findAll('button')[0]!.trigger('click') // a refill: a full nest
+    await wrapper.find('input[type=number]').setValue(15)
+    expect(wrapper.find('button[type=submit]').attributes('disabled')).toBeDefined()
   })
   it('is listed for every module, to be refilled or corrected without being asked', async () => {
     const wrapper = mount(ModulesPanel, {

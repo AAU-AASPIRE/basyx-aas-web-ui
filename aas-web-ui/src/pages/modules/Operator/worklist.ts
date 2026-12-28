@@ -38,6 +38,7 @@ export async function enter (call: Call, values: Values = {}, emptied = false): 
 
       break
     }
+    case 'EmptyNest':
     case 'RemoveMaterial': {
       await line.empty(Module, call.operator)
 
@@ -93,6 +94,9 @@ export function instruction (call: Call): { title: string, text: string, icon: s
     }
     case 'RemoveMaterial': {
       return { title: `Empty ${of('Module')}`, text: `Take out all that is left in ${of('Module')}. Confirm once it is empty.`, icon: 'mdi-tray-arrow-up' }
+    }
+    case 'EmptyNest': {
+      return { title: `Empty the nest of ${of('Module')}`, text: `Take out all that was delivered into the nest of ${of('Module')}, or put an empty nest in. Confirm once every place of it is free.`, icon: 'mdi-tray-arrow-up' }
     }
     default: {
       return { title: call.skill, text: '', icon: 'mdi-hand-back-right-outline' }

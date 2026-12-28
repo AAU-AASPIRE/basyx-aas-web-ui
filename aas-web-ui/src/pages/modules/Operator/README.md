@@ -10,7 +10,7 @@ What the line asks of a person, and their answers (plan D63). An operator is a r
   wait for each other are listed together and confirmed in any order.
 - **A changeover** (plan D85) makes the line ready for the next order: modules taken to the storage (`DismountModule`) and
   put at a place (`MountModule`), modules loaded (`Replenish`: the lot, and how much is in the module now) and emptied
-  (`RemoveMaterial`). *Done* first enters the change with the order manager and then answers the step; what it refuses (a lot
+  (`RemoveMaterial`), and the nest emptied that the finished units go into (`EmptyNest`). *Done* first enters the change with the order manager and then answers the step; what it refuses (a lot
   that is quarantined, a second lot on top of another) leaves the step open. While something is left in a module only the same lot
   can be topped up, unless the person says that they took the rest out first.
 - **The modules**: where each is, what it is loaded with and how much is left. What somebody refilled, emptied, counted or
