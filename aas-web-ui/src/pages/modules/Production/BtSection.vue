@@ -145,7 +145,7 @@
         <v-col cols="12" lg="6">
           <v-card border flat rounded="lg" title="Resources">
             <v-table density="compact">
-              <thead><tr><th>Resource</th><th>There now</th><th>Next</th><th>State</th></tr></thead>
+              <thead><tr><th>Resource</th><th>There now</th><th>Next</th><th>State</th><th /></tr></thead>
 
               <tbody>
                 <tr v-for="row in rows" :key="row.id">
@@ -162,9 +162,28 @@
                       >{{ machineState(row.machine) }}</v-chip>
 
                     <span v-else class="text-medium-emphasis">not known</span></td>
+
+                  <td class="text-no-wrap text-right">
+                    <template v-if="row.handed">
+                      <span class="text-medium-emphasis mr-2">{{ row.handed.given ? 'with' : 'goes to' }} {{ row.handed.by }}</span>
+                      <v-btn :loading="sending === row.id" size="x-small" variant="tonal" @click="takeBack(row.id)">Take back</v-btn>
+                    </template>
+
+                    <v-btn v-else-if="row.kept" size="x-small" variant="text" @click="handing = row">Hand over</v-btn>
+                  </td>
                 </tr>
               </tbody>
             </v-table>
+
+            <v-alert
+              v-if="notTaken"
+              class="ma-3"
+              density="compact"
+              type="error"
+              variant="tonal"
+            >{{ notTaken }}</v-alert>
+
+            <v-card-text v-if="view.keeps?.length">The order has its modules until it ends. One that somebody has to work at is handed over: what is there is finished first, and the others wait for it.</v-card-text>
           </v-card>
         </v-col>
       </v-row>
@@ -177,6 +196,47 @@
     >
       <template #text>The behaviour tree runs no batch now. An order is placed and released on the <router-link :to="`${BASE}/orders`">Orders</router-link> page.</template>
     </v-empty-state>
+
+    <v-dialog v-model="handingOver" max-width="460">
+      <v-card v-if="handing" :title="`Hand over ${handing.name}`">
+        <v-card-text>
+          <p class="mb-3">The order goes on. {{ handing.on ? `Once ${handing.on} is done there,` : 'Then' }} the module is released and can be used by hand. Each {{ nounOf(view!) }} that needs it waits until it is taken back.</p>
+
+          <v-text-field
+            v-model="who"
+            autofocus
+            class="mb-3"
+            density="compact"
+            hide-details
+            label="Who gets it"
+            variant="outlined"
+          />
+
+          <v-text-field
+            v-model="why"
+            density="compact"
+            hint="Journaled with the hand-over."
+            label="What for"
+            variant="outlined"
+          />
+
+          <v-alert v-if="refused" density="compact" type="error" variant="tonal">{{ refused }}</v-alert>
+        </v-card-text>
+
+        <v-card-actions>
+          <v-spacer />
+          <v-btn @click="handing = undefined">Cancel</v-btn>
+
+          <v-btn
+            color="primary"
+            :disabled="!who.trim() || !why.trim()"
+            :loading="sending !== ''"
+            variant="flat"
+            @click="handedOver"
+          >Hand over</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <v-dialog v-model="asking" max-width="460">
       <v-card v-if="asked" :title="questionTitle(asked)">
@@ -214,6 +274,7 @@
 
 <script setup lang="ts">
   import type { CallInQuestion } from './gateway'
+  import type { ResourceRow } from './units'
   import ProcessStrip from './components/ProcessStrip.vue'
   import StepInside from './components/StepInside.vue'
   import TaskList from './components/TaskList.vue'
@@ -226,7 +287,7 @@
   import { useGateway } from './useGateway'
   import { useUnits } from './useUnits'
 
-  const { view: line, connected, url, sending, confirm } = useGateway()
+  const { view: line, connected, url, sending, confirm, handOver } = useGateway()
   const { view, error } = useUnits(url)
 
   // The process stays the same while a batch runs: made anew only for another one.
@@ -271,10 +332,40 @@
   const why = ref('')
   const refused = ref('')
   const held = ref(false) // confirmed, but nothing lets go of what the unit holds
-  watch(asked, () => {
+  // A module of the running order that somebody is to work at, and who.
+  const handing = ref<ResourceRow>()
+  const handingOver = computed({ get: () => handing.value !== undefined, set: open => {
+    if (!open) handing.value = undefined
+  } })
+  const who = ref('')
+  const notTaken = ref('')
+  watch([asked, handing], () => {
     why.value = ''
     refused.value = ''
+    notTaken.value = ''
   })
+
+  async function handedOver () {
+    try {
+      const answer = await handOver(handing.value!.id, why.value.trim(), who.value.trim())
+      if (answer.accepted) {
+        handing.value = undefined
+      } else {
+        refused.value = answer.refused ?? 'It was not taken.'
+      }
+    } catch (error_) {
+      refused.value = String(error_)
+    }
+  }
+
+  async function takeBack (resource: string) {
+    try {
+      const answer = await handOver(resource, 'taken back on the page')
+      notTaken.value = answer.accepted ? '' : answer.refused ?? 'It was not taken.'
+    } catch (error_) {
+      notTaken.value = String(error_)
+    }
+  }
 
   function questionTitle (call: CallInQuestion): string {
     const unit = view.value?.units.find(unit => unit.unit === call.unit)

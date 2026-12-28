@@ -81,8 +81,13 @@ export interface UnitsView {
   turns: Record<string, string[]>
   /** Resource -> the task on it. */
   held: Record<string, string>
+  /** What the run keeps from its start to its end: the modules its units use in turn. */
+  keeps?: string[]
+  /** Those that go to a person: given once no unit is there. */
+  handed?: Record<string, Handed>
   solves: Solve[]
 }
+export interface Handed { by: string, given: boolean }
 
 /** The answer as the page reads it: a controller that has run no batch since its start tells only its state. */
 export function viewOf (answer: Partial<UnitsView>): UnitsView {
@@ -300,9 +305,13 @@ export function waiting (view: UnitsView, process: Route): Line[] {
       if (waits.for === 'turn') {
         const there = view.held[waits.resource]
         const on = there && there !== unit.task ? `${unitName(view, there)} is there` : ''
-        text = waits.task && waits.task !== there
+        const handed = view.handed?.[waits.resource]
+        const first = waits.task && waits.task !== there
           ? `waits for ${short(waits.resource)}: ${unitName(view, waits.task)} goes first${on ? `, ${on} now` : ''}`
           : `waits for ${short(waits.resource)}${on ? `: ${on}` : ''}`
+        text = handed && handed.by === waits.task
+          ? `waits for ${short(waits.resource)}: ${handed.given ? 'handed over to' : 'it goes to'} ${handed.by}${on ? ` once ${unitName(view, there)} is done` : ''}`
+          : first
       } else if (claim) {
         const taken = Array.isArray(waits.evidence) ? waits.evidence.find(({ subject, property }) => subject === resource && short(property) === 'OccupiedBy')?.value : undefined
         const there = view.held[resource] ?? (typeof taken === 'string' ? taken : undefined)
@@ -331,7 +340,7 @@ function unitNames (view: UnitsView, tasks: string[]): string[] {
 }
 
 /** A resource of the batch: who is on it, who comes next, and whether it can be used. */
-export interface ResourceRow { id: string, name: string, stop?: string, carrier: boolean, on?: string, doing?: string, next: string[], later: number, machine?: Machine }
+export interface ResourceRow { id: string, name: string, stop?: string, carrier: boolean, on?: string, doing?: string, next: string[], later: number, machine?: Machine, kept: boolean, handed?: Handed }
 
 export function resourceRows (view: UnitsView, process: Route, machines: Machine[] = [], shown = 3): ResourceRow[] {
   const roles = new Map<string, string>()
@@ -340,7 +349,7 @@ export function resourceRows (view: UnitsView, process: Route, machines: Machine
       roles.set(resource, role)
     }
   }
-  const ids = new Set([...roles.keys(), ...Object.keys(view.turns), ...Object.keys(view.held)])
+  const ids = new Set([...roles.keys(), ...Object.keys(view.turns), ...Object.keys(view.held), ...Object.keys(view.handed ?? {})])
   const rows = [...ids].map(id => {
     const role = roles.get(id)
     const stop = process.stops.find(stop => stop.role === role && role !== undefined)
@@ -358,6 +367,8 @@ export function resourceRows (view: UnitsView, process: Route, machines: Machine
       next: unitNames(view, turns.slice(0, shown)),
       later: Math.max(0, turns.length - shown),
       machine: machines.find(machine => machine.id === id),
+      kept: view.keeps?.includes(id) ?? false,
+      handed: view.handed?.[id],
     }
   })
   return rows.toSorted((a, b) => a.column - b.column || a.name.localeCompare(b.name, undefined, { numeric: true }))
