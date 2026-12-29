@@ -35,6 +35,19 @@ SPDX-License-Identifier: MIT
         <!-- <v-btn color="primary" size="small" @click="exportToXML">Export to XML</v-btn> -->
         <v-spacer />
 
+        <v-btn-toggle
+          v-if="!editorMode"
+          v-model="view"
+          class="mr-2"
+          color="primary"
+          density="compact"
+          mandatory
+          variant="outlined"
+        >
+          <v-btn class="text-none" prepend-icon="mdi-view-grid-outline" size="small" value="parts">Parts</v-btn>
+          <v-btn class="text-none" prepend-icon="mdi-graph-outline" size="small" value="graph">Graph</v-btn>
+        </v-btn-toggle>
+
         <v-tooltip location="left" :text="editorMode ? 'Exit edit mode' : 'Enter edit mode'">
           <template #activator="{ props: tooltipProps }">
             <v-btn
@@ -50,7 +63,9 @@ SPDX-License-Identifier: MIT
 
       <v-divider />
 
-      <v-card-text class="pa-0">
+      <HierarchyParts v-if="showParts" :submodel="bomData" @open="navigateToAasByGlobalAssetId" />
+
+      <v-card-text v-else class="pa-0">
         <!-- Export Button -->
         <div class="rounded-b" style="height: 600px">
           <VueFlow
@@ -79,6 +94,17 @@ SPDX-License-Identifier: MIT
                   <polygon :fill="getPrimaryColor()" :points="'0 0, 10 3.5, 0 7'" />
                 </marker>
               </defs>
+            </template>
+
+            <template #node-default="{ data, label }">
+              <Handle :position="Position.Top" type="target" />
+
+              <div v-if="data.globalAssetId" class="hierarchical-structures__picture mb-2">
+                <HierarchyPicture :alt="String(label)" :asset-id="data.globalAssetId" :source="source.pictureOf" />
+              </div>
+
+              <div class="text-break">{{ label }}</div>
+              <Handle :position="Position.Bottom" type="source" />
             </template>
 
             <Background :gap="16" pattern-color="#aaa" />
@@ -238,7 +264,7 @@ SPDX-License-Identifier: MIT
   import { types as aasTypes } from '@aas-core-works/aas-core3.1-typescript'
   import { Background } from '@vue-flow/background'
   import { Controls } from '@vue-flow/controls'
-  import { MarkerType, useVueFlow, VueFlow } from '@vue-flow/core'
+  import { Handle, MarkerType, Position, useVueFlow, VueFlow } from '@vue-flow/core'
   import { useRoute, useRouter } from 'vue-router'
   import { useTheme } from 'vuetify'
   import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
@@ -252,6 +278,7 @@ SPDX-License-Identifier: MIT
   import { useNavigationStore } from '@/store/NavigationStore'
   import { getSubmodelElementBySemanticId } from '@/utils/AAS/SemanticIdUtils'
   import { base64Decode } from '@/utils/EncodeDecodeUtils'
+  import { useHierarchySource } from './HierarchicalStructures/useHierarchySource'
   import '@vue-flow/core/dist/style.css'
   import '@vue-flow/core/dist/theme-default.css'
 
@@ -300,7 +327,12 @@ SPDX-License-Identifier: MIT
     },
   })
 
+  // The assets' pictures in the graph
+  const source = useHierarchySource()
+  onBeforeUnmount(source.close)
+
   // Data
+  const view = ref<'parts' | 'graph'>('parts')
   const isLoading = ref(false)
   const archetype = ref('' as string)
   const bomData = ref<Record<string, unknown>>({})
@@ -397,6 +429,8 @@ SPDX-License-Identifier: MIT
     return typeof color === 'string' ? color : '#1976d2'
   }
   const editorMode = computed(() => ['AASEditor', 'SMEditor'].includes(route.name as string))
+  // What is edited is the graph; to look at, the parts with their pictures come first
+  const showParts = computed(() => !editorMode.value && view.value === 'parts' && !!entryNode.value)
   // Custom self-loop edge component
   const SelfLoopEdge: EdgeComponent = (props: EdgeProps) => {
     const { sourceX, sourceY, label, style } = props
@@ -709,6 +743,7 @@ SPDX-License-Identifier: MIT
     const nodeSpacingX = 200
     const baseNodeSpacingY = 100 // Minimum spacing between levels
     const defaultNodeHeight = 50 // Default height estimate for a node
+    const pictureHeight = 98 // The picture of a node with an asset, with the space below it
 
     if (tempNodes.length === 0) return
 
@@ -777,7 +812,7 @@ SPDX-License-Identifier: MIT
       // Assume ~15 chars per line, ~20px per line, with padding
       const estimatedLines = Math.ceil(labelLength / 15)
       const estimatedHeight = Math.max(defaultNodeHeight, estimatedLines * 20 + 30)
-      return estimatedHeight
+      return estimatedHeight + (node.data?.globalAssetId ? pictureHeight : 0)
     }
 
     // Group nodes by level and find max height per level
@@ -1265,6 +1300,12 @@ SPDX-License-Identifier: MIT
 <style scoped>
     :deep(.vue-flow__node-default) {
         width: 170px;
+    }
+
+    .hierarchical-structures__picture {
+        border-radius: 4px;
+        height: 90px;
+        overflow: hidden;
     }
 
     :deep(.vue-flow__node) {

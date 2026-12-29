@@ -102,6 +102,8 @@ declare module 'vue' {
     HandoverDocumentation_v2_0: typeof import('./components/Plugins/Submodels/HandoverDocumentation_v2_0/HandoverDocumentation_v2_0.vue')['default']
     HelpInfoButton: typeof import('./components/EditorComponents/HelpInfoButton.vue')['default']
     HierarchicalStructures_v1_x: typeof import('./components/Plugins/Submodels/HierarchicalStructures_v1_x.vue')['default']
+    HierarchyParts: typeof import('./components/Plugins/Submodels/HierarchicalStructures/HierarchyParts.vue')['default']
+    HierarchyPicture: typeof import('./components/Plugins/Submodels/HierarchicalStructures/HierarchyPicture.vue')['default']
     Histogram: typeof import('./components/Widgets/Histogram.vue')['default']
     HTWFuehrungskomponente: typeof import('./components/Plugins/SubmodelElements/HTWFuehrungskomponente.vue')['default']
     IdentificationElement: typeof import('./components/UIComponents/IdentificationElement.vue')['default']
