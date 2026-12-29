@@ -40,6 +40,7 @@ SPDX-License-Identifier: MIT
   import { useSMEFile } from '@/composables/AAS/SubmodelElements/File'
   import { useRequestHandling } from '@/composables/RequestHandling'
   import { type CadFormat, resolveCadFormat } from '@/utils/AAS/CadFormat'
+  import { type CadPart, useCadParts } from '@/utils/AAS/CadParts'
 
   type ViewerSession = {
     scene: THREE.Scene
@@ -54,14 +55,20 @@ SPDX-License-Identifier: MIT
       submodelElementData: any
       /** Fill the height of the parent instead of using a fixed height */
       fill?: boolean
+      /** Look through what covers the inside, where the model says which parts do */
+      inside?: boolean
+      /** The part to show alone, the rest of the model faint: its name in the model */
+      part?: string
     }>(),
-    { fill: false },
+    { fill: false, inside: false, part: '' },
   )
 
   // Emits
   const emit = defineEmits<{
     loaded: []
     error: []
+    /** The named parts of the model, once it is loaded; none where it has no names */
+    parts: [parts: CadPart[]]
   }>()
 
   // Template refs
@@ -77,10 +84,12 @@ SPDX-License-Identifier: MIT
 
   // Non-reactive state
   let session: ViewerSession | null = null
+  let named: ReturnType<typeof useCadParts> | null = null
   let initToken = 0
 
   // Watchers
   watch(() => props.submodelElementData, initialize)
+  watch(() => [props.inside, props.part] as const, ([inside, part]) => named?.show(inside, part))
 
   onMounted(initialize)
 
@@ -118,6 +127,8 @@ SPDX-License-Identifier: MIT
   }
 
   function disposeSession (): void {
+    named?.dispose()
+    named = null
     session?.dispose()
     session = null
   }
@@ -157,7 +168,8 @@ SPDX-License-Identifier: MIT
 
     // create a new Three.js scene
     const scene = new THREE.Scene()
-    scene.background = new THREE.Color(0x34_34_34)
+    // A glTF model has its own colours, dark ones too (the modules' enclosures): on a light ground
+    scene.background = new THREE.Color(useNativeMaterials ? 0xe4_e8_ec : 0x34_34_34)
 
     // create a new Three.js camera
     const camera = new THREE.PerspectiveCamera(75, container.clientWidth / (container.clientHeight || 1), 0.1, 1000)
@@ -336,7 +348,12 @@ SPDX-License-Identifier: MIT
       }
 
       current.scene.add(object)
-      if (format == 'gltf') current.fit(object)
+      if (format == 'gltf') {
+        current.fit(object)
+        named = useCadParts(object)
+        named.show(props.inside, props.part)
+        emit('parts', named.parts)
+      }
       emit('loaded')
     } catch (error) {
       console.error(`Error loading ${format.toUpperCase()}:`, error)

@@ -12,8 +12,11 @@ SPDX-License-Identifier: MIT
       :key="version?.key"
       ref="cadPreview"
       fill
+      :inside="inside"
+      :part="part"
       :submodel-element-data="digitalFile"
       @error="viewerFailed = true"
+      @parts="parts = $event"
     />
 
     <!-- Preview image / fallback -->
@@ -74,6 +77,36 @@ SPDX-License-Identifier: MIT
       </v-btn>
 
       <v-btn
+        v-if="showModel && hasInside"
+        :aria-label="insideLabel"
+        icon
+        @click="inside = !inside"
+      >
+        <v-icon>{{ inside ? 'mdi-cube-outline' : 'mdi-cube-scan' }}</v-icon>
+        <v-tooltip activator="parent" location="bottom">{{ insideLabel }}</v-tooltip>
+      </v-btn>
+
+      <v-btn v-if="showModel && parts.length > 1" aria-label="Show one part" icon>
+        <v-icon :color="part ? 'primary' : undefined">mdi-shape-outline</v-icon>
+        <v-tooltip activator="parent" location="bottom">Show one part</v-tooltip>
+
+        <v-menu activator="parent" max-height="360">
+          <v-list density="compact">
+            <v-list-item :active="part === ''" title="The whole model" @click="part = ''" />
+
+            <v-list-item
+              v-for="item in parts"
+              :key="`${item.of}/${item.name}`"
+              :active="part === item.name"
+              :class="{ 'pl-8': item.of }"
+              :title="item.label"
+              @click="part = item.name"
+            />
+          </v-list>
+        </v-menu>
+      </v-btn>
+
+      <v-btn
         v-if="canToggle"
         :aria-label="toggleLabel"
         icon
@@ -98,6 +131,7 @@ SPDX-License-Identifier: MIT
 
 <script lang="ts" setup>
   import type { Model3DVersion } from '../types'
+  import type { CadPart } from '@/utils/AAS/CadParts'
   import { useSMEFile } from '@/composables/AAS/SubmodelElements/File'
   import { formatLabel } from '../utils/presentation'
 
@@ -116,6 +150,9 @@ SPDX-License-Identifier: MIT
   // Reactive data
   const showImage = ref(false)
   const viewerFailed = ref(false)
+  const parts = ref<CadPart[]>([])
+  const part = ref('')
+  const inside = ref(false)
 
   // Computed properties
   /** The File element plus the file name of the version, which tells the format if the File has no usable extension */
@@ -126,6 +163,8 @@ SPDX-License-Identifier: MIT
   const canToggle = computed(() => !!props.version?.digitalFile && !!props.version?.previewFile)
   const showModel = computed(() => !!props.version?.digitalFile && !showImage.value && !viewerFailed.value)
   const toggleLabel = computed(() => (showImage.value ? 'Show 3D model' : 'Show preview image'))
+  const hasInside = computed(() => parts.value.some(item => item.cover))
+  const insideLabel = computed(() => (inside.value ? 'Show the covers' : 'See inside'))
   const externalUrl = computed(() => props.version?.externalFiles[0]?.url ?? '')
   const formatText = computed(() => {
     const qualifier = props.version?.format.qualifier.match(/\(([^)]+)\)/)?.[1] // "binary (.glb)" → ".glb"
@@ -138,6 +177,9 @@ SPDX-License-Identifier: MIT
     () => {
       showImage.value = false
       viewerFailed.value = false
+      parts.value = []
+      part.value = ''
+      inside.value = false
     },
   )
 </script>
