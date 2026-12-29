@@ -36,6 +36,14 @@ describe('BT orchestrator: the process as a person follows it', () => {
     expect(vial.steps.filter(step => !all.has(step.name))).toEqual([])
   })
 
+  it('takes a resource that is told it is not needed any more as let go', () => {
+    const steps = (vial.steps as ProcessStep[]).map(step => step.role === 'PlanarShuttle' && step.capability === `${SEM}Releasing` ? { ...step, capability: `${SEM}Dismissing` } : step)
+    expect(steps).not.toEqual(vial.steps)
+    const found = route(steps, vial.edges as ProcessEdge[])
+    expect(found.stops.map(stop => stop.name)).toEqual(process.stops.map(stop => stop.name))
+    expect([...found.carriers]).toEqual(['PlanarShuttle'])
+  })
+
   it('tells a step that ends several branches by the step before it, and any other by its name', () => {
     const step = (name: string, of = name) => ({ name, capability: `${SEM}${of}`, role: `${of}Module`, refines: true })
     const steps = [step('Filling'), step('Rejecting'), step('Inspection'), step('Rejecting_2', 'Rejecting'), step('Unloading')]

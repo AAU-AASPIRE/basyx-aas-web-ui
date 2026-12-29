@@ -34,7 +34,7 @@ export const recovering = (order: Order) => ['Planning', 'Running'].includes(las
 const WORDS: Record<string, string> = {
   Clearing: 'clear its fault', Resetting: 'reset', Starting: 'start', Stopping: 'stop', StoppingInMaintenance: 'stop',
   ToMaintenance: 'take out of production', ToProduction: 'return to production',
-  OccupyingInMaintenance: 'reserve for this recovery', Occupying: 'reserve for this recovery', Releasing: 'free again',
+  OccupyingInMaintenance: 'reserve for this recovery', Occupying: 'reserve for this recovery', Releasing: 'free again', Dismissing: 'no longer needed where it is',
   MoveToServicePoint: 'MOVE to the service point', RemoveUnit: 'take the unit off {} by hand at the service point',
   RemoveUnitInPlace: 'take the unit off {} by hand WHERE IT STANDS', RemoveUnitFromModule: 'take the unit out of {} by hand',
   ClearFault: 'put the fault right at {}', StopModule: 'stop {} at the machine', StartModule: 'put {} right at the machine and start it',

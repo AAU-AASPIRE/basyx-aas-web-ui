@@ -81,7 +81,7 @@ export interface UnitsView {
   turns: Record<string, string[]>
   /** Resource -> the task on it. */
   held: Record<string, string>
-  /** What the run keeps from its start to its end: the modules its units use in turn. */
+  /** What the run keeps from its start to its end: the resources its units use in turn. */
   keeps?: string[]
   /** Those that go to a person: given once no unit is there. */
   handed?: Record<string, Handed>
@@ -96,6 +96,8 @@ export function viewOf (answer: Partial<UnitsView>): UnitsView {
 
 export const OCCUPYING = 'https://smartproductionlab.aau.dk/semantics/Occupying'
 const RELEASING = 'https://smartproductionlab.aau.dk/semantics/Releasing'
+/** What ends a unit's use of a resource where the run occupies it: the resource is told that it is not needed any more (D94). */
+const DISMISSING = 'https://smartproductionlab.aau.dk/semantics/Dismissing'
 
 /** The last segment of an IRI. */
 export function short (iri: string | undefined): string {
@@ -146,13 +148,14 @@ export function route (steps: ProcessStep[] = [], edges: ProcessEdge[] = []): Ro
   const to = reach(edges)
   const roles = [...new Set(steps.flatMap(step => step.role ?? []))]
   const of = (role: string | undefined, capability: string) => role === undefined ? [] : steps.filter(step => step.role === role && step.capability === capability).map(step => step.name)
-  const claims = new Map(roles.map(role => [role, { takes: of(role, OCCUPYING), frees: of(role, RELEASING) }]))
+  const ends = (role: string | undefined) => [...of(role, RELEASING), ...of(role, DISMISSING)]
+  const claims = new Map(roles.map(role => [role, { takes: of(role, OCCUPYING), frees: ends(role) }]))
   const encloses = (outer: string, inner: string) => {
     const [a, b] = [claims.get(outer)!, claims.get(inner)!]
     return a.takes.some(take => b.takes.some(other => to(take).has(other))) && b.frees.some(free => a.frees.some(other => to(free).has(other)))
   }
   const carriers = new Set(roles.filter(role => roles.some(other => other !== role && encloses(role, other))))
-  const shown = steps.filter(({ capability, refines, role }) => capability !== OCCUPYING && capability !== RELEASING
+  const shown = steps.filter(({ capability, refines, role }) => capability !== OCCUPYING && capability !== RELEASING && capability !== DISMISSING
     && (refines || (role !== undefined && !carriers.has(role) && claims.get(role)!.takes.length > 0)))
   const columns = new Map<string, number>()
   const column = (name: string): number => {
@@ -174,7 +177,7 @@ export function route (steps: ProcessStep[] = [], edges: ProcessEdge[] = []): Ro
       : `${short(step.capability)} after ${last}`
   }
   return {
-    stops: shown.map(step => ({ name: step.name, label: label(step), role: step.role, column: column(step.name), claims: of(step.role, OCCUPYING), releases: of(step.role, RELEASING) }))
+    stops: shown.map(step => ({ name: step.name, label: label(step), role: step.role, column: column(step.name), claims: of(step.role, OCCUPYING), releases: ends(step.role) }))
       .toSorted((a, b) => a.column - b.column || steps.findIndex(step => step.name === a.name) - steps.findIndex(step => step.name === b.name)),
     carriers,
     steps: new Map(steps.map(step => [step.name, step])),

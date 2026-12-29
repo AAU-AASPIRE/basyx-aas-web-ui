@@ -183,7 +183,7 @@
               variant="tonal"
             >{{ notTaken }}</v-alert>
 
-            <v-card-text v-if="view.keeps?.length">The order has its modules until it ends. One that somebody has to work at is handed over: what is there is finished first, and the others wait for it.</v-card-text>
+            <v-card-text v-if="view.keeps?.length">The order has all it uses until it ends. What somebody has to work at is handed over: what is there is finished first, and the others wait for it.</v-card-text>
           </v-card>
         </v-col>
       </v-row>
