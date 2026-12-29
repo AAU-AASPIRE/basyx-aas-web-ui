@@ -1,13 +1,9 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">Agents (MAS)</h1>
-        <p class="text-body-medium">The agents as they run: each resource's state and bookings, and the journal's entries and the line's events as they come. Step by step shows on a recording how they talk and decide.</p>
-      </div>
-
-      <v-spacer />
-
+  <ModulePage
+    text="The agents as they run: each resource's state and bookings, and the journal's entries and the line's events as they come. Step by step shows on a recording how they talk and decide."
+    title="Agents (MAS)"
+  >
+    <template #actions>
       <v-btn-toggle
         v-model="view"
         aria-label="View"
@@ -18,7 +14,7 @@
         <v-btn prepend-icon="mdi-access-point" value="live">Live</v-btn>
         <v-btn prepend-icon="mdi-play-circle-outline" value="story">Step by step</v-btn>
       </v-btn-toggle>
-    </div>
+    </template>
 
     <StorySection v-if="view === 'story'" />
 
@@ -79,7 +75,7 @@
         </v-col>
       </v-row>
     </template>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

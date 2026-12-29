@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="d-flex align-center ga-3 flex-wrap">
-      <v-chip :color="connected ? stateColor(view?.state) : 'grey'" prepend-icon="mdi-state-machine" variant="flat">Line: {{ connected ? view?.state ?? 'unknown' : (view ? `not connected (last ${view.state})` : 'not connected') }}</v-chip>
+      <v-chip :color="connected ? stateColor(view?.state) : 'grey'" prepend-icon="mdi-state-machine" variant="tonal">Line: {{ connected ? view?.state ?? 'unknown' : (view ? `not connected (last ${view.state})` : 'not connected') }}</v-chip>
 
       <v-btn-group border density="comfortable" divided rounded="lg">
         <v-tooltip

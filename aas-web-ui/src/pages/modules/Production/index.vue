@@ -53,6 +53,7 @@
 
 <style scoped>
 .production { min-height: 100%; }
-.sidebar { width: 232px; border-right: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; }
+.sidebar { width: 232px; border-right: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+.sidebar > .v-list { position: sticky; top: 0; max-height: calc(100vh - 100px); overflow-y: auto; }
 .content { min-width: 0; }
 </style>

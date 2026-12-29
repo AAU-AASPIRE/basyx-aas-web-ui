@@ -10,7 +10,7 @@
   </v-alert>
 
   <div class="now mb-3">
-    <v-chip :color="module.real?.connected ? stateColor(module.state) : 'error'" prepend-icon="mdi-state-machine" size="small" variant="flat">{{ module.state }}</v-chip>
+    <v-chip :color="module.real?.connected ? stateColor(module.state) : 'error'" prepend-icon="mdi-state-machine" size="small" variant="tonal">{{ module.state }}</v-chip>
     <v-chip v-if="module.machine?.mode" size="small" variant="tonal">{{ module.machine.mode }}</v-chip>
     <span class="text-body-medium">{{ doing }}</span>
   </div>

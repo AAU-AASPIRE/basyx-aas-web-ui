@@ -12,6 +12,7 @@
         :loading="loading || selecting"
         :model-value="eligible ? selectedId : null"
         persistent-hint
+        variant="outlined"
         @update:model-value="selectProduct"
       />
 

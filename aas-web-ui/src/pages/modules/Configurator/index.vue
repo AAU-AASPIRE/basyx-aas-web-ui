@@ -1,13 +1,11 @@
 <template>
   <v-defaults-provider :defaults="{ VTextField: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VAutocomplete: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VSelect: { variant: 'outlined', density: 'compact', hideDetails: 'auto' }, VCard: { rounded: 'lg', flat: true, border: true }, VBtn: { rounded: 'lg' } }">
-    <v-container class="configurator pa-4 pa-md-6" fluid>
-      <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-        <div><h1 class="text-headline-medium">{{ heading.title }}</h1><p class="text-body-medium">{{ heading.text }}</p></div>
-        <v-spacer />
+    <ModulePage class="configurator" :text="heading.text" :title="heading.title">
+      <template #actions>
         <v-chip v-if="dirty" size="small" variant="tonal">{{ changed.length }} unsaved {{ changed.length === 1 ? 'model' : 'models' }}</v-chip>
         <v-btn :disabled="working" prepend-icon="mdi-refresh" variant="text" @click="reload">{{ dirty ? 'Discard drafts and reload' : 'Refresh catalog' }}</v-btn>
         <v-btn color="primary" :disabled="working || !dirty || !editable || needsReload" @click="review = true">Review and save</v-btn>
-      </div>
+      </template>
 
       <v-progress-linear v-if="working" class="mb-3" indeterminate />
 
@@ -165,7 +163,7 @@
           <v-card-actions><v-btn :disabled="working" @click="cancelReview">Cancel</v-btn><v-spacer /><v-btn color="primary" :loading="working" @click="save">{{ orderDraft ? 'Place order' : 'Save and read back' }}</v-btn></v-card-actions>
         </v-card>
       </v-dialog>
-    </v-container>
+    </ModulePage>
   </v-defaults-provider>
 </template>
 
@@ -242,8 +240,8 @@
   const headings: Record<string, { title: string, text: string }> = {
     products: { title: 'Products', text: 'Configure the products: their components, parameters and capability requirements.' },
     lines: { title: 'Production line', text: 'Place the modules round the planar table and lay out the shuttles\' routing.' },
-    processes: { title: 'Process AASs', text: 'The process AASs of each product on each line.' },
-    orders: { title: 'Orders', text: 'Place production orders.' },
+    processes: { title: 'Process AASs', text: 'What ties a product\'s recipe to a line: which resource and skill does each step.' },
+    orders: { title: 'Order AASs', text: 'Write an order as an AAS of its own. To order and follow it on the line, use Orders.' },
   }
   const heading = computed(() => props.section ? headings[props.section] ?? headings.products! : { title: 'Configurator', text: 'Configure products, arrange your line and place production orders.' })
   watch(() => props.section, next => {
@@ -485,7 +483,6 @@
 </script>
 
 <style scoped>
-.configurator { max-width: 1600px; margin-inline: auto; }
 .workspace-tabs { border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
 .selection-toolbar { border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; background: rgb(var(--v-theme-surface)); }
 .selection-toolbar :deep(.v-autocomplete) { flex: 1 1 260px; }

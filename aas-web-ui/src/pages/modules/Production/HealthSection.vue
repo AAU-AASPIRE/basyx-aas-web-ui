@@ -1,13 +1,10 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">Health</h1>
-        <p class="text-body-medium">The lab's network, for whoever looks after it: addresses, switch ports and what answers. How the modules do while the line runs is in <router-link :to="{ path: `${BASE}/live`, query: $route.query }">Live</router-link>, where a click on one opens the same facts.</p>
-      </div>
+  <ModulePage title="Health">
+    <template #text>
+      The lab's network, for whoever looks after it: addresses, switch ports and what answers. How the modules do while the line runs is in <router-link :to="{ path: `${BASE}/live`, query: $route.query }">Live</router-link>, where a click on one opens the same facts.
+    </template>
 
-      <v-spacer />
-
+    <template #actions>
       <div class="d-flex ga-2">
         <v-chip
           v-for="(count, status) in counts"
@@ -19,7 +16,7 @@
       </div>
 
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="refresh">Read the AAS server again</v-btn>
-    </div>
+    </template>
 
     <v-alert
       v-if="error"
@@ -46,7 +43,7 @@
           <v-icon :icon="ICONS[chosen.device.kind]" />
           {{ chosen.device.name }}
           <v-spacer />
-          <v-chip :color="chosen.color" size="small" variant="flat">{{ chosen.status }}</v-chip>
+          <v-chip :color="chosen.color" size="small" variant="tonal">{{ chosen.status }}</v-chip>
         </v-card-title>
 
         <v-card-subtitle>{{ chosen.device.model }}</v-card-subtitle>
@@ -63,7 +60,7 @@
         </v-table>
       </v-card-text>
     </v-card>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">
@@ -91,7 +88,7 @@
   const table = computed<Node>(() => {
     const base = deviceNode(device('table'), probes.value.table, now.value)
     if (!message.value || age.value === undefined) {
-      return { ...base, status: connected.value ? 'no data' : base.status, facts: [...(device('table').ip ? [] : ['PMC address to come']), connected.value ? 'the controller has not published' : 'no MQTT connection'] }
+      return { ...base, status: connected.value ? 'no data' : base.status, color: connected.value ? 'grey' : base.color, facts: [...(device('table').ip ? [] : ['PMC address to come']), connected.value ? 'the controller has not published' : 'no MQTT connection'] }
     }
     const live = fresh.value
     return {

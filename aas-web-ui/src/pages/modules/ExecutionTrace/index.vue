@@ -1,13 +1,9 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">Execution trace</h1>
-        <p class="text-body-medium">What the executors did to each unit and why: its steps, their phases and checks, each against the scheduler's plan, and over a batch the causes of its lost time.</p>
-      </div>
-
-      <v-spacer />
-
+  <ModulePage
+    text="What the executors did to each unit and why: its steps, their phases and checks, each against the scheduler's plan, and over a batch the causes of its lost time."
+    title="Execution trace"
+  >
+    <template #actions>
       <v-select
         v-model="range"
         density="compact"
@@ -30,7 +26,7 @@
       />
 
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="load">Refresh</v-btn>
-    </div>
+    </template>
 
     <v-alert
       v-if="disabled"
@@ -85,7 +81,7 @@
       <v-progress-linear v-if="batchLoading" class="mb-2" indeterminate />
       <BatchTrace v-if="batchView" :view="batchView" @open-task="openFromBatch" />
     </template>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

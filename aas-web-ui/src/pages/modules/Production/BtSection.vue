@@ -1,20 +1,17 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">BT orchestrator</h1>
-        <p class="text-body-medium">The tasks the behaviour tree runs, what each does or waits for, and the tree of the one chosen. What each one did, and when, is in the <router-link :to="{ path: `${BASE}/trace`, query: traced }">execution trace</router-link>.</p>
-      </div>
+  <ModulePage title="BT orchestrator">
+    <template #text>
+      The tasks the behaviour tree runs, what each does or waits for, and the tree of the one chosen. What each one did, and when, is in the <router-link :to="{ path: `${BASE}/trace`, query: traced }">execution trace</router-link>.
+    </template>
 
-      <v-spacer />
-
+    <template #actions>
       <div class="d-flex align-center ga-2 flex-wrap">
-        <v-chip :color="connected ? stateColor(line?.state) : 'grey'" size="small" variant="flat">Line: {{ connected ? line?.state : 'not connected' }}</v-chip>
+        <v-chip :color="connected ? stateColor(line?.state) : 'grey'" size="small" variant="tonal">Line: {{ connected ? line?.state : 'not connected' }}</v-chip>
         <v-chip v-if="view?.product" size="small" variant="tonal">{{ view.product.name }}</v-chip>
         <v-chip v-if="order" size="small" :to="`${BASE}/orders`" variant="tonal">{{ order }}</v-chip>
         <v-chip v-if="batch" size="small" variant="tonal">{{ batch }}</v-chip>
       </div>
-    </div>
+    </template>
 
     <v-card
       v-if="questions.length > 0"
@@ -272,7 +269,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

@@ -6,7 +6,7 @@
       <v-card-title class="d-flex align-center ga-2">
         {{ name }}
         <v-spacer />
-        <v-chip :color="color ?? verdictColor[verdict(reading.health, reading.error)]" size="small" variant="flat">{{ shown }}</v-chip>
+        <v-chip :color="color ?? verdictColor[verdict(reading.health, reading.error)]" size="small" variant="tonal">{{ shown }}</v-chip>
       </v-card-title>
 
       <v-card-subtitle>{{ reading.service.host }}<template v-if="reading.position"> · {{ reading.position.port }}, {{ reading.position.side }} {{ reading.position.flyway }}</template></v-card-subtitle>

@@ -1,13 +1,9 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">Operator</h1>
-        <p class="text-body-medium">What the line asks of you: accept a task, carry out its steps, and say when each is done.</p>
-      </div>
-
-      <v-spacer />
-
+  <ModulePage
+    text="What the line asks of you: accept a task, carry out its steps, and say when each is done."
+    title="Operator"
+  >
+    <template #actions>
       <v-select
         v-model="chosen"
         density="compact"
@@ -30,7 +26,7 @@
         :model-value="me?.available ?? false"
         @update:model-value="run(() => setAvailable(me!.id, $event === true))"
       />
-    </div>
+    </template>
 
     <v-alert
       v-if="error"
@@ -132,7 +128,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

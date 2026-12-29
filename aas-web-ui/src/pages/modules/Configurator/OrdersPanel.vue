@@ -2,7 +2,7 @@
   <v-row>
     <v-col cols="12" lg="4">
       <v-card border flat rounded="lg">
-        <v-card-title class="pa-5 pb-1">New order</v-card-title>
+        <v-card-title>New order</v-card-title>
         <v-card-subtitle>Request a quantity of a saved product.</v-card-subtitle>
 
         <v-card-text>
@@ -54,8 +54,8 @@
 
     <v-col cols="12" lg="8">
       <v-card border flat rounded="lg">
-        <div class="d-flex align-center flex-wrap ga-3 pa-5">
-          <div><h2 class="text-title-large">Orders</h2><p class="text-body-small text-medium-emphasis">{{ orders.length }} production requests in this repository</p></div>
+        <div class="d-flex align-center flex-wrap ga-3 pa-4">
+          <div><h2 class="text-title-medium">Orders</h2><p class="text-body-small text-medium-emphasis">{{ orders.length }} production requests in this repository</p></div>
           <v-spacer />
 
           <v-text-field
@@ -147,7 +147,7 @@
     pending.value = ''
   })
   function nameOf (id: string) {
-    return label(props.models.find(model => model.shell.id === id)?.shell) || id || 'Not specified'
+    return label(props.models.find(model => model.shell.id === id)?.shell) || id.split('/').findLast(Boolean) || 'Not specified'
   }
   function date (value: string) {
     return value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'Date not specified'

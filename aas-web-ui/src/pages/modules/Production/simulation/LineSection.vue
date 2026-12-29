@@ -1,13 +1,9 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-2 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">{{ shadowing ? 'Live' : 'Simulation' }}</h1>
-        <p class="text-body-medium">{{ shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a module set to be the real one is ever moved from here.' }}</p>
-      </div>
-
-      <v-spacer />
-
+  <ModulePage
+    :text="shadowing ? 'The line as it runs, by its own data. Click a module or a shuttle for how it is.' : 'Let a batch run over the table: simulated, or together with the real modules. Only a module set to be the real one is ever moved from here.'"
+    :title="shadowing ? 'Live' : 'Simulation'"
+  >
+    <template #actions>
       <template v-if="shadowing">
         <v-select
           v-if="lines.length > 1"
@@ -38,7 +34,7 @@
           @click="readAas"
         >From the AASs</v-btn>
       </template>
-    </div>
+    </template>
 
     <template v-if="shadowing">
       <v-alert
@@ -179,7 +175,7 @@
     </div>
 
     <v-snackbar v-model="said.shown" :color="said.wrong ? 'error' : undefined" :timeout="said.wrong ? 8000 : Math.max(3000, 60 * said.text.length)">{{ said.text }}</v-snackbar>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

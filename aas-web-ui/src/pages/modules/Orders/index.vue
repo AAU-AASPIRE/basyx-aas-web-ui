@@ -1,13 +1,9 @@
 <template>
-  <v-container class="pa-4 pa-md-6" fluid>
-    <div class="d-flex align-center ga-3 mb-4 flex-wrap">
-      <div>
-        <h1 class="text-headline-medium">Orders</h1>
-        <p class="text-body-medium">Order a product and follow it: the order manager plans its process, runs it on the line, and keeps it in its Order AAS.</p>
-      </div>
-
-      <v-spacer />
-
+  <ModulePage
+    text="Order a product and follow it: the order manager plans its process, runs it on the line, and keeps it in its Order AAS."
+    title="Orders"
+  >
+    <template #actions>
       <v-chip
         v-if="manager"
         :color="manager.status === 'ok' ? 'success' : 'warning'"
@@ -17,7 +13,7 @@
       >{{ manager.backend }}</v-chip>
 
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="load">Refresh</v-btn>
-    </div>
+    </template>
 
     <v-alert
       v-if="unreachable"
@@ -487,7 +483,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-  </v-container>
+  </ModulePage>
 </template>
 
 <script setup lang="ts">

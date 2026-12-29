@@ -12,7 +12,7 @@
     <div v-if="row" class="d-flex align-center ga-3 px-3 py-1 flex-wrap">
       <v-icon :icon="ICONS[node.device.kind]" size="small" />
       <span class="name">{{ node.device.name }}</span>
-      <span class="status"><v-chip :color="node.color" size="x-small" variant="flat">{{ node.status }}</v-chip></span>
+      <span class="status"><v-chip :color="node.color" size="x-small" variant="tonal">{{ node.status }}</v-chip></span>
       <span class="facts text-medium-emphasis">{{ [...(node.device.kind === 'module' && node.device.ip ? [node.device.ip] : []), ...node.facts].join(' · ') }}</span>
     </div>
 
@@ -21,7 +21,7 @@
         <v-icon :icon="ICONS[node.device.kind]" size="small" />
         <span class="name">{{ node.device.name }}</span>
         <v-spacer />
-        <v-chip :color="node.color" size="x-small" variant="flat">{{ node.status }}</v-chip>
+        <v-chip :color="node.color" size="x-small" variant="tonal">{{ node.status }}</v-chip>
       </div>
 
       <div class="px-3 pb-2 pt-1 facts">{{ node.facts.join(' · ') }}</div>
