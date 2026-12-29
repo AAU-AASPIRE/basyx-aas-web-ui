@@ -3,6 +3,7 @@ import { useAASHandling } from '@/composables/AAS/AASHandling'
 import { useSMHandling } from '@/composables/AAS/SMHandling'
 import { useAASDiscoveryClient } from '@/composables/Client/AASDiscoveryClient'
 import { useAASRepositoryClient } from '@/composables/Client/AASRepositoryClient'
+import { isHardware } from '@/utils/AAS/Hardware'
 import { ARSO_SKILLS_SUBMODEL, PROCESS_PARAMETERS_SUBMODEL, SKILLS_SUBMODEL_SEMANTIC_ID } from '../constants/contracts'
 import { readCapabilities } from '../utils/capabilities'
 import { readMaterialScopes, readPlanProcesses, semanticId } from '../utils/planSources'
@@ -48,7 +49,7 @@ export function usePlanSources () {
   }
 
   async function loadProducts () {
-    const shells = await fetchAasList()
+    const shells = (await fetchAasList()).filter(shell => !isHardware(shell))
     const results = await Promise.allSettled(shells.map(async shell => ({
       shell,
       eligible: (await submodels(String(shell.id))).some(sm => sm && semanticId(sm) === PROCESS_PARAMETERS_SUBMODEL.semanticId),
@@ -60,7 +61,7 @@ export function usePlanSources () {
   }
 
   async function loadResources () {
-    const shells = await fetchAasList()
+    const shells = (await fetchAasList()).filter(shell => !isHardware(shell))
     const results = await Promise.allSettled(shells.map(async shell => ({
       shell,
       eligible: (await submodels(String(shell.id))).some(model => [SKILLS_SUBMODEL_SEMANTIC_ID, ARSO_SKILLS_SUBMODEL].includes(semanticId(model))

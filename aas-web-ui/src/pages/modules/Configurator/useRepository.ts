@@ -6,6 +6,7 @@ import { useSMRepositoryClient } from '@/composables/Client/SMRepositoryClient'
 import { useRequestHandling } from '@/composables/RequestHandling'
 import { useEnvStore } from '@/store/EnvironmentStore'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
+import { isHardware } from '@/utils/AAS/Hardware'
 import { base64Encode } from '@/utils/EncodeDecodeUtils'
 import { AAS_REPOSITORY_ENDPOINT_PATH, endpointUrl, SUBMODEL_REPOSITORY_ENDPOINT_PATH } from '@/utils/EndpointUrls'
 import { usesSubmodelSuperpath } from '@/utils/InfrastructureUtils'
@@ -62,8 +63,9 @@ export function useRepository () {
     } while (cursor)
     return found
   }
-  /** The shells, raw, in one listing (each read again would double the requests). */
-  const shellList = () => listAll(endpointUrl(infrastructure.getAASRepoURL, AAS_REPOSITORY_ENDPOINT_PATH))
+  /** The shells, raw, in one listing (each read again would double the requests), without the parts that have no skills: they are
+   * many, and nothing here shows or uses them. */
+  const shellList = async () => (await listAll(endpointUrl(infrastructure.getAASRepoURL, AAS_REPOSITORY_ENDPOINT_PATH))).filter(shell => !isHardware(shell))
   const submodelIds = (shell: Element): string[] => (shell.submodels ?? []).map((ref: Element) => ref.keys?.find((key: Element) => key.type === 'Submodel')?.value).filter(Boolean)
   async function readDescriptors () {
     descriptors = new Map((await fetchSmDescriptorList().catch(() => [])).map((descriptor: Element) => [descriptor.id, descriptor]))

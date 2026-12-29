@@ -6,6 +6,7 @@ import { useAASHandling } from '@/composables/AAS/AASHandling'
 import { useAASRepositoryClient } from '@/composables/Client/AASRepositoryClient'
 import { useSMRepositoryClient } from '@/composables/Client/SMRepositoryClient'
 import { useRequestHandling } from '@/composables/RequestHandling'
+import { isHardware } from '@/utils/AAS/Hardware'
 import { CAPABILITY_SUBMODEL } from '../constants/capabilities'
 import { ARSO_SKILLS_SUBMODEL, HIERARCHICAL_STRUCTURES_SUBMODEL, isHierarchicalStructures } from '../constants/contracts'
 import { readCapabilities } from '../utils/capabilities'
@@ -50,7 +51,7 @@ export function useSkillRepository () {
     const structure = (await submodels(aasId)).find(model => isHierarchicalStructures(meaning(model)))
     const entry = members(structure ?? {}).find(element => meaning(element) === HIERARCHICAL_STRUCTURES_SUBMODEL.entryNodeSemanticId)
     const parts = new Set((entry?.statements ?? []).map((node: AasElement) => node.globalAssetId).filter(Boolean))
-    const shells = (await fetchAasList()).filter((shell: AasElement) => parts.has(shell.assetInformation?.globalAssetId))
+    const shells = (await fetchAasList()).filter((shell: AasElement) => parts.has(shell.assetInformation?.globalAssetId) && !isHardware(shell))
     const skills = await Promise.all(shells.map(async (shell: AasElement) =>
       (await submodels(shell.id)).filter(model => meaning(model) === ARSO_SKILLS_SUBMODEL).flatMap(model => readSkills(model, shell.id))))
     return skills.flat()
