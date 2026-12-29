@@ -2,7 +2,7 @@ import type { Machine, Stock } from '../../src/pages/modules/Production/gateway'
 import type { Health } from '../../src/pages/modules/Production/health'
 import { describe, expect, it } from 'vitest'
 import { frameLabel, heading, inverse, matrix, moduleBases, moduleKind, multiply, placeFrames } from '../../src/pages/modules/Production/frames'
-import { batchLabel, followed, HELP, inspectionMachine, lastReason, machineChips, machinesSummary, machineState, moduleOrder, notFollowed, notReady, orderLabel, shuttleRows, startLabel, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
+import { batchLabel, followed, HELP, inspectionMachine, lastReason, machineChips, machinesSummary, machineState, moduleOrder, notFollowed, notReady, orderHeaders, orderLabel, shuttleRows, startLabel, stockCall, stockLabel, stockRows, tableMachine } from '../../src/pages/modules/Production/gateway'
 import { duration, endpointHost, hostOf, moduleServices, stateColor, verdict } from '../../src/pages/modules/Production/health'
 import { boardShuttles, layoutGeometry, liveEndpoints, logLine, parseLayout, parseTable } from '../../src/pages/modules/Production/live'
 import { byPort, deviceNode, LAB_NETWORK, moduleNode } from '../../src/pages/modules/Production/network'
@@ -395,6 +395,11 @@ describe('Production: what the line has not followed, and why', () => {
     expect(machineState({ state: 'Stopped', connected: true, waits_for_reset: true })).toBe('waits for a reset')
     expect(machineState({ state: 'Execute', taken_out: true })).toBe('Execute, taken out')
     expect(machineState({ state: 'Execute' })).toBe('Execute')
+  })
+
+  it('sends a key with an order only where there is one', () => {
+    expect(orderHeaders('')).toEqual({ 'Content-Type': 'application/json' })
+    expect(orderHeaders(' secret\n')).toEqual({ 'Content-Type': 'application/json', 'Authorization': 'Bearer secret' })
   })
 
   it('gives the reason the gateway kept for the state the line is in', () => {

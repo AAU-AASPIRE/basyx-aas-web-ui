@@ -61,6 +61,19 @@
       </v-btn-toggle>
 
       <span v-if="!connected" class="text-body-small text-medium-emphasis">{{ error || 'No connection to the line\'s gateway: the commands wait for it.' }}</span>
+
+      <v-text-field
+        v-if="view?.login"
+        v-model="ownKey"
+        autocomplete="off"
+        density="compact"
+        :hint="ownKey.trim() ? 'Your orders are journaled in the name of this key.' : 'Orders need your key. Abort does not.'"
+        label="Your key"
+        max-width="300"
+        persistent-hint
+        type="password"
+        variant="outlined"
+      />
     </div>
 
     <div v-if="connected && tree" class="mt-2 text-body-small" :class="view?.controller?.why ? 'text-error' : 'text-medium-emphasis'">
@@ -151,7 +164,7 @@
   import { BASE } from '../sections'
   import { useGateway } from '../useGateway'
 
-  const { view, connected, error, sending, command, orchestrator } = useGateway()
+  const { view, connected, error, sending, command, orchestrator, key: ownKey } = useGateway()
   /** The behaviour tree is in charge: the gateway passes the commands to bt-controller and the order manager. */
   const tree = computed(() => view.value?.orchestrator === 'bt')
   const help = computed(() => HELP[view.value?.orchestrator ?? 'mas'])

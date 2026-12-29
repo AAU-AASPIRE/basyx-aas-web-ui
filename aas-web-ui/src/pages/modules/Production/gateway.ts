@@ -180,6 +180,8 @@ export interface LineView {
   mode?: UnitMode
   since: number
   orchestrator: 'mas' | 'bt'
+  /** Orders need a person's key (the gateway's --keys); reading and an abort do not. */
+  login?: boolean
   /** Each command: whether the line takes it now. */
   commands: Record<string, boolean>
   machines?: Machine[]
@@ -244,6 +246,11 @@ export function batchLabel (controller: Controller | undefined): string {
 
 /** Who gives the commands from here (the gateway journals it with each). */
 export const BY = 'operator (web UI)'
+
+/** The headers of an order: with a person's key, for a gateway that asks for one. */
+export function orderHeaders (key: string): Record<string, string> {
+  return { 'Content-Type': 'application/json', ...(key.trim() ? { Authorization: `Bearer ${key.trim()}` } : {}) }
+}
 
 /** The machines by state, for a line of chips: "3 Stopped, 1 Execute" (and the modes when not all the line's). */
 export function machinesSummary (machines: Machine[], mode?: string): string {

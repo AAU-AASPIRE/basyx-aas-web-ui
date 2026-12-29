@@ -1,6 +1,6 @@
 import type { CommandEntry, LineView, UnitMode } from './gateway'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { BY } from './gateway'
+import { BY, orderHeaders } from './gateway'
 import { liveEndpoints } from './live'
 
 const PERIOD = 2000
@@ -16,6 +16,9 @@ const sending = ref('')
 /** Who gives the commands from this tab; kept until it is closed, so the next person does not order in this one's name. */
 const by = ref(sessionStorage.getItem('production.by') ?? '')
 watch(by, name => sessionStorage.setItem('production.by', name))
+/** Their key, where the gateway asks for one (``view.login``): the order is then journaled in the key's name. Kept as long. */
+const key = ref(sessionStorage.getItem('production.key') ?? '')
+watch(key, secret => sessionStorage.setItem('production.key', secret))
 let users = 0
 let missed = 0
 let reading: Promise<void> | undefined
@@ -60,7 +63,7 @@ export function useGateway () {
       : `${body.to === 'service' ? 'to service' : 'back in service'} ${body.shuttle}`))
     sending.value = name
     try {
-      const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ by: by.value.trim() || BY, ...body }) })
+      const answer = await fetch(`${url.value}${path}`, { method: 'POST', headers: orderHeaders(view.value?.login ? key.value : ''), body: JSON.stringify({ by: by.value.trim() || BY, ...body }) })
       const entry = await answer.json() as CommandEntry
       await read()
       return entry
@@ -133,5 +136,5 @@ export function useGateway () {
     }
   })
 
-  return { view, connected, error, sending, url, command, orchestrator, stock, skill, module, shuttle, confirm, by, handOver }
+  return { view, connected, error, sending, url, command, orchestrator, stock, skill, module, shuttle, confirm, by, key, handOver }
 }
