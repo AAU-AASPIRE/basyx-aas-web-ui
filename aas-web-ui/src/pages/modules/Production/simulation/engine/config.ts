@@ -83,6 +83,15 @@ export interface LineConfig {
   unload: number
   /** The share of vials inspection rejects. */
   reject: number
+  /** The share of fills that come out short: such a vial is topped up. This and the stocks are the agents' only. */
+  short: number
+  /** Stoppers or caps that a module holds when full (0: they never run out), and the seconds until somebody is there to refill it,
+   * a person or the mobile robot (0: does not come). */
+  pieces: number
+  person: number
+  robot: number
+  /** A module asks for its refill before it is empty, and not only at its low mark. */
+  ahead: boolean
   control: Control
   policy: Policy
   rule: Rule
@@ -109,6 +118,11 @@ export function labLine (): LineConfig {
     load: 2,
     unload: 2,
     reject: 0,
+    short: 0,
+    pieces: 0,
+    person: 120,
+    robot: 0,
+    ahead: true,
     control: 'agents',
     ...AGENTS_WAYS,
     motion: {},
@@ -146,7 +160,9 @@ export function parseLine (found: any): LineConfig | undefined {
   return modules && new Set(line.modules.map(module => module.place)).size === line.modules.length
     && Array.isArray(line.recipe) && line.recipe.every(kind => kind in KINDS)
     && Number.isInteger(line.shuttles) && within(line.shuttles, 1, MOST_SHUTTLES) && Number.isInteger(line.vials) && within(line.vials, 1, 200)
-    && within(line.load, 0, 60) && within(line.unload, 0, 60) && within(line.reject, 0, 1) && within(line.lookAhead, 0, 3)
+    && within(line.load, 0, 60) && within(line.unload, 0, 60) && within(line.reject, 0, 1) && within(line.short, 0, 1)
+    && Number.isInteger(line.pieces) && within(line.pieces, 0, 1000) && within(line.person, 0, 3600) && within(line.robot, 0, 3600)
+    && typeof line.ahead === 'boolean' && within(line.lookAhead, 0, 3)
     && line.control in CONTROL && line.policy in POLICIES && line.rule in RULES && line.network in NETWORKS
     && typeof line.motion === 'object' && Object.values(line.motion).every(value => within(value, 0, 100_000))
     ? { ...line, name: String(line.name).slice(0, 80) }

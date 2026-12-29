@@ -26,7 +26,12 @@ export interface Message { t: number, delay: number, from: string, to: string, t
 /** ``open``: under way in a live run, ``t1`` when it will end; ``cut``: broken off at ``t1`` as its module was unplugged, else done at
  * ``to``. */
 export interface ModuleStep { unit: number, t0: number, t1: number, fault?: boolean, open?: boolean, cut?: boolean, to?: number }
-export interface UnitStep { kind: Kind, at: string, t0: number, t1: number, open?: boolean }
+/** ``topUp``: which one it is of a vial that was filled short. */
+export interface UnitStep { kind: Kind, at: string, t0: number, t1: number, open?: boolean, topUp?: number }
+/** Somebody at a module, refilling it. */
+export interface Refill { at: string, stock: string, by: string, t0: number, t1: number }
+/** What a module has left, and who comes to refill it. */
+export interface StockNow { id: string, stock: string, left: number, capacity: number, low: number, coming?: { by: string, at: number } }
 export interface UnitLog { n: number, shuttle: number, t0: number, t1: number | null, steps: UnitStep[], loads?: [number, number], unloads?: [number, number], rejected: boolean, givenUp?: boolean }
 /** ``corner``, ``radius``: driven through without stopping, round a corner this wide (the agents' table). */
 export interface ShuttleMove { t0: number, t1: number, a: [number, number], b: [number, number], h: number, g: number, corner?: [number, number], radius?: number }
@@ -41,6 +46,9 @@ export interface RunLog {
   motion: Motion
   /** Of a live run: every change of a module, where it stands and whether it is plugged in. */
   modules?: ModuleChange[]
+  /** Of the agents' runs with stocks: every refill; and of a live run what is left now. */
+  refills?: Refill[]
+  stocks?: StockNow[]
 }
 export interface ModuleUse { id: string, kind: Kind, place: LineModule['place'], used: number, done: number, down: number }
 /** What the real agents decided in a run: plans made, bookings given up for a vial above, modules changed on the way, bookings
@@ -68,6 +76,8 @@ export interface RunResult {
   givenUp?: number
   problems?: string[]
   computing?: number
+  /** Of the agents' runs with stocks: trips made to the line, the refills, and the seconds each module stood empty. */
+  refills?: { trips: number, stays: Refill[], empty: Record<string, number> }
   log?: RunLog
 }
 

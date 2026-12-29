@@ -30,7 +30,7 @@ const MEASURE_NAMES = Object.keys(MEASURES) as Measure[]
 export interface Job { config: LineConfig, seed: number }
 export type Ask = (jobs: Job[]) => Promise<RunResult[]>
 /** ``agents``, ``computing`` (s): of the real agents' runs only. */
-export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, modules: ModuleUse[], agents?: AgentsDid, computing?: number }
+export interface Means extends Record<Measure, Stat> { steady: Stat, messages: Stat, parts: Parts, modules: ModuleUse[], agents?: AgentsDid, computing?: number, refills?: { trips: number, empty: number } }
 /** What a run came from: the real agents (aaspire-mas), the lab's scheduler and behaviour trees (aaspire-tools, modsim, with
  * bt-controller), or the page's own model. */
 export const ENGINES = { agents: 'the real agents', scheduler: 'the real scheduler', model: 'the quick model' }
@@ -74,6 +74,9 @@ export function gather (config: LineConfig, runs: RunResult[], by: Engine = 'mod
     const did = Object.keys(good[0]!.agents!) as (keyof AgentsDid)[]
     outcome.means.agents = Object.fromEntries(did.map(name => [name, of(result => result.agents![name]).mean])) as unknown as AgentsDid
     outcome.means.computing = of(result => result.computing ?? 0).mean
+  }
+  if (good.every(result => result.refills)) {
+    outcome.means.refills = { trips: of(result => result.refills!.trips).mean, empty: of(result => Object.values(result.refills!.empty).reduce((a, b) => a + b, 0)).mean }
   }
   return outcome
 }

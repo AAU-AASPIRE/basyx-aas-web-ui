@@ -166,6 +166,10 @@
   const source = computed(() => {
     const { control } = line.value
     const model = control === 'scheduler' ? 'a rough estimate: the quick model with its simplified central controller' : 'the quick model'
+    const { short, pieces } = line.value
+    if ((short > 0 || pieces > 0) && (engine.value === 'model' || control !== 'agents')) {
+      return 'Short fills and stocks are left out here: only the real agents have them.'
+    }
     if (engine.value === 'model') {
       return control === 'scheduler' ? `This is ${model}. It answers at once.` : 'A simplified model of the agents in this page. It answers at once.'
     }
@@ -192,7 +196,7 @@
     return rate ? `The quick model says ${digits(rate)}. ` : ''
   })
   const did = computed(() => {
-    const { agents, computing } = means.value ?? {}
+    const { agents, computing, refills } = means.value ?? {}
     return agents
       ? [
         [digits(agents.plans), 'Plans made'],
@@ -201,6 +205,7 @@
         [digits(agents.late, 1), 'Bookings missed'],
         [digits(agents.heldUp, 1), 'Shuttles held up by another'],
         [`${digits(computing ?? 0, 1)} s`, 'Computing for one batch'],
+        ...(refills ? [[digits(refills.trips, 1), 'Trips to refill the modules'] as const, [`${digits(refills.empty)} s`, 'Modules without stoppers or caps, together'] as const] : []),
         ...(agents.collisions > 0 ? [[digits(agents.collisions, 1), 'Shuttles that would have touched'] as const] : []),
       ] as const
       : []

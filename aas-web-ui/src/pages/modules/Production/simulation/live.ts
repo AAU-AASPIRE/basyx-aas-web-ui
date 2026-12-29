@@ -1,5 +1,5 @@
 import type { Kind, LineConfig, LineModule, Place } from './engine/config'
-import type { Message, ModuleStep, RunLog, RunResult, ShuttleMove, UnitLog } from './engine/run'
+import type { Message, ModuleStep, Refill, RunLog, RunResult, ShuttleMove, StockNow, UnitLog } from './engine/run'
 import type { Motion } from './engine/table'
 import type { Real } from './useField'
 import { lineRequest } from './agents'
@@ -39,6 +39,8 @@ export interface LiveRow {
   moves?: [shuttle: number, index: number, move: ShuttleMove][]
   messages?: Message[]
   modules?: ModuleChange[]
+  stocks?: StockNow[]
+  refills?: Refill[]
   docks?: RunLog['docks']
   problems?: string[]
   counts?: Record<string, number>
@@ -51,7 +53,7 @@ export interface Began { shuttles: { id: number, start: [number, number] }[], mo
 export type LiveOrder
   = | { do: 'speed', speed: number }
     | { do: 'pause' | 'go' }
-    | { do: 'unplug' | 'reset', id: string }
+    | { do: 'unplug' | 'reset' | 'refill' | 'short', id: string }
     | { do: 'plug', id: string, dock: [number, number, number] }
     | { do: 'add', module: object }
 
@@ -114,6 +116,8 @@ export function grow (log: RunLog, row: LiveRow): RunLog {
     log.messages.splice(i, 0, message)
   }
   next.docks = row.docks ?? log.docks
+  next.stocks = row.stocks ?? log.stocks
+  next.refills = row.refills ?? log.refills
   next.problems = row.problems ?? log.problems
   return atTheirPlaces(next)
 }

@@ -38,6 +38,27 @@
                   <div class="text-body-medium">{{ module.id }}</div>
                   <div class="text-body-small text-medium-emphasis">{{ module.out ? '' : `${module.place}, ` }}{{ STATES[module.state] }}</div>
                   <div v-if="module.source" class="text-body-small">{{ module.source === 'real' ? 'The real one' : 'Follows the real one' }}: {{ about(run.real[module.id]) }}</div>
+
+                  <div v-for="stock in stocksOf(module.id)" :key="stock.stock" class="text-body-small" :class="{ empty: stock.left === 0 }">
+                    {{ stock.left === 0 ? `No ${stock.stock.toLowerCase()} left` : `${stock.left} of ${stock.capacity} ${stock.stock.toLowerCase()}` }}{{ stock.coming ? `, ${stock.coming.by} ${stock.coming.at > run.t ? `comes in ${digits(stock.coming.at - run.t)} s` : 'is due'}` : '' }}
+
+                    <button
+                      v-if="stock.left < stock.capacity"
+                      class="link"
+                      title="You refill it now; whoever was coming is told"
+                      type="button"
+                      @click="live.refill(module.id)"
+                    >Refill it</button>
+                  </div>
+
+                  <div v-if="canBeShort && module.kind === 'filling' && module.source !== 'real' && !module.out" class="text-body-small">
+                    <button
+                      class="link"
+                      title="The next vial gets too little: it is topped up"
+                      type="button"
+                      @click="live.short(module.id)"
+                    >Make the next fill short</button>
+                  </div>
                 </div>
 
                 <ResetButton v-if="module.state === 'reset'" :real="module.source === 'real'" @reset="live.reset(module.id)" />
@@ -91,12 +112,15 @@
   import ResetButton from './ResetButton.vue'
 
   /** The run watched as it is computed: how far it is, and its modules to be unplugged, plugged in and reset. */
-  const { live, liveLacks, use } = useSimulation()
+  const { live, liveLacks, use, services } = useSimulation()
   const { run, running } = live
   const units = computed(() => run.value?.log?.units.filter(Boolean) ?? [])
   const givenUp = computed(() => units.value.filter(unit => unit.givenUp).length)
   const made = computed(() => units.value.filter(unit => unit.t1 !== null && !unit.givenUp).length)
   const moved = computed(() => (run.value?.log?.modules ?? []).some(({ state }) => state === 'unplugged' || state === 'starting'))
+
+  const stocksOf = (id: string) => (run.value?.log?.stocks ?? []).filter(stock => stock.id === id)
+  const canBeShort = computed(() => services.value.agents.stocks)
 
   function keepLine () {
     const line = live.left()
@@ -109,6 +133,8 @@
 <style scoped>
 .modules { list-style: none; padding: 0; display: grid; gap: 10px; }
 .what { flex: 1; min-width: 120px; }
+.empty { color: rgb(var(--v-theme-error)); }
+.link { padding: 0; border: 0; background: none; font: inherit; color: rgb(var(--v-theme-primary)); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #8a979e; }
 i.good { background: #2A918B; }
 i.asks { background: #F07D2E; }

@@ -32,6 +32,13 @@ describe('a live run\'s log', () => {
     expect(log.docks).toEqual(first.docks)
   })
 
+  it('has what each module has left, and every refill', () => {
+    const stocks = [{ id: 'Capping', stock: 'Caps', left: 2, capacity: 7, low: 2, coming: { by: 'Operator', at: 90 } }]
+    const refills = [{ at: 'Capping', stock: 'Caps', by: 'Operator', t0: 91, t1: 110 }]
+    const log = grow(grow(grow(emptyLog(began), first), { t: 40, stocks }), { t: 111, refills })
+    expect(log).toMatchObject({ stocks, refills })
+  })
+
   it('knows where each module stands, and whether it is plugged in', () => {
     const log = grow(grow(emptyLog(began), first), { t: 90, modules: [change(30, 'unplugged'), change(40, 'starting', 'W3'), change(88, 'reset', 'W3')] })
     const at = (t: number) => standingAt(log, t).find(({ id }) => id === 'Stoppering')

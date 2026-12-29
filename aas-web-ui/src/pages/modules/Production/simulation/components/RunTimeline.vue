@@ -41,8 +41,23 @@
           <text v-if="x(away.t1) - x(away.t0) > 60" class="gone" :x="(x(away.t0) + x(away.t1)) / 2" y="14">unplugged</text>
         </g>
 
+        <g v-for="refill in row.refills" :key="refill.t0">
+          <title>{{ row.name }}: {{ refill.by }} refills it, {{ digits(refill.t0, 1) }} to {{ digits(refill.t1, 1) }} s ({{ digits(refill.t1 - refill.t0, 1) }} s)</title>
+
+          <rect
+            class="refill"
+            :height="ROW - 5"
+            rx="2"
+            :width="Math.max(1.5, x(refill.t1) - x(refill.t0) - 1)"
+            :x="x(refill.t0)"
+            y="2"
+          />
+
+          <text v-if="x(refill.t1) - x(refill.t0) > 32" class="refilled" :x="(x(refill.t0) + x(refill.t1)) / 2" y="14">refill</text>
+        </g>
+
         <g v-for="step in row.steps" :key="`${step.unit} ${step.t0}`">
-          <title>{{ row.name }}, vial {{ step.unit }}: {{ step.fault ? 'stopped for a fault, ' : step.cut ? 'broken off, ' : step.open ? 'under way, ' : '' }}{{ digits(step.t0, 1) }} to {{ digits(step.t1, 1) }} s ({{ digits(step.t1 - step.t0, 1) }} s){{ step.rejected ? ', NOK' : '' }}</title>
+          <title>{{ row.name }}, vial {{ step.unit }}: {{ step.fault ? 'stopped for a fault, ' : step.cut ? 'broken off, ' : step.open ? 'under way, ' : '' }}{{ step.topUp ? `topped up (${step.topUp}), ` : '' }}{{ digits(step.t0, 1) }} to {{ digits(step.t1, 1) }} s ({{ digits(step.t1 - step.t0, 1) }} s){{ step.rejected ? ', NOK' : '' }}</title>
 
           <rect
             :class="step.fault || step.cut ? 'fault' : step.open ? 'step open' : 'step'"
@@ -53,7 +68,7 @@
             y="2"
           />
 
-          <text v-if="x(step.t1) - x(step.t0) > 16" class="unit" :x="(x(step.t0) + x(step.t1)) / 2" y="14">{{ step.unit }}</text>
+          <text v-if="x(step.t1) - x(step.t0) > 16" class="unit" :x="(x(step.t0) + x(step.t1)) / 2" y="14">{{ step.unit }}{{ step.topUp ? '+' : '' }}</text>
         </g>
       </g>
 
@@ -69,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+  import type { Refill } from '../engine/run'
   import { RECIPE } from '../engine/config'
   import { digits } from '../format'
   import { placeOf } from '../live'
@@ -92,22 +108,24 @@
   })
   onBeforeUnmount(() => watcher?.disconnect())
 
-  interface Bar { unit: number, t0: number, t1: number, fault?: boolean, cut?: boolean, open?: boolean, rejected?: boolean }
+  interface Bar { unit: number, t0: number, t1: number, fault?: boolean, cut?: boolean, open?: boolean, rejected?: boolean, topUp?: number }
   interface Away { t0: number, t1: number, place?: string }
-  const rows = computed<{ name: string, steps: Bar[], away: Away[] }[]>(() => {
+  const rows = computed<{ name: string, steps: Bar[], away: Away[], refills: Refill[] }[]>(() => {
     if (!log.value) {
       return []
     }
-    const { units, moduleSteps } = log.value
+    const { units, moduleSteps, refills = [] } = log.value
+    const topUp = (unit: number, t0: number) => units[unit - 1]?.steps.find(step => step.kind === 'filling' && Math.abs(step.t0 - t0) < 1)?.topUp
     const handled = (what: 'loads' | 'unloads') => units.flatMap(unit => unit[what] ? [{ unit: unit.n, t0: unit[what][0], t1: unit[what][1] }] : [])
     return [
-      { name: 'Loading', steps: handled('loads'), away: [] },
+      { name: 'Loading', steps: handled('loads'), away: [], refills: [] },
       ...moduleSteps.toSorted((a, b) => RECIPE.indexOf(a.kind) - RECIPE.indexOf(b.kind)).map(({ id, kind, steps }) => ({
         name: id,
         away: awayOf(id),
-        steps: steps.map(step => ({ ...step, rejected: kind === 'inspection' && units[step.unit - 1]?.rejected })),
+        refills: refills.filter(({ at }) => at === id),
+        steps: steps.map(step => ({ ...step, topUp: kind === 'filling' ? topUp(step.unit, step.t0) : undefined, rejected: kind === 'inspection' && units[step.unit - 1]?.rejected })),
       })),
-      { name: 'Unloading', steps: handled('unloads'), away: [] },
+      { name: 'Unloading', steps: handled('unloads'), away: [], refills: [] },
     ]
   })
   /** When a module could do nothing: from its unplugging, or its arrival, until it is on. */
@@ -152,6 +170,8 @@ text { font-size: 12px; fill: rgb(var(--v-theme-on-surface)); }
 .step { fill: #2A918B; }
 .open { opacity: .55; }
 .fault { fill: #c23b2e; }
+.refill { fill: #f2a600; }
+.refilled { font-size: 11px; text-anchor: middle; fill: #1c2b33; pointer-events: none; }
 .away { fill: rgba(var(--v-theme-on-surface), .06); stroke: rgba(var(--v-theme-on-surface), .45); stroke-dasharray: 3 3; }
 .gone { font-size: 11px; text-anchor: middle; fill: rgba(var(--v-theme-on-surface), .75); pointer-events: none; }
 .unit { font-size: 11px; text-anchor: middle; fill: #fff; pointer-events: none; }

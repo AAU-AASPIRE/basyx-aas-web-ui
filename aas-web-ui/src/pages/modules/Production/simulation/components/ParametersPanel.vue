@@ -152,6 +152,17 @@
           @change="change(line => { line.reject = $event / 100 })"
         />
 
+        <AmountField
+          :disabled="!stocks"
+          label="Fills that come out short"
+          :max="100"
+          :min="0"
+          :places="1"
+          unit="%"
+          :value="100 * line.short"
+          @change="change(line => { line.short = $event / 100 })"
+        />
+
         <v-select
           density="compact"
           hide-details
@@ -162,6 +173,43 @@
           variant="outlined"
           @update:model-value="setRecipe"
         />
+      </section>
+
+      <section>
+        <h3 class="text-title-small mb-3">Stoppers and caps</h3>
+
+        <AmountField
+          :disabled="!stocks"
+          label="A full module holds"
+          :max="1000"
+          :min="0"
+          :value="line.pieces"
+          @change="change(line => { line.pieces = $event })"
+        />
+
+        <p class="note">{{ stockSays }}</p>
+
+        <template v-if="stocks && line.pieces > 0">
+          <AmountField
+            v-for="helper in helpers"
+            :key="helper.label"
+            :label="helper.label"
+            :max="3600"
+            :min="0"
+            :step="10"
+            unit="s"
+            :value="helper.value"
+            @change="helper.set($event)"
+          />
+
+          <v-checkbox
+            density="compact"
+            hide-details
+            label="Called before it is empty"
+            :model-value="line.ahead"
+            @update:model-value="change(line => { line.ahead = Boolean($event) })"
+          />
+        </template>
       </section>
 
       <section>
@@ -242,6 +290,29 @@
 
   /** Whether the line is run by the lab's scheduler, which takes nothing from the agents' settings. */
   const ownWay = computed(() => line.value.control === 'scheduler')
+  /** Whether the line's modules can run out and its fills come out short: the agents only, with a service that knows it. */
+  const stocks = computed(() => line.value.control === 'agents' && services.value.agents.stocks)
+  const stockSays = computed(() => {
+    const { control, pieces, person, robot } = line.value
+    if (control !== 'agents') {
+      return 'Only the agents have stocks and top-ups.'
+    }
+    if (!services.value.agents.stocks) {
+      return services.value.agents.state === 'there' ? 'The simulation service is an older one, without stocks and top-ups.' : 'Stocks and top-ups need the simulation service.'
+    }
+    if (pieces === 0) {
+      return '0: they never run out.'
+    }
+    return person || robot ? 'A module asks who can refill it, and takes the cheapest: the price of the trip and the time it would stand empty. 0 s: does not come.' : 'Nobody comes: the line stops once they are used up.'
+  })
+  const helpers = computed(() => [
+    { label: 'A person is there after', value: line.value.person, set: (person: number) => change(line => {
+      line.person = person
+    }) },
+    { label: 'The mobile robot after', value: line.value.robot, set: (robot: number) => change(line => {
+      line.robot = robot
+    }) },
+  ])
   function items<T extends string> (of: Record<T, string>) {
     return (Object.entries(of) as [T, string][]).map(([value, title]) => ({ value, title }))
   }

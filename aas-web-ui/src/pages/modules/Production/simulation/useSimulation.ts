@@ -56,8 +56,8 @@ export interface Kept { config: LineConfig, outcomes: Partial<Record<Engine, Out
 export interface SearchResult extends Found { now: Outcome, seconds: number, checked?: { best: Outcome[], now: Outcome } }
 /** The agents' service or the scheduler's: not asked yet, there (with so many runs at a time, and whether one can be watched live,
  * and whether it follows the real modules and may run them), or not. */
-export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number, live: boolean, field: boolean, commands: boolean }
-const nothing = { url: '', workers: 0, live: false, field: false, commands: false }
+export interface Service { state: 'asking' | 'there' | 'away', url: string, workers: number, live: boolean, field: boolean, commands: boolean, stocks: boolean }
+const nothing = { url: '', workers: 0, live: false, field: false, commands: false, stocks: false }
 
 const clone = (line: LineConfig): LineConfig => structuredClone(line)
 /** What a line comes to: all of it but its name and which real modules it is made of. */

@@ -79,6 +79,26 @@ describe('the real agents', () => {
     expect(lineRequest({ ...line, motion: { overhead: MOTION.overhead + 0.5 } }).motion.overhead).toBeCloseTo(0.6)
   })
 
+  it('are told of short fills, stocks and who refills them, and nobody else is', () => {
+    expect(lineRequest(labLine())).not.toHaveProperty('stock')
+    const line = { ...labLine(), short: 0.3, pieces: 7, person: 120, robot: 200 }
+    expect(lineRequest(line)).toMatchObject({
+      short: 0.3,
+      stock: { stoppering: { capacity: 7, low: 2 }, capping: { capacity: 7, low: 2 } },
+      refill: { ahead: true, by: [{ id: 'Operator', reach: 120, price: 60 }, { id: 'Mobile robot', reach: 200, price: 30 }] },
+    })
+    expect(lineRequest({ ...line, pieces: 1, robot: 0 })).toMatchObject({ stock: { capping: { capacity: 1, low: 0 } }, refill: { by: [{ id: 'Operator' }] } })
+    expect(lineRequest({ ...line, control: 'scheduler' })).not.toHaveProperty('refill')
+    expect(parseLine({ ...line, pieces: 2.5 })).toBeUndefined()
+    const { short, pieces, person, robot, ahead, ...before } = labLine() // a line kept before there were any
+    expect(parseLine(before)).toMatchObject({ short, pieces, person, robot, ahead })
+  })
+
+  it('bring the refills of their runs together', () => {
+    const runs = [1, 2].map(seed => ({ ...run(labLine(), seed), refills: { trips: seed, stays: [], empty: { Capping: 10, Stoppering: 4 * seed } } }))
+    expect(gather(labLine(), runs, 'agents').means?.refills).toEqual({ trips: 1.5, empty: 16 })
+  })
+
   it('give each run as it ends, however their answer is cut', async () => {
     const text = `${answer(2)}\n${answer(1)}\n`
     const fetched = serve([text.slice(0, 700), text.slice(700, 701), text.slice(701)])

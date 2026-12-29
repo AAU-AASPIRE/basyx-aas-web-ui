@@ -12,8 +12,19 @@ import { MOTION } from './engine/table'
  * planner's shuttles set off and stop later by themselves than the model's. */
 const OVERHEAD = 0.1
 
+/** Who refills the modules, a trip's price in seconds of a module standing still. That a person at the line costs twice as much is
+ * assumed: in an isolator it is an intervention. */
+const HELPERS = [['person', 'Operator', 60], ['robot', 'Mobile robot', 30]] as const
+/** The stocks of the modules that use pieces up, and who refills them. */
+function stocks (line: LineConfig) {
+  const kept = { capacity: line.pieces, low: Math.min(line.pieces - 1, Math.max(1, Math.round(0.3 * line.pieces))) }
+  const by = HELPERS.filter(([who]) => line[who] > 0).map(([who, id, price]) => ({ id, reach: line[who], price }))
+  return { stock: { stoppering: kept, capping: kept }, refill: { by, ahead: line.ahead } }
+}
+
 /** A line as the service takes it. Only a ``live`` run has to do with real modules. */
-export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, reject, policy, rule, lookAhead, network, motion }: LineConfig, live = false) {
+export function lineRequest (line: LineConfig, live = false) {
+  const { modules, recipe, shuttles, vials, load, unload, reject, short, pieces, control, policy, rule, lookAhead, network, motion } = line
   const names = moduleNames(modules)
   const { answers, orders, think, loss } = NETWORKS[network]
   const { speed, accel, turnSpeed, turnAccel, overhead } = { ...MOTION, ...motion }
@@ -28,6 +39,8 @@ export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, r
     load,
     unload,
     reject,
+    ...(control === 'agents' && short > 0 && { short }),
+    ...(control === 'agents' && pieces > 0 && stocks(line)),
     policy,
     rule,
     lookAhead,
@@ -40,7 +53,7 @@ export function lineRequest ({ modules, recipe, shuttles, vials, load, unload, r
 export function placed ({ modules }: LineConfig, run: RunResult): RunResult {
   const names = moduleNames(modules)
   const at = <T extends { id: string }>(module: T) => ({ ...module, place: modules[names.indexOf(module.id)]!.place })
-  return { ...run, modules: run.modules.map(module => at(module)), ...(run.log && { log: { ...run.log, moduleSteps: run.log.moduleSteps.map(module => at(module)), problems: run.problems ?? [] } }) }
+  return { ...run, modules: run.modules.map(module => at(module)), ...(run.log && { log: { ...run.log, moduleSteps: run.log.moduleSteps.map(module => at(module)), problems: run.problems ?? [], refills: run.refills?.stays } }) }
 }
 
 /** The rows of a text that comes in pieces. */
@@ -96,10 +109,10 @@ export function createAgents (url: () => string) {
   }
 
   /** How many runs it does at a time, whether a run can be watched as it is computed, and whether it follows the real modules (``field``)
-   * and may run them (``commands``). */
-  async function about (): Promise<{ workers: number, live: boolean, field: boolean, commands: boolean }> {
-    const { workers, live = false, field = false, commands = false } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
-    return { workers, live, field, commands }
+   * and may run them (``commands``); ``stocks``: whether its modules can run out, and its fills come out short. */
+  async function about (): Promise<{ workers: number, live: boolean, field: boolean, commands: boolean, stocks: boolean }> {
+    const { workers, live = false, field = false, commands = false, stocks = false } = await (await answer('/simulate', { signal: AbortSignal.timeout(4000) })).json()
+    return { workers, live, field, commands, stocks }
   }
 
   /** The line's runs with these seeds, in their order. */

@@ -81,7 +81,7 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
         }
       },
       ended: result => {
-        const log = result.log && atTheirPlaces({ ...result.log, problems: result.problems ?? [] })
+        const log = result.log && atTheirPlaces({ ...result.log, problems: result.problems ?? [], refills: result.refills?.stays })
         set({ state: 'ended', result, t: result.span || run.value!.t, log: log ?? run.value!.log, why: result.ok ? undefined : result.why })
       },
       broke: why => {
@@ -144,6 +144,10 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
   }
   const unplug = (id: string) => act(() => watched!.order({ do: 'unplug', id }))
   const reset = (id: string) => act(() => watched!.order({ do: 'reset', id }))
+  /** The person watching refills a module, whoever was coming. */
+  const refill = (id: string) => act(() => watched!.order({ do: 'refill', id }))
+  /** The next fill comes out short. */
+  const short = (id: string) => act(() => watched!.order({ do: 'short', id }))
   /** Plugs a module in, unplugged first if it is not. */
   function plug ({ id, kind, out }: Standing, place: Place) {
     act(() => {
@@ -179,7 +183,7 @@ export function createLive ({ line, url, time, playing, speed, say }: LiveNeeds)
   }
 
   onScopeDispose(() => watched?.close())
-  return { run, running, following, start, close, left, shown, now, free, at, unplug, plug, reset, add, drop }
+  return { run, running, following, start, close, left, shown, now, free, at, unplug, plug, reset, refill, short, add, drop }
 }
 export type LiveState = ReturnType<typeof createLive>
 /** How a state is marked: at work, something a person has to do, something wrong, or on its way. */
