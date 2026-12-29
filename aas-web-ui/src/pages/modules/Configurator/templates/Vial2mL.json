@@ -598,7 +598,7 @@
               "displayName": [
                 {
                   "language": "en",
-                  "text": "Glass vial 2R"
+                  "text": "Glass vial 19 x 65 mm"
                 }
               ],
               "modelType": "Entity",
@@ -1347,7 +1347,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "18.75",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -2503,7 +2503,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "18.75",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -3409,7 +3409,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "18.75",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -4315,7 +4315,7 @@
                           "type": "Unit"
                         }
                       ],
-                      "value": "16.0",
+                      "value": "18.75",
                       "valueType": "xs:double",
                       "embeddedDataSpecifications": [
                         {
@@ -5024,7 +5024,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "18.75",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -5728,7 +5728,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "18.75",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -6297,7 +6297,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "18.75",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
@@ -6866,7 +6866,7 @@
                               "type": "Unit"
                             }
                           ],
-                          "value": "16.0",
+                          "value": "18.75",
                           "valueType": "xs:double",
                           "embeddedDataSpecifications": [
                             {
