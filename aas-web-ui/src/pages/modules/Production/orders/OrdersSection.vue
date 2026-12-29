@@ -1,6 +1,6 @@
 <template>
   <ModulePage
-    text="Order a product and follow it: the order manager plans its process, runs it on the line, and keeps it in its Order AAS."
+    text="The orders, and the chosen one: release it, follow its units, and see to what went wrong."
     title="Orders"
   >
     <template #actions>
@@ -13,6 +13,7 @@
       >{{ manager.backend }}</v-chip>
 
       <v-btn :loading="loading" prepend-icon="mdi-refresh" variant="text" @click="load">Refresh</v-btn>
+      <v-btn color="primary" prepend-icon="mdi-plus" @click="router.push({ path: `${BASE}/new-order`, query: route.query })">New order</v-btn>
     </template>
 
     <v-alert
@@ -36,202 +37,6 @@
     <v-row>
       <v-col cols="12" lg="4">
         <v-card class="pa-4">
-          <v-card-title class="px-0 pt-0">New order</v-card-title>
-
-          <v-form @submit.prevent="place">
-            <v-autocomplete
-              v-model="form.product"
-              density="compact"
-              item-title="name"
-              item-value="id"
-              :items="productList"
-              label="Product"
-              :no-data-text="unreachable ? 'No order manager' : 'No product type AASs on its AAS server'"
-              variant="outlined"
-            />
-
-            <v-text-field
-              v-model.number="form.quantity"
-              density="compact"
-              label="Quantity"
-              min="1"
-              type="number"
-              variant="outlined"
-            />
-
-            <v-select
-              v-if="configurationList"
-              v-model="form.configuration"
-              :class="{ 'mb-3': configurationList.length === 0 }"
-              clearable
-              density="compact"
-              :hint="configurationList.length > 0 ? '' : 'None kept yet: make one on the Simulation page'"
-              :item-props="item => ({ title: item.name, subtitle: item.problems[0] ?? item.note, disabled: item.problems.length > 0 })"
-              item-title="name"
-              item-value="id"
-              :items="configurationList"
-              label="Line configuration"
-              no-data-text="None kept yet"
-              persistent-hint
-              persistent-placeholder
-              placeholder="The line as it is by then"
-              variant="outlined"
-            />
-
-            <v-select
-              v-model="form.kind"
-              density="compact"
-              :items="samplingKinds"
-              label="Sampled units"
-              variant="outlined"
-            />
-
-            <div v-if="form.kind === 'Every'" class="d-flex ga-3">
-              <v-text-field
-                v-model.number="form.every"
-                density="compact"
-                label="Every n-th"
-                min="1"
-                type="number"
-                variant="outlined"
-              />
-
-              <v-text-field
-                v-model.number="form.offset"
-                density="compact"
-                label="From unit"
-                min="0"
-                type="number"
-                variant="outlined"
-              />
-            </div>
-
-            <div v-if="form.kind === 'Rate'" class="d-flex ga-3">
-              <v-text-field
-                v-model.number="form.percent"
-                density="compact"
-                label="Share"
-                max="100"
-                min="0"
-                suffix="%"
-                type="number"
-                variant="outlined"
-              />
-
-              <v-select
-                v-model="form.method"
-                density="compact"
-                :items="['Systematic', 'Random']"
-                label="Picked"
-                variant="outlined"
-              />
-
-              <v-text-field
-                v-if="form.method === 'Random'"
-                v-model.number="form.seed"
-                density="compact"
-                label="Seed"
-                type="number"
-                variant="outlined"
-              />
-            </div>
-
-            <v-expansion-panels class="mb-4" variant="accordion">
-              <v-expansion-panel title="Due date, priority, units at once">
-                <v-expansion-panel-text>
-                  <v-text-field
-                    v-model="form.due"
-                    density="compact"
-                    label="Due"
-                    type="datetime-local"
-                    variant="outlined"
-                  />
-
-                  <v-text-field
-                    v-model.number="form.priority"
-                    density="compact"
-                    hint="Higher goes first"
-                    label="Priority"
-                    min="0"
-                    persistent-hint
-                    type="number"
-                    variant="outlined"
-                  />
-
-                  <v-text-field
-                    v-model.number="form.instances"
-                    class="mt-3"
-                    density="compact"
-                    hint="0: the backend's choice"
-                    label="Units at once"
-                    min="0"
-                    persistent-hint
-                    type="number"
-                    variant="outlined"
-                  />
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-
-              <v-expansion-panel title="Goal">
-                <v-expansion-panel-text>
-                  <v-select
-                    v-model="form.target"
-                    density="compact"
-                    hint="bt-controller runs 'every unit ended' only"
-                    :items="[{ title: 'Every unit ended (rejects count)', value: 'AllUnitsEnded' }, { title: 'As many delivered as ordered', value: 'GoodUnits' }]"
-                    label="Done when"
-                    persistent-hint
-                    variant="outlined"
-                  />
-
-                  <v-text-field
-                    v-model="form.maxReject"
-                    class="mt-3"
-                    density="compact"
-                    hint="Above it the order is not fulfilled; empty: any"
-                    label="Rejects at most"
-                    max="100"
-                    min="0"
-                    persistent-hint
-                    suffix="%"
-                    type="number"
-                    variant="outlined"
-                  />
-
-                  <v-select
-                    v-model="form.objective"
-                    class="mt-3"
-                    clearable
-                    density="compact"
-                    hint="What the scheduler minimizes"
-                    :items="[{ title: 'The shortest run', value: 'Makespan' }, { title: 'Lateness against the due date', value: 'Tardiness' }]"
-                    label="Schedule for"
-                    persistent-hint
-                    variant="outlined"
-                  />
-                </v-expansion-panel-text>
-              </v-expansion-panel>
-            </v-expansion-panels>
-
-            <div class="text-body-small text-medium-emphasis mb-3">Placing the order plans its process; nothing runs until it is released. By then each module has to hold what the order uses up, the empty containers in the loading module too.</div>
-
-            <v-btn
-              block
-              color="primary"
-              :disabled="!!formError || !!unreachable"
-              :loading="placing"
-              type="submit"
-            >Place order</v-btn>
-
-            <div v-if="formError && form.product" class="text-body-small text-error mt-2">{{ formError }}</div>
-          </v-form>
-        </v-card>
-      </v-col>
-
-      <v-col cols="12" lg="8">
-        <QueuePanel :configurations="configurationList ?? []" :product-name="productName" :view="queue" @changed="load" />
-
-        <v-card class="pa-4">
           <div class="d-flex align-center ga-3 mb-2 flex-wrap">
             <v-card-title class="px-0 pt-0">Orders</v-card-title>
             <v-spacer />
@@ -242,120 +47,111 @@
             </v-btn-toggle>
           </div>
 
-          <v-table v-if="shown.length > 0" class="orders" density="comfortable" hover>
-            <thead>
-              <tr><th>Order</th><th class="text-end">Quantity</th><th>Sampled</th><th>State</th><th style="min-width: 160px">Progress</th><th>Due</th><th /></tr>
-            </thead>
+          <v-list v-if="shown.length > 0" class="orders" density="compact" lines="two">
+            <v-list-item
+              v-for="order in shown"
+              :key="order.number"
+              :active="order.number === selected"
+              color="primary"
+              rounded="lg"
+              @click="choose(order.number)"
+            >
+              <v-list-item-title><strong>{{ order.idShort }}</strong></v-list-item-title>
+              <v-list-item-subtitle>{{ order.quantity }} × {{ productName(order.product) }}<template v-if="order.due">, due {{ when(order.due) }}</template></v-list-item-subtitle>
 
-            <tbody>
-              <tr
-                v-for="order in shown"
-                :key="order.number"
-                :class="{ chosen: order.number === selected }"
-                @click="choose(order.number)"
-              >
-                <td><strong>{{ order.idShort }}</strong><div class="text-body-small text-medium-emphasis">{{ productName(order.product) }}</div></td>
-                <td class="text-end">{{ order.quantity }}</td>
-                <td>{{ order.sampled }} <span class="text-body-small text-medium-emphasis">({{ samplingText(order.sampling) }})</span></td>
+              <v-progress-linear
+                v-if="WORKING.has(order.state)"
+                class="mt-1"
+                :color="order.progress.failed ? 'warning' : 'success'"
+                height="6"
+                :indeterminate="order.state === 'Planning'"
+                :model-value="done(order)"
+                rounded
+              />
 
-                <td>
+              <template #append>
+                <div class="d-flex flex-column align-end ga-1">
                   <v-chip :color="stateColor[order.state]" :prepend-icon="stateIcon[order.state]" size="small" variant="tonal">{{ order.state }}</v-chip>
 
                   <v-chip
                     v-if="openDeviations(order).length > 0"
-                    class="ms-1"
                     color="error"
                     prepend-icon="mdi-alert"
-                    size="small"
+                    size="x-small"
                     variant="tonal"
                   >{{ openDeviations(order).length }} open</v-chip>
 
-                  <div v-if="order.outcome" class="text-body-small mt-1" :class="order.outcome === 'Fulfilled' ? 'text-success' : 'text-error'">
-                    {{ order.outcome === 'Fulfilled' ? 'Fulfilled' : 'Not fulfilled' }}<template v-if="order.late">, late</template>
-                  </div>
-                </td>
-
-                <td>
-                  <v-progress-linear
-                    :color="order.progress.failed ? 'warning' : 'success'"
-                    height="8"
-                    :indeterminate="order.state === 'Planning'"
-                    :model-value="done(order)"
-                    rounded
-                  />
-
-                  <div class="text-body-small text-medium-emphasis"><template v-if="order.progress.delivered !== undefined">{{ order.progress.delivered }} delivered, {{ order.progress.rejected ?? 0 }} rejected</template><template v-else>{{ order.progress.finished ?? 0 }} finished</template><template v-if="order.progress.failed">, {{ order.progress.failed }} failed</template><template v-if="order.progress.running">, {{ order.progress.running }} running</template></div>
-                </td>
-
-                <td class="text-body-small">{{ order.due ? when(order.due) : '–' }}</td>
-
-                <td class="text-no-wrap" @click.stop>
-                  <v-btn
-                    v-if="order.state === 'Checked'"
-                    color="primary"
-                    :loading="busy === order.number"
-                    size="small"
-                    variant="tonal"
-                    @click="run(order, 'release')"
-                  >Release</v-btn>
-
-                  <v-btn
-                    v-if="order.state === 'Checked'"
-                    class="ms-1"
-                    :disabled="busy !== undefined"
-                    size="small"
-                    title="It runs when its turn comes, once the line is ready for it"
-                    variant="text"
-                    @click="enqueue(order)"
-                  >Queue</v-btn>
-
-                  <v-btn
-                    v-if="order.state === 'Running'"
-                    icon="mdi-pause"
-                    :loading="busy === order.number"
-                    size="small"
-                    title="Hold"
-                    variant="text"
-                    @click="run(order, 'hold')"
-                  />
-
-                  <v-btn
-                    v-if="order.state === 'Held'"
-                    icon="mdi-play"
-                    :loading="busy === order.number"
-                    size="small"
-                    title="Unhold"
-                    variant="text"
-                    @click="run(order, 'unhold')"
-                  />
-
-                  <v-btn
-                    v-if="!ENDED.has(order.state)"
-                    color="error"
-                    icon="mdi-stop"
-                    size="small"
-                    title="Abort"
-                    variant="text"
-                    @click="aborting = order"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </v-table>
+                  <span v-else-if="order.outcome" class="text-body-small" :class="order.outcome === 'Fulfilled' ? 'text-success' : 'text-error'">{{ order.outcome === 'Fulfilled' ? 'Fulfilled' : 'Not fulfilled' }}<template v-if="order.late">, late</template></span>
+                </div>
+              </template>
+            </v-list-item>
+          </v-list>
 
           <v-empty-state
             v-else
             icon="mdi-clipboard-text-outline"
-            :text="filter === 'active' ? 'Orders being planned, checked or run, and those with an open deviation, show here; All shows the rest.' : 'Place an order to start.'"
+            :text="filter === 'active' ? 'Orders being planned, checked or run, and those with an open deviation, show here; All shows the rest.' : 'Place one under New order.'"
             :title="filter === 'active' ? 'No active orders' : 'No orders yet'"
           />
         </v-card>
+      </v-col>
 
-        <v-card v-if="current" class="pa-4 mt-4">
+      <v-col cols="12" lg="8">
+        <QueuePanel :configurations="configurationList ?? []" :product-name="productName" :view="queue" @changed="load" />
+
+        <v-card v-if="current" class="pa-4">
           <div class="d-flex align-center ga-3 flex-wrap mb-3">
             <v-card-title class="px-0 py-0">{{ current.idShort }}</v-card-title>
             <v-chip :color="stateColor[current.state]" :prepend-icon="stateIcon[current.state]" size="small" variant="tonal">{{ current.state }}</v-chip>
             <v-spacer />
+
+            <v-btn
+              v-if="current.state === 'Checked'"
+              color="primary"
+              :loading="busy === current.number"
+              size="small"
+              variant="tonal"
+              @click="run(current, 'release')"
+            >Release</v-btn>
+
+            <v-btn
+              v-if="current.state === 'Checked'"
+              :disabled="busy !== undefined"
+              size="small"
+              title="It runs when its turn comes, once the line is ready for it"
+              variant="text"
+              @click="enqueue(current)"
+            >Queue</v-btn>
+
+            <v-btn
+              v-if="current.state === 'Running'"
+              :loading="busy === current.number"
+              prepend-icon="mdi-pause"
+              size="small"
+              variant="tonal"
+              @click="run(current, 'hold')"
+            >Hold</v-btn>
+
+            <v-btn
+              v-if="current.state === 'Held'"
+              :loading="busy === current.number"
+              prepend-icon="mdi-play"
+              size="small"
+              variant="tonal"
+              @click="run(current, 'unhold')"
+            >Unhold</v-btn>
+
+            <v-btn
+              v-if="!ENDED.has(current.state)"
+              color="error"
+              prepend-icon="mdi-stop"
+              size="small"
+              variant="tonal"
+              @click="aborting = current"
+            >Abort</v-btn>
+          </div>
+
+          <div class="d-flex ga-1 flex-wrap mb-3">
             <v-btn prepend-icon="mdi-file-tree" size="small" variant="text" @click="open(current.id)">Order AAS</v-btn>
 
             <v-btn
@@ -378,6 +174,12 @@
           <div class="text-body-medium mb-3">
             {{ current.quantity }} × {{ productName(current.product) }}, {{ current.sampled }} sampled ({{ samplingText(current.sampling) }})<template v-if="current.priority">, priority {{ current.priority }}</template><template v-if="current.due">, due {{ when(current.due) }}</template>.
             Done when {{ goalText(current.goal) }}.
+            <template v-if="current.configuration">On the layout {{ configurationList?.find(item => item.id === current!.configuration)?.name ?? shortName(current.configuration) }}.</template>
+          </div>
+
+          <div v-if="ran(current)" class="mb-3">
+            <v-progress-linear :color="current.progress.failed ? 'warning' : 'success'" height="8" :model-value="done(current)" rounded />
+            <div class="text-body-small text-medium-emphasis"><template v-if="current.progress.delivered !== undefined">{{ current.progress.delivered }} delivered, {{ current.progress.rejected ?? 0 }} rejected</template><template v-else>{{ current.progress.finished ?? 0 }} finished</template><template v-if="current.progress.failed">, {{ current.progress.failed }} failed</template><template v-if="current.progress.running">, {{ current.progress.running }} running</template></div>
           </div>
 
           <v-alert
@@ -489,7 +291,7 @@
 <script setup lang="ts">
   import type { Health, Order, Product, Unit } from './orders'
   import type { Configuration, Queue } from '@/composables/OrderManager'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useAASHandling } from '@/composables/AAS/AASHandling'
   import * as line from '@/composables/OrderManager'
   import { RESULTS } from '@/composables/OrderManager'
@@ -502,14 +304,9 @@
   import { recovering } from './recovery'
   import RecoveryPanel from './RecoveryPanel.vue'
 
+  const route = useRoute()
   const router = useRouter()
   const { getAasEndpointById } = useAASHandling()
-
-  const samplingKinds = [
-    { title: 'Every unit', value: 'All' },
-    { title: 'Every n-th unit', value: 'Every' },
-    { title: 'A share of the units', value: 'Rate' },
-  ]
 
   const manager = ref<Health>()
   const productList = ref<Product[]>([])
@@ -519,16 +316,10 @@
   const configurationList = ref<Configuration[]>() // the same
   const selected = ref<number>()
   const filter = ref<'active' | 'all'>('active')
-  const loading = ref(false), placing = ref(false)
+  const loading = ref(false)
   const busy = ref<number>()
   const aborting = ref<Order | null>(null)
   const error = ref(''), unreachable = ref('')
-
-  const form = ref({
-    product: null as string | null, configuration: null as string | null, quantity: 1, kind: 'All' as 'All' | 'Every' | 'Rate', every: 3, offset: 0, percent: 10,
-    method: 'Systematic' as 'Systematic' | 'Random', seed: 0, due: '', priority: 0, instances: 0,
-    target: 'AllUnitsEnded' as 'AllUnitsEnded' | 'GoodUnits', maxReject: '' as number | string, objective: null as 'Makespan' | 'Tardiness' | null,
-  })
 
   const abortOpen = computed({ get: () => aborting.value !== null, set: open => {
     if (!open) aborting.value = null
@@ -537,26 +328,6 @@
   const idle = computed(() => !orderList.value.some(o => (ACTIVE.has(o.state) && o.state !== 'Interrupted') || recovering(o))) // nothing runs
   const current = computed(() => orderList.value.find(o => o.number === selected.value))
   const names = computed(() => new Map(productList.value.map(p => [p.id, p.name])))
-
-  const formError = computed(() => {
-    const f = form.value
-    if (!f.product) {
-      return 'Choose a product.'
-    }
-    if (!Number.isInteger(f.quantity) || f.quantity < 1) {
-      return 'The quantity is a whole number, at least 1.'
-    }
-    if (f.kind === 'Every' && (!Number.isInteger(f.every) || f.every < 1 || !Number.isInteger(f.offset) || f.offset < 0)) {
-      return 'Every n-th: n at least 1, from unit 0 or later.'
-    }
-    if (f.kind === 'Rate' && !(f.percent >= 0 && f.percent <= 100)) {
-      return 'The share is between 0 and 100 %.'
-    }
-    if (f.maxReject !== '' && !(Number(f.maxReject) >= 0 && Number(f.maxReject) <= 100)) {
-      return 'The rejects allowed are between 0 and 100 %.'
-    }
-    return ''
-  })
 
   function productName (id: string): string {
     return names.value.get(id) ?? shortName(id)
@@ -604,34 +375,6 @@
     }
   }
 
-  async function place () {
-    if (formError.value) {
-      return
-    }
-    const f = form.value
-    placing.value = true
-    try {
-      const sampling = f.kind === 'All'
-        ? { kind: 'All' as const }
-        : (f.kind === 'Every'
-          ? { kind: 'Every' as const, every: f.every, offset: f.offset }
-          : { kind: 'Rate' as const, rate: f.percent / 100, method: f.method, seed: f.seed })
-      const placed = await api.submit({
-        product: f.product!, quantity: f.quantity, sampling, priority: f.priority, instances: f.instances,
-        goal: { target: f.target, max_reject_rate: f.maxReject === '' ? null : Number(f.maxReject) / 100, objective: f.objective },
-        ...(f.due ? { due: new Date(f.due).toISOString() } : {}),
-        ...(f.configuration ? { configuration: f.configuration } : {}),
-      })
-      selected.value = placed.number
-      filter.value = 'active'
-      await load()
-    } catch (error_) {
-      error.value = (error_ as Error).message
-    } finally {
-      placing.value = false
-    }
-  }
-
   async function run (order: Order, name: 'release' | 'hold' | 'unhold' | 'abort') {
     busy.value = order.number
     try {
@@ -674,13 +417,19 @@
   async function tick () {
     ticks += 1
     const working = orderList.value.some(o => WORKING.has(o.state) || recovering(o)) || queue.value?.running || queue.value?.looking
-    if ((working || ticks % 10 === 0) && !loading.value && !placing.value && busy.value === undefined) {
+    if ((working || ticks % 10 === 0) && !loading.value && busy.value === undefined) {
       await load()
     }
   }
 
   onMounted(async () => {
+    const { order, ...rest } = route?.query ?? {}
+    if (order) { // the one just placed
+      selected.value = Number(order)
+      void router.replace({ path: route.path, query: rest })
+    }
     await load()
+    if (order && !shown.value.some(o => o.number === selected.value)) filter.value = 'all'
     timer = setInterval(tick, 3000)
   })
   onBeforeUnmount(() => clearInterval(timer))
@@ -689,7 +438,6 @@
 <style scoped>
 /* A note names an AAS by its id: it breaks anywhere, else it runs into the units. */
 .note { overflow-wrap: anywhere; }
-.orders tbody tr { cursor: pointer; }
-.orders tbody tr.chosen { background: rgba(var(--v-theme-primary), 0.08); }
+.orders { max-height: 75vh; overflow-y: auto; }
 .units td { white-space: nowrap; }
 </style>

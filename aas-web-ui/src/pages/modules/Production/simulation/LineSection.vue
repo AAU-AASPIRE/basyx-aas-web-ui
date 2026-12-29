@@ -143,6 +143,16 @@
           />
 
           <v-btn
+            v-if="keptLayout"
+            aria-label="Order on this layout"
+            icon="mdi-clipboard-plus-outline"
+            size="small"
+            title="Order on this layout"
+            :to="{ path: `${BASE}/new-order`, query: { ...route.query, configuration: keptLayout } }"
+            variant="text"
+          />
+
+          <v-btn
             aria-label="Save as a file"
             icon="mdi-download-outline"
             size="small"
@@ -241,6 +251,10 @@
 
   // The layout with the lab's own modules in it, kept by the order manager; the line itself is changed by an order that asks for it.
   const keeping = ref(false)
+  const keptLayout = ref('') // its AAS id, until the layout is changed
+  watch(() => JSON.stringify(line.value.modules), () => {
+    keptLayout.value = ''
+  })
   async function keep () {
     keeping.value = true
     try {
@@ -249,7 +263,8 @@
         say(`The lab has no module left for ${missing.join(', ')}`, true)
       } else {
         const kept = await orderManager.configure(line.value.name, modules)
-        say(`Kept as ${kept.name}: choose it as the line configuration of an order`)
+        keptLayout.value = kept.id
+        say(`Kept as ${kept.name}: an order can ask for it`)
       }
     } catch (error_) {
       say(`Not kept: ${(error_ as Error).message}`, true)

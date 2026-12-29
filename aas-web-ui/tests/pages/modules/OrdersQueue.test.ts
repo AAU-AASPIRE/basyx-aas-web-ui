@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import { amountText, placeText } from '@/composables/OrderManager'
-import Orders from '@/pages/modules/Production/orders/OrdersSection.vue'
+import NewOrder from '@/pages/modules/Production/orders/NewOrderSection.vue'
 import QueuePanel from '@/pages/modules/Production/orders/QueuePanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
@@ -72,9 +72,9 @@ describe('The queue', () => {
 describe('A new order', () => {
   it.each([[[], true], [undefined, false]])('has a line configuration to choose, and says where one comes from: %j', async (kept, there) => {
     vi.stubGlobal('fetch', vi.fn(async (path: string) => ({ ok: !path.endsWith('configurations') || !!kept, status: 404, json: async () => path.endsWith('configurations') ? kept ?? {} : (path.endsWith('queue') ? undefined : []) })))
-    const wrapper = mount(Orders, { global: { plugins: [createPinia(), createVuetify({ components })], stubs: { RouterLink: true } } })
+    const wrapper = mount(NewOrder, { global: { plugins: [createPinia(), createVuetify({ components })], stubs: { RouterLink: true } } })
     await flushPromises()
-    expect(wrapper.text().includes('Line configuration')).toBe(there)
+    expect(wrapper.text().includes('Layout')).toBe(there)
     expect(wrapper.text().includes('None kept yet: make one on the Simulation page')).toBe(there)
     wrapper.unmount()
   })

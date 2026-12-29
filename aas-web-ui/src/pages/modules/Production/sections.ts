@@ -7,7 +7,7 @@ export const sections: Section[] = [
   { path: 'live', title: 'Live and simulation', icon: 'mdi-play-circle-outline', group: 'operate' },
   // One screen for people who look on: the table, the vials and what the agents decide, in plain words.
   { path: 'present', title: 'For an audience', icon: 'mdi-presentation', group: 'operate' },
-  // The order manager's orders (modorder): planned against the line, checked, released to the BT orchestrator.
+  // The order manager's orders (modorder): the history, and the chosen one with all that is done to it. New ones: New order.
   { path: 'orders', title: 'Orders', icon: 'mdi-clipboard-play-outline', group: 'operate' },
   // What the line asks of a person, answered by them (the work list, plan D63).
   { path: 'operator', title: 'Operator', icon: 'mdi-account-hard-hat-outline', group: 'operate' },
@@ -18,6 +18,8 @@ export const sections: Section[] = [
   { path: 'process', title: 'Process sequence', icon: 'mdi-source-branch', group: 'configure' },
   { path: 'configure/lines', title: 'Production line', icon: 'mdi-floor-plan', group: 'configure' },
   { path: 'configure/processes', title: 'Process AASs', icon: 'mdi-link-variant', group: 'configure' },
+  { path: 'new-order', title: 'New order', icon: 'mdi-clipboard-plus-outline', group: 'configure' },
+  // The agents' orders, until the order manager hands them theirs too.
   { path: 'configure/orders', title: 'Order AASs', icon: 'mdi-clipboard-text-outline', group: 'configure' },
   // What the executors did to each unit and why, against the scheduler's plan (the execution trace, plan 4.15).
   { path: 'trace', title: 'Execution trace', icon: 'mdi-chart-timeline-variant', group: 'analyze' },

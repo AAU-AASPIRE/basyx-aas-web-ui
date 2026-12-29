@@ -7,6 +7,7 @@ export default {
     { path: 'live/simulation', name: 'Simulation', component: line, meta: { title: 'Simulation' } },
     { path: 'present', name: 'Present', component: () => import('@/pages/modules/Production/present/PresentSection.vue'), meta: { title: 'For an audience' } },
     { path: 'orders', name: 'ProductionOrders', component: () => import('@/pages/modules/Production/orders/OrdersSection.vue'), meta: { title: 'Orders' } },
+    { path: 'new-order', name: 'ProductionNewOrder', component: () => import('@/pages/modules/Production/orders/NewOrderSection.vue'), meta: { title: 'New order' } },
     { path: 'operator', name: 'ProductionOperator', component: () => import('@/pages/modules/Production/operator/OperatorSection.vue'), meta: { title: 'Operator' } },
     { path: 'mas', name: 'Mas', component: () => import('@/pages/modules/Production/MasSection.vue'), meta: { title: 'Agents (MAS)' } },
     { path: 'bt', name: 'Bt', component: () => import('@/pages/modules/Production/BtSection.vue'), meta: { title: 'BT orchestrator' } },

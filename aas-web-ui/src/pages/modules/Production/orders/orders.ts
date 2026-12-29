@@ -3,7 +3,7 @@
 import type { Deviation } from './deviations'
 import type { Question, Recovery } from './recovery'
 import type { Changeover } from '@/composables/OrderManager'
-import { call } from '@/composables/OrderManager'
+import { call, shortName } from '@/composables/OrderManager'
 
 export { shortName, when } from '@/composables/OrderManager'
 
@@ -67,6 +67,13 @@ export interface OrderRequest { product: string, quantity: number, due?: string,
 export const health = () => call<Health>('GET', 'health')
 export const products = () => call<Product[]>('GET', 'products')
 export const orders = () => call<Order[]>('GET', 'orders')
+/** A Process AAS that orders share (plan D95). `current`: the one an order on the line as it stands would run. */
+export interface SharedProcess { id: string, idShort: string, product: string, line: string | null, status: string, current: boolean, orders: number[] }
+export const processes = () => call<SharedProcess[]>('GET', 'processes')
+/** The process an order of `product` would run; null where it would be planned. */
+export const processFor = (product: string, configuration?: string) => call<{ process: string | null }>('GET', `processes/for?${new URLSearchParams({ product, ...(configuration ? { configuration } : {}) })}`)
+/** The next order is planned anew; those that ran it keep it. */
+export const withdraw = (process: string) => call<unknown>('POST', `processes/${encodeURIComponent(shortName(process))}/withdraw`, {})
 export const units = (order: number) => call<Unit[]>('GET', `orders/${order}/units`)
 export const submit = (request: OrderRequest) => call<Order>('POST', 'orders', request)
 /** `continue`: the units still to be made of an interrupted order. */

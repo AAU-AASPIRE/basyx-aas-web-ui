@@ -54,6 +54,13 @@
 
           <v-btn :disabled="working || dirty || !editable || !environment.getAllowUploading" prepend-icon="mdi-plus" @click="newDialog = true">New product</v-btn>
           <v-btn :disabled="!product || dirty || working" variant="text" @click="openSequence">Process sequence</v-btn>
+
+          <v-btn
+            :disabled="!product || dirty || working"
+            prepend-icon="mdi-clipboard-plus-outline"
+            :to="product && { path: '/modules/production/new-order', query: { ...$route.query, product: product.shell.id } }"
+            variant="text"
+          >Order</v-btn>
         </div>
 
         <ProductEditor
@@ -108,7 +115,7 @@
       />
 
       <ProcessAssignments
-        v-else
+        v-if="tab === 'processes'"
         v-model:product-id="productId"
         v-model:system-id="systemId"
         :dirty="dirty"
@@ -241,7 +248,7 @@
     products: { title: 'Products', text: 'Configure the products: their components, parameters and capability requirements.' },
     lines: { title: 'Production line', text: 'Place the modules round the planar table and lay out the shuttles\' routing.' },
     processes: { title: 'Process AASs', text: 'What ties a product\'s recipe to a line: which resource and skill does each step.' },
-    orders: { title: 'Order AASs', text: 'Write an order as an AAS of its own. To order and follow it on the line, use Orders.' },
+    orders: { title: 'Order AASs', text: 'Orders for the agents (MAS), each written as an AAS of its own. For the BT controller, use New order.' },
   }
   const heading = computed(() => props.section ? headings[props.section] ?? headings.products! : { title: 'Configurator', text: 'Configure products, arrange your line and place production orders.' })
   watch(() => props.section, next => {
