@@ -19,8 +19,6 @@ export const sections: Section[] = [
   { path: 'configure/lines', title: 'Production line', icon: 'mdi-floor-plan', group: 'configure' },
   { path: 'configure/processes', title: 'Process AASs', icon: 'mdi-link-variant', group: 'configure' },
   { path: 'new-order', title: 'New order', icon: 'mdi-clipboard-plus-outline', group: 'configure' },
-  // The agents' orders, until the order manager hands them theirs too.
-  { path: 'configure/orders', title: 'Order AASs', icon: 'mdi-clipboard-text-outline', group: 'configure' },
   // What the executors did to each unit and why, against the scheduler's plan (the execution trace, plan 4.15).
   { path: 'trace', title: 'Execution trace', icon: 'mdi-chart-timeline-variant', group: 'analyze' },
 ]

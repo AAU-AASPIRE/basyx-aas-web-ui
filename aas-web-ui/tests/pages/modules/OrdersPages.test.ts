@@ -78,6 +78,27 @@ describe('New order', () => {
     expect(older.wrapper.text()).not.toMatch(/it is planned when|is there already/)
     older.wrapper.unmount()
   })
+  it('gives an order to the agents where the order manager can, but not what they do not make', async () => {
+    const address = `/modules/production/new-order?product=${encodeURIComponent(VIAL)}`
+    const without = await open(NewOrder, address)
+    const items = (wrapper: any) => wrapper.findAllComponents({ name: 'VSelect' }).find((s: any) => s.props('label') === 'Controller').props('items')
+    expect(items(without.wrapper)[1]).toMatchObject({ value: 'mas', disabled: true })
+    without.wrapper.unmount()
+    answers.health = { status: 'ok', backend: 'bt-controller', orders: 2, controllers: ['bt', 'mas'] }
+    const { wrapper } = await open(NewOrder, address)
+    expect(items(wrapper)[1]).toMatchObject({ title: 'Agents (MAS)', disabled: false })
+    const select = (label: string) => wrapper.findAllComponents({ name: 'VSelect' }).find((s: any) => s.props('label') === label)!
+    select('Controller').vm.$emit('update:modelValue', 'mas')
+    select('Sampled units').vm.$emit('update:modelValue', 'Every')
+    await flushPromises()
+    expect(wrapper.text()).toContain('no sampled units')
+    select('Sampled units').vm.$emit('update:modelValue', 'All')
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(calls.find(c => c.method === 'POST')?.body).toMatchObject({ product: VIAL, controller: 'mas' })
+    wrapper.unmount()
+  })
 })
 
 describe('Orders', () => {
@@ -88,6 +109,15 @@ describe('Orders', () => {
     expect(wrapper.text()).not.toContain('Order0001')
     await press('Release')
     expect(calls.filter(c => c.method === 'POST').map(c => c.path)).toEqual(['orders/2/release'])
+    wrapper.unmount()
+  })
+  it('says who runs an order, and offers one for the agents neither the queue nor a recovery', async () => {
+    answers.orders = [order(1, 'Interrupted', { controller: 'mas' }), order(2, 'Checked', { controller: 'mas' })]
+    const { wrapper } = await open(Orders, '/modules/production/orders?order=2')
+    expect(wrapper.text()).toContain('Run by: Agents (MAS).')
+    expect(wrapper.findAll('button').map(b => b.text())).toEqual(expect.arrayContaining(['Release', 'Abort']))
+    expect(wrapper.findAll('button').some(b => b.text() === 'Queue')).toBe(false)
+    expect(wrapper.findComponent({ name: 'RecoveryPanel' }).exists()).toBe(false)
     wrapper.unmount()
   })
   it('opens the order the address names, also one that has ended', async () => {

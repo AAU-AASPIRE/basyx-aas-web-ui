@@ -1,6 +1,6 @@
 # The configurator
 
-The Production module's **Configure** pages: Products, Production line, Process AASs and Order AASs (`/modules/production/configure/…`). They are one component (`ConfigureSection.vue`), so drafts are kept when moving between them. No React runtime or additional drag library.
+The Production module's **Configure** pages: Products, Production line and Process AASs (`/modules/production/configure/…`). They are one component (`ConfigureSection.vue`), so drafts are kept when moving between them. No React runtime or additional drag library.
 
 ## Included in this first version
 
@@ -68,15 +68,7 @@ pnpm run type-check
 
 Drag operations update local drafts immediately, with edited model IDs tracked explicitly; full AAS document comparisons run at save time. Perimeter zones show valid/occupied hover feedback. Colors follow the active BaSyx Vuetify theme, with a dark physical magnet surface.
 
-## Orders
-
-The Order AASs page creates production requests using the original configurator's application-owned `production-order/1.0` contract. Select a saved product with a complete recipe, a saved line and a positive integer quantity. Review the request, then **Place order** to POST the OrderInformation submodel and ProductionOrder instance AAS, followed by readback. Existing orders appear in a searchable table with their stored status and an AAS inspection link. Canceling review returns to the form without publishing.
-
-OrderInformation contains Schema, OrderId, Name, Quantity (`xs:positiveInteger`), CreatedAt (`xs:dateTime`), Status (`Created`) and model references named Product, ProductionSystem, ProductionSequence and SystemComposition. The referenced product and line are reread before submission; changes require refreshing and reviewing again. Editing and uploading permissions apply. Save or discard configuration drafts before ordering.
-
-Orders reference mutable saved models, not immutable snapshots. This is the existing application's request contract, not an IDTA order template or OPC UA execution API. A production service must support this contract to consume requests; the UI neither starts equipment nor invents execution status.
-
-The browser check now covers order validation, publishing/readback, repository refresh and narrow-screen layout with all writes intercepted. Unit coverage is in `tests/pages/configuratorOrders.test.ts` and the repository tests.
+Orders are placed under New order and followed under Orders ([orders](../orders/README.md)).
 
 Adding product components uses a three-step wizard: name and representation, quantity and unit, then parent placement with a summary. Back retains the entered values; Cancel discards the wizard without changing the AAS. Existing component details remain directly editable, including linked quantity parameters. Components enter the local product draft only on **Add to assembly**, and are published through **Review and save**.
 

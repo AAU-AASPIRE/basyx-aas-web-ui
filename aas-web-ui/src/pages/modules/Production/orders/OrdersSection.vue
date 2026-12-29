@@ -115,7 +115,7 @@
             >Release</v-btn>
 
             <v-btn
-              v-if="current.state === 'Checked'"
+              v-if="current.state === 'Checked' && current.controller !== 'mas'"
               :disabled="busy !== undefined"
               size="small"
               title="It runs when its turn comes, once the line is ready for it"
@@ -174,6 +174,7 @@
           <div class="text-body-medium mb-3">
             {{ current.quantity }} × {{ productName(current.product) }}, {{ current.sampled }} sampled ({{ samplingText(current.sampling) }})<template v-if="current.priority">, priority {{ current.priority }}</template><template v-if="current.due">, due {{ when(current.due) }}</template>.
             Done when {{ goalText(current.goal) }}.
+            <template v-if="current.controller">Run by: {{ controllerName[current.controller] }}.</template>
             <template v-if="current.configuration">On the layout {{ configurationList?.find(item => item.id === current!.configuration)?.name ?? shortName(current.configuration) }}.</template>
           </div>
 
@@ -215,7 +216,14 @@
             <div v-if="current.state === 'ChangingOver'" class="text-body-medium mt-1">The operator's page has these steps.</div>
           </div>
 
-          <RecoveryPanel :key="current.number" :allowed="idle" :order="current" @changed="load" />
+          <RecoveryPanel
+            v-if="current.controller !== 'mas'"
+            :key="current.number"
+            :allowed="idle"
+            :order="current"
+            @changed="load"
+          />
+
           <DeviationsPanel :order="current" @changed="load" />
 
           <v-row>
@@ -299,7 +307,7 @@
   import { openDeviations } from './deviations'
   import DeviationsPanel from './DeviationsPanel.vue'
   import * as api from './orders'
-  import { ACTIVE, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, toCome, traceRange, unitColor, when, WORKING } from './orders'
+  import { ACTIVE, controllerName, done, ENDED, goalText, ran, samplingText, shortName, stateColor, stateIcon, toCome, traceRange, unitColor, when, WORKING } from './orders'
   import QueuePanel from './QueuePanel.vue'
   import { recovering } from './recovery'
   import RecoveryPanel from './RecoveryPanel.vue'

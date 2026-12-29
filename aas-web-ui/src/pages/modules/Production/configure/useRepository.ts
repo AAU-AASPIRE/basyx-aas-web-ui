@@ -158,18 +158,6 @@ export function useRepository () {
       }
     }
   }
-  async function checkOrderReferences (model: Model, baselines: Model[]) {
-    const order = submodel(model, 'OrderInformation')
-    if (order) {
-      for (const name of ['Product', 'ProductionSystem']) {
-        const id = field(order, name)?.value?.keys?.[0]?.value
-        const baseline = baselines.find(model => model.shell.id === id)
-        if (!baseline || canonical(await load(id)) !== canonical(baseline)) {
-          throw new Error('The order product or line changed in the repository. Reload and review before placing the order.')
-        }
-      }
-    }
-  }
   const historyEndpoint = `${import.meta.env.BASE_URL}api/configurator/coordinates`
   async function historyEnabled (): Promise<boolean> {
     const result = await getRequest(`${historyEndpoint}/status`, 'checking coordinate history', true, undefined, { suppressStatuses: [404] })
@@ -240,7 +228,6 @@ export function useRepository () {
         if (usesSubmodelSuperpath(infrastructure.getSelectedInfrastructure)) {
           throw new Error('Creating AASs currently requires a separate submodel repository endpoint.')
         }
-        await checkOrderReferences(item.model, baselines)
         const endpoints = [await getAasEndpointById(item.model.shell.id), ...item.model.submodels.map(sm => getSmEndpointById(sm.id, item.model.shell.id))]
         for (const endpoint of endpoints) {
           const result = await getRequest(endpoint, 'checking new identifiers', true, undefined, { suppressStatuses: [404] })

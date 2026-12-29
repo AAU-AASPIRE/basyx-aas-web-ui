@@ -77,7 +77,7 @@
               v-model="controller"
               class="mt-3"
               density="compact"
-              hint="Orders for the agents are still written under Order AASs"
+              :hint="controller === 'mas' ? 'Each unit finds its modules itself; the agents make every unit, sampled ones not yet' : 'Each unit follows a behaviour tree made from its process'"
               :item-props="item => ({ title: item.title, disabled: item.disabled })"
               :items="controllers"
               label="Controller"
@@ -199,7 +199,7 @@
                   <v-select
                     v-model="form.target"
                     density="compact"
-                    hint="bt-controller runs 'every unit ended' only"
+                    hint="Both controllers run 'every unit ended' only, for now"
                     :items="[{ title: 'Every unit ended (rejects count)', value: 'AllUnitsEnded' }, { title: 'As many delivered as ordered', value: 'GoodUnits' }]"
                     label="Done when"
                     persistent-hint
@@ -263,7 +263,7 @@
 </template>
 
 <script setup lang="ts">
-  import type { Product } from './orders'
+  import type { Controller, Product } from './orders'
   import type { Configuration } from '@/composables/OrderManager'
   import { useRoute, useRouter } from 'vue-router'
   import * as line from '@/composables/OrderManager'
@@ -279,9 +279,9 @@
     { title: 'Every n-th unit', value: 'Every' },
     { title: 'A share of the units', value: 'Rate' },
   ]
-  // The agents take their orders another way until the order manager can hand them one.
-  const controllers = [{ title: 'BT controller', value: 'bt', disabled: false }, { title: 'Agents (MAS): not yet', value: 'mas', disabled: true }]
-  const controller = ref('bt')
+  const known = ref<Controller[]>(['bt']) // whom the order manager can give an order
+  const controllers = computed(() => (['bt', 'mas'] as const).map(value => ({ title: known.value.includes(value) ? api.controllerName[value] : `${api.controllerName[value]}: not set up`, value, disabled: !known.value.includes(value) })))
+  const controller = ref<Controller>('bt')
 
   const productList = ref<Product[]>([])
   const configurationList = ref<Configuration[]>() // none where the order manager is older and has none
@@ -313,6 +313,9 @@
     if (f.maxReject !== '' && !(Number(f.maxReject) >= 0 && Number(f.maxReject) <= 100)) {
       return 'The rejects allowed are between 0 and 100 %.'
     }
+    if (controller.value === 'mas' && (f.kind !== 'All' || f.target === 'GoodUnits')) {
+      return 'The agents make every unit alike, until every one ended: no sampled units, and the goal \'every unit ended\'.'
+    }
     return ''
   })
 
@@ -323,6 +326,7 @@
       unreachable.value = ''
       // Each shown as it comes: the modules' amounts take the longest.
       await Promise.all([
+        api.health().then(found => known.value = found.controllers ?? ['bt'], () => {}),
         line.configurations().then(found => configurationList.value = found, () => configurationList.value = undefined),
         line.modules().then(found => lineName.value = found.line ? shortName(found.line) : '', () => lineName.value = ''),
       ])
@@ -370,6 +374,7 @@
         goal: { target: f.target, max_reject_rate: f.maxReject === '' ? null : Number(f.maxReject) / 100, objective: f.objective },
         ...(f.due ? { due: new Date(f.due).toISOString() } : {}),
         ...(f.configuration ? { configuration: f.configuration } : {}),
+        ...(controller.value === 'bt' ? {} : { controller: controller.value }), // (an older order manager does not know the word)
       })
       await router.push({ path: `${BASE}/orders`, query: { ...route.query, order: String(placed.number) } })
     } catch (error_) {

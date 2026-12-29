@@ -1,7 +1,6 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { canonical, clone, newProduct, properties, setParameter } from '../../src/pages/modules/Production/configure/model'
-import { createOrder } from '../../src/pages/modules/Production/configure/orders'
 import { useRepository } from '../../src/pages/modules/Production/configure/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as string[], failAfter: Infinity, editing: true }))
@@ -82,18 +81,9 @@ describe('Configurator repository writes', () => {
   })
 })
 
-it('publishes and reads back without registry descriptors, only while its referenced models still match the reviewed versions', async () => {
-  const product = seed()
-  const system = clone(product)
-  system.shell.id = 'urn:line'
-  state.documents.set(`shell/${system.shell.id}`, clone(system.shell))
-  const order = createOrder({ name: 'Test run', quantity: '10', product, system })
-  const saved = await useRepository().save([order], [product, system], true)
-  expect(saved[0]!.shell.id).toBe(order.shell.id)
-  expect(state.writes).toHaveLength(2)
-  state.writes = []
-  state.documents.get(`shell/${product.shell.id}`).idShort = 'Changed'
-  const second = createOrder({ name: 'Second run', quantity: '20', product, system })
-  await expect(useRepository().save([second], [product, system], true)).rejects.toThrow('changed in the repository')
-  expect(state.writes).toHaveLength(0)
+it('publishes and reads back without registry descriptors', async () => {
+  const created = newProduct('vial', 'New', 'urn:new')
+  const saved = await useRepository().save([created], [], true)
+  expect(saved[0]!.shell.id).toBe('urn:new')
+  expect(state.writes).toHaveLength(created.submodels.length + 1)
 })

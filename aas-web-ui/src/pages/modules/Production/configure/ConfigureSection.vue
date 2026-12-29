@@ -55,6 +55,14 @@
 
           <v-btn
             :disabled="!product || dirty || working"
+            prepend-icon="mdi-chart-timeline"
+            title="Simulate the line making it, and look for a good layout"
+            :to="product && { path: '/modules/production/live/simulation', query: { ...$route.query, product: product.shell.id } }"
+            variant="text"
+          >Find a layout</v-btn>
+
+          <v-btn
+            :disabled="!product || dirty || working"
             prepend-icon="mdi-clipboard-plus-outline"
             :to="product && { path: '/modules/production/new-order', query: { ...$route.query, product: product.shell.id } }"
             variant="text"
@@ -102,17 +110,6 @@
         <SavedLayouts />
       </template>
 
-      <OrdersPanel
-        v-else-if="tab === 'orders'"
-        :disabled="working || dirty || needsReload || !editable || !environment.getAllowUploading"
-        :draft-ids="editedIds"
-        :models="models"
-        @cancel="cancel"
-        @create="addOrder"
-        @inspect="inspect"
-        @release="release"
-      />
-
       <SharedProcesses v-if="tab === 'processes'" />
 
       <ProcessAssignments
@@ -155,20 +152,14 @@
       </v-dialog>
 
       <v-dialog v-model="review" max-width="640" :persistent="working">
-        <v-card :title="orderDraft ? 'Place production order' : 'Publish AAS changes'">
-          <v-card-text><div v-if="orderDraft" class="mb-4 pa-4 bg-surface-light rounded-lg">
-                         <div class="text-title-medium">{{ orderDetails(orderDraft!).name }}</div>
-                         <p class="mt-2">{{ orderDetails(orderDraft!).quantity }} units of {{ label(models.find(item => item.shell.id === orderDetails(orderDraft!).productId)?.shell) }}</p>
-                         <p>Line: {{ label(models.find(item => item.shell.id === orderDetails(orderDraft!).systemId)?.shell) }}</p>
-                         <p class="text-body-small mt-3">The order will be saved with status Created. Equipment execution is handled separately.</p>
-                       </div>
-
-            <p v-else class="mb-3">{{ changed.length }} AAS model(s) will be updated in the selected infrastructure. Changes to module placement are shared by every line referencing that resource.</p>
+        <v-card title="Publish AAS changes">
+          <v-card-text>
+            <p class="mb-3">{{ changed.length }} AAS model(s) will be updated in the selected infrastructure. Changes to module placement are shared by every line referencing that resource.</p>
             <v-list-item v-for="model in changed" :key="model.shell.id" :subtitle="model.shell.id" :title="label(model.shell)" />
             <p class="mt-3 text-body-small">Existing recipe and skill documents are preserved. Product or line changes may require revalidation of Process AAS bindings. Saving does not deploy or run the equipment.</p>
           </v-card-text>
 
-          <v-card-actions><v-btn :disabled="working" @click="cancelReview">Cancel</v-btn><v-spacer /><v-btn color="primary" :loading="working" @click="save">{{ orderDraft ? 'Place order' : 'Save and read back' }}</v-btn></v-card-actions>
+          <v-card-actions><v-btn :disabled="working" @click="review = false">Cancel</v-btn><v-spacer /><v-btn color="primary" :loading="working" @click="save">Save and read back</v-btn></v-card-actions>
         </v-card>
       </v-dialog>
     </ModulePage>
@@ -186,14 +177,12 @@
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
-  import { cancelOrder, orderDetails, releaseOrder } from './orders'
-  import OrdersPanel from './OrdersPanel.vue'
   import ProcessAssignments from './ProcessAssignments.vue'
   import ProductEditor from './ProductEditor.vue'
   import { useRepository } from './useRepository'
   import { uuid } from './uuid'
   const route = useRoute()
-  /** What is shown, chosen in the sidebar: products, lines, processes or orders. */
+  /** What is shown, chosen in the sidebar: products, lines or processes. */
   const tab = computed(() => String(route.params.section ?? 'products'))
   const repository = useRepository()
   const environment = useEnvStore()
@@ -225,7 +214,6 @@
   const product = computed(() => products.value.find(model => model.shell.id === productId.value))
   const system = computed(() => systems.value.find(model => model.shell.id === systemId.value))
   const changed = computed(() => models.value.filter(model => editedIds.value.has(model.shell.id)))
-  const orderDraft = computed(() => changed.value.length === 1 && submodel(changed.value[0]!, 'OrderInformation') ? changed.value[0] : undefined)
   function markChanged (...ids: string[]) {
     for (const id of ids) editedIds.value.add(id)
   }
@@ -239,18 +227,11 @@
     systemId.value = model.shell.id
     markChanged(model.shell.id)
   }
-  function addOrder (model: Model) {
-    if (working.value || dirty.value || !editable.value || !environment.getAllowUploading) return
-    models.value.push(model)
-    markChanged(model.shell.id)
-    review.value = true
-  }
   const dirty = computed(() => changed.value.length > 0)
   const headings: Record<string, { title: string, text: string }> = {
     products: { title: 'Products', text: 'Configure the products: their components, parameters and capability requirements.' },
     lines: { title: 'Production line', text: 'Place the modules round the planar table and lay out the shuttles\' routing.' },
     processes: { title: 'Process AASs', text: 'What ties a product\'s recipe to a line: which resource and skill does each step.' },
-    orders: { title: 'Order AASs', text: 'Orders for the agents (MAS), each written as an AAS of its own. For the BT controller, use New order.' },
   }
   const heading = computed(() => headings[tab.value] ?? headings.products!)
   /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
@@ -259,7 +240,6 @@
     products: ['Product'],
     lines: ['System', 'Module', 'Component'], // the shuttles: where they hold the unit
     processes: ['Process', 'Product', 'System'],
-    orders: ['Product', 'System', 'Order'],
   }
   const kindsOf = (section: string) => SECTION_KINDS[section] ?? [...new Set(Object.values(SECTION_KINDS).flat())]
   const loadedKinds = new Set<string>()
@@ -305,25 +285,6 @@
     const missing = kindsOf(tab.value).filter(name => !loadedKinds.has(name))
     if (missing.length > 0 && !busy.value && !error.value) void more(missing)
   }
-  /** The orders' statuses as the line's agents write them (in production, completed), while they are shown. */
-  async function followOrders () {
-    if (tab.value !== 'orders' || working.value || dirty.value || needsReload.value || document.hidden) return
-    const ticket = generation
-    try {
-      const result = await repository.catalog({ kinds: ['Order'] })
-      if (ticket !== generation || working.value || dirty.value) return
-      for (const model of result.models.filter(item => submodel(item, 'OrderInformation'))) {
-        const known = baselines.value.some(old => old.shell.id === model.shell.id)
-        models.value = known ? models.value.map(old => old.shell.id === model.shell.id ? clone(model) : old) : [...models.value, clone(model)]
-        baselines.value = [...baselines.value.filter(old => old.shell.id !== model.shell.id), model]
-      }
-    } catch {
-      // the server away for a moment: read again at the next turn
-    }
-  }
-  const ORDERS_MS = 5000
-  const ordersTimer = setInterval(() => void followOrders(), ORDERS_MS)
-  onBeforeUnmount(() => clearInterval(ordersTimer))
   async function refresh () {
     const ticket = ++generation
     busy.value = true
@@ -368,14 +329,6 @@
     } catch (error_) {
       error.value = String(error_)
     }
-  }
-  function cancelReview () {
-    if (orderDraft.value) {
-      const id = orderDraft.value.shell.id
-      models.value = models.value.filter(model => model.shell.id !== id)
-      editedIds.value.delete(id)
-    }
-    review.value = false
   }
   async function save () {
     const ticket = generation
@@ -422,33 +375,6 @@
         error.value = String(error_)
         needsReload.value = true
       }
-    } finally {
-      if (ticket === generation) busy.value = false
-    }
-  }
-  /** An order released: its Status written (Released) and read back; the line's agents take it from there. */
-  function release (model: Model) {
-    return changeOrder(model, releaseOrder, name => `Released ${name}: the line's agents produce it once the line is started (Live, Start).`)
-  }
-  /** An order cancelled, unless the agents took it meanwhile (then it is not saved, and the page says so). */
-  function cancel (model: Model) {
-    return changeOrder(model, cancelOrder, name => `Cancelled ${name}: the line's agents leave it.`)
-  }
-  async function changeOrder (model: Model, change: (model: Model) => Model, said: (name: string) => string) {
-    if (working.value || dirty.value || !editable.value) return
-    const ticket = generation
-    busy.value = true
-    notice.value = ''
-    error.value = ''
-    try {
-      const baseline = baselines.value.find(old => old.shell.id === model.shell.id) ?? model
-      const [saved] = await repository.save([change(clone(baseline))], [clone(baseline)])
-      if (ticket !== generation || !saved) return
-      replace(clone(saved))
-      baselines.value = [...baselines.value.filter(old => old.shell.id !== saved.shell.id), clone(saved)]
-      notice.value = said(orderDetails(saved).name)
-    } catch (error_) {
-      if (ticket === generation) error.value = String(error_)
     } finally {
       if (ticket === generation) busy.value = false
     }

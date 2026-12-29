@@ -40,7 +40,11 @@ export interface Order {
   configuration?: string | null
   position?: number | null
   changeover?: Changeover
+  controller?: Controller // none from an order manager of before them
 }
+/** Who runs an order (plan D96): bt-controller, or the agents. */
+export type Controller = 'bt' | 'mas'
+export const controllerName: Record<Controller, string> = { bt: 'BT controller', mas: 'Agents (MAS)' }
 export interface Product { id: string, idShort: string, name: string }
 
 /** Whether the order ran, so that the executor traced it (its Order AAS declares where: Variables/Log). */
@@ -61,8 +65,8 @@ export function traceRange (order: Order, now = Date.now()): '-1h' | '-1d' | '-7
   }
   return age < 7 * 24 * hour ? '-7d' : '-30d'
 }
-export interface Health { status: string, backend: string, aas_server?: string, orders: number }
-export interface OrderRequest { product: string, quantity: number, due?: string, priority?: number, instances?: number, sampling?: Partial<Sampling>, goal?: Partial<Goal>, configuration?: string }
+export interface Health { status: string, backend: string, aas_server?: string, orders: number, controllers?: Controller[] }
+export interface OrderRequest { product: string, quantity: number, due?: string, priority?: number, instances?: number, sampling?: Partial<Sampling>, goal?: Partial<Goal>, configuration?: string, controller?: Controller }
 
 export const health = () => call<Health>('GET', 'health')
 export const products = () => call<Product[]>('GET', 'products')

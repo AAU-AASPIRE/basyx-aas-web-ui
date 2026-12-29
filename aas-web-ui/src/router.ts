@@ -196,6 +196,7 @@ const staticRoutes: Array<RouteRecordRaw> = [
   { path: '/modules/processsequence', redirect: '/modules/production/process' },
   { path: '/modules/processsequencebpmn', redirect: '/modules/production/process' },
   { path: '/modules/orders', redirect: '/modules/production/orders' },
+  { path: '/modules/production/configure/orders', redirect: '/modules/production/new-order' }, // the agents' orders had a page of their own
   { path: '/modules/operator', redirect: '/modules/production/operator' },
   { path: '/modules/configurator', redirect: '/modules/production/configure/products' },
   { path: '/modules/executiontrace', redirect: '/modules/production/trace' },
