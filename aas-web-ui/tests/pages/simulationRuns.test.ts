@@ -16,6 +16,7 @@ vi.mock('../../src/pages/modules/Production/simulation/pool', () => ({
 vi.mock('../../src/pages/modules/Production/useLine', () => ({
   useLine: () => ({ models: shallowRef([]), modules: shallowRef([]), geometry: shallowRef(), table: shallowRef(), line: shallowRef(), members: shallowRef(new Set()), loading: shallowRef(false), refresh: () => {} }),
 }))
+vi.mock('../../src/pages/modules/Production/configure/useRepository', () => ({ useRepository: () => ({}) }))
 vi.mock('@/store/InfrastructureStore', () => ({ useInfrastructureStore: () => ({ getAASRepoURL: 'http://lab:8081' }) }))
 
 /** The runs are computed here, in the test's own thread: on a busy computer that takes a while. */

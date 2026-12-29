@@ -1,21 +1,24 @@
 import type { Kind, LineConfig, LineModule, Place, Policy } from './engine/config'
 import type { Engine, Found, Job, Measure, Outcome, Real, Stat } from './engine/experiment'
 import type { RunResult } from './engine/run'
+import type { MadeProduct } from './product'
 import type { Shadow } from './shadow'
 import type { RealLine } from './useRealLine'
 import type { Drag, Shown, View } from './view'
 import type { InjectionKey } from 'vue'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { inStorage, kind, label, pose } from '../configure/model'
+import { inStorage, kind, label, pose, submodel } from '../configure/model'
+import { useRepository } from '../configure/useRepository'
 import { moduleKind } from '../frames'
 import { liveEndpoints } from '../live'
 import { useLine } from '../useLine'
 import { createAgents } from './agents'
-import { KINDS, labLine, lacks, moduleNames, MOST_SHUTTLES, parseLine, PLACE_NAMES, POLICIES } from './engine/config'
+import { KINDS, labLine, lacks, moduleNames, MOST_SHUTTLES, parseLine, PLACE_NAMES, POLICIES, RECIPE } from './engine/config'
 import { against, cost, gather, search, ways } from './engine/experiment'
 import { lowerFirst } from './format'
 import { lineFromAas } from './fromAas'
 import { createPool, Dropped } from './pool'
+import { madeProduct } from './product'
 import { modulesOf } from './realLine'
 import { createTracks } from './tracks'
 import { createField, followAll } from './useField'
@@ -102,7 +105,7 @@ function whatIfs (line: LineConfig): { text: string, config: LineConfig, use: bo
       config.shuttles--
     })
   }
-  for (const kind of line.recipe) {
+  for (const kind of new Set(line.recipe)) {
     const { name, time } = KINDS[kind]
     if (free) {
       add(`Another ${name.toLowerCase()} module at ${free}`, config => {
@@ -206,6 +209,43 @@ function createSimulation () {
     selected.value = undefined
     say(config.name)
   }
+  // The product the line makes ---------------------------------------------------------------------------------------------
+
+  const repository = useRepository()
+  /** The products on the AAS server, once somebody asks for them. */
+  const products = shallowRef<MadeProduct[]>()
+  async function readProducts () {
+    const { models } = await repository.overview({ ProductionSequence: '' })
+    products.value = models.filter(model => kind(model) === 'Product' && submodel(model, 'ProductionSequence')).map(model => madeProduct(model))
+  }
+  /** The line makes the product with this AAS id: its steps, as its AAS has them now. Without one, the steps are chosen here. */
+  async function makes (id?: string) {
+    if (!id) {
+      change(next => {
+        delete next.product
+        next.recipe = RECIPE.filter(step => next.recipe.includes(step))
+      })
+      return
+    }
+    try {
+      await readProducts()
+    } catch (error) {
+      say(`The products could not be read: ${error instanceof Error ? error.message : String(error)}`, true)
+      return
+    }
+    const product = products.value!.find(product => product.id === id)
+    if (!product || product.recipe.length === 0) {
+      say(product ? `${product.name} has no step that the simulation knows` : 'The AAS server has no such product with a process sequence', true)
+      return
+    }
+    change(next => {
+      next.product = { id, name: product.name }
+      next.recipe = [...product.recipe]
+    }, product.left.length > 0 ? `${product.name}, without what the simulation does not know: ${product.left.join(', ')}` : `The line makes ${product.name}`)
+  }
+  /** What the line makes, for another line that is to make the same. */
+  const making = () => line.value.product ? { product: line.value.product, recipe: line.value.recipe } : {}
+
   function undo () {
     const before = past.value.at(-1)
     if (before && !live.running.value) {
@@ -764,7 +804,7 @@ function createSimulation () {
       say(`${result.problem}.`, true)
       return
     }
-    use(result.config)
+    use({ ...result.config, ...making() })
     const says = [`${result.config.modules.length} modules and ${result.config.shuttles} shuttles as the AASs have them`]
     if (result.left.length > 0) {
       says.push(`At none of the places: ${result.left.join(', ')}`)
@@ -865,6 +905,7 @@ function createSimulation () {
   })
 
   return {
+    products, readProducts, makes, making,
     line, past, selected, view, said, hint, names, freePlaces, say, change, rename, use, undo, addModule, changeModule, moveModule, removeModule, over, drop,
     engine, engineFor, service, findService, running, trouble, ran, simulate, rest,
     played, playedBy, growing, problems, outcome, quick, ideas, useIdea,

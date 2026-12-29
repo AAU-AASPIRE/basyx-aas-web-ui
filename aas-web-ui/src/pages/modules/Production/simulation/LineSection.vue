@@ -36,7 +36,7 @@
 
       <template v-else>
         <v-btn :disabled="past.length === 0 || live.running.value" prepend-icon="mdi-undo" variant="text" @click="undo">Undo</v-btn>
-        <v-btn :disabled="live.running.value" prepend-icon="mdi-flask-outline" variant="text" @click="use(labLine())">The lab's line</v-btn>
+        <v-btn :disabled="live.running.value" prepend-icon="mdi-flask-outline" variant="text" @click="use({ ...labLine(), ...making() })">The lab's line</v-btn>
 
         <v-btn
           :disabled="live.running.value"
@@ -148,7 +148,7 @@
             icon="mdi-clipboard-plus-outline"
             size="small"
             title="Order on this layout"
-            :to="{ path: `${BASE}/new-order`, query: { ...route.query, configuration: keptLayout } }"
+            :to="{ path: `${BASE}/new-order`, query: { ...route.query, configuration: keptLayout, ...(line.product && { product: line.product.id }) } }"
             variant="text"
           />
 
@@ -224,7 +224,7 @@
   import { labLine, parseLine } from './engine/config'
   import { provideSimulation } from './useSimulation'
 
-  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing, realLine } = provideSimulation()
+  const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, makes, making, shadowing, realLine } = provideSimulation()
   const { lines, line: chosen, lineId, error, refresh } = useLine()
 
   // The live view and the simulation are one page with a switch, and an address each: the picture, and a run in it, stay through the change.
@@ -312,7 +312,14 @@
       }
     }
   }
-  onMounted(() => window.addEventListener('keydown', onKey))
+  onMounted(() => {
+    window.addEventListener('keydown', onKey)
+    const { product, ...rest } = route.query // from the product's page: a layout is looked for it
+    if (product) {
+      void router.replace({ path: route.path, query: rest })
+      void makes(String(product))
+    }
+  })
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 

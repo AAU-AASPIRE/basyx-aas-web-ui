@@ -164,6 +164,27 @@
         />
 
         <v-select
+          class="mb-3"
+          clearable
+          density="compact"
+          :hint="line.product ? `Its steps: ${line.recipe.map(kind => KINDS[kind].name.toLowerCase()).join(', ')}` : ''"
+          item-title="name"
+          item-value="id"
+          :items="products ?? (line.product ? [line.product] : [])"
+          label="Product"
+          :loading="readingProducts"
+          :model-value="line.product?.id ?? null"
+          no-data-text="No products on the AAS server"
+          persistent-hint
+          persistent-placeholder
+          placeholder="Any vial with the steps below"
+          variant="outlined"
+          @update:menu="$event && showProducts()"
+          @update:model-value="makes($event ?? undefined)"
+        />
+
+        <v-select
+          v-if="!line.product"
           density="compact"
           hide-details
           :items="RECIPE.map(kind => ({ value: kind, title: KINDS[kind].name }))"
@@ -283,7 +304,13 @@
   import AmountField from './AmountField.vue'
 
   /** All that the line on the table is made of and how it goes: its modules in a row each, and what the whole line has. */
-  const { line, names, selected, freePlaces, change, changeModule, moveModule, removeModule, field, followed, fieldLacks, services, tracks, live } = useSimulation()
+  const { line, names, selected, freePlaces, change, changeModule, moveModule, removeModule, field, followed, fieldLacks, services, tracks, live, products, readProducts, makes, say } = useSimulation()
+  const readingProducts = ref(false)
+  async function showProducts () {
+    readingProducts.value = true
+    await readProducts().catch(error => say(`The products could not be read: ${(error as Error).message}`, true))
+    readingProducts.value = false
+  }
   watch(() => line.value.modules.some(({ source }) => source), some => {
     followed.value ||= some
   }, { immediate: true })

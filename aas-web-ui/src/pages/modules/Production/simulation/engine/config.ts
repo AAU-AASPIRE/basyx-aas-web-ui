@@ -75,6 +75,8 @@ export interface LineModule { kind: Kind, place: Place, time?: StepTime, faultEv
 
 export interface LineConfig {
   name: string
+  /** The product it makes (its AAS), whose steps ``recipe`` has then; none: the steps were chosen here. */
+  product?: { id: string, name: string }
   modules: LineModule[]
   shuttles: number
   vials: number
@@ -145,7 +147,7 @@ export function lacks (config: Pick<LineConfig, 'modules' | 'recipe'>): string[]
     return ['The vial has no steps']
   }
   const kinds = new Set(config.modules.map(module => module.kind))
-  return config.recipe.filter(kind => !kinds.has(kind)).map(kind => `No module does ${KINDS[kind].name.toLowerCase()}`)
+  return [...new Set(config.recipe)].filter(kind => !kinds.has(kind)).map(kind => `No module does ${KINDS[kind].name.toLowerCase()}`)
 }
 
 const within = (value: unknown, least: number, most: number) => typeof value === 'number' && value >= least && value <= most
@@ -158,6 +160,7 @@ export function parseLine (found: any): LineConfig | undefined {
     && within(module.faultEvery ?? 0, 0, 10_000) && within(module.repair ?? 60, 1, 3600)
     && ['undefined', 'string'].includes(typeof module.aas) && (!module.source || (module.aas && ['shadow', 'real'].includes(module.source))))
   return modules && new Set(line.modules.map(module => module.place)).size === line.modules.length
+    && (!line.product || (typeof line.product.id === 'string' && typeof line.product.name === 'string'))
     && Array.isArray(line.recipe) && line.recipe.every(kind => kind in KINDS)
     && Number.isInteger(line.shuttles) && within(line.shuttles, 1, MOST_SHUTTLES) && Number.isInteger(line.vials) && within(line.vials, 1, 200)
     && within(line.load, 0, 60) && within(line.unload, 0, 60) && within(line.reject, 0, 1) && within(line.short, 0, 1)

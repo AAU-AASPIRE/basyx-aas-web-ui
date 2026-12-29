@@ -24,7 +24,7 @@ function stocks (line: LineConfig) {
 
 /** A line as the service takes it. Only a ``live`` run has to do with real modules. */
 export function lineRequest (line: LineConfig, live = false) {
-  const { modules, recipe, shuttles, vials, load, unload, reject, short, pieces, control, policy, rule, lookAhead, network, motion } = line
+  const { modules, product, recipe, shuttles, vials, load, unload, reject, short, pieces, control, policy, rule, lookAhead, network, motion } = line
   const names = moduleNames(modules)
   const { answers, orders, think, loss } = NETWORKS[network]
   const { speed, accel, turnSpeed, turnAccel, overhead } = { ...MOTION, ...motion }
@@ -34,6 +34,7 @@ export function lineRequest (line: LineConfig, live = false) {
       return { id: names[i]!, kind, dock: dockOf(kind, place), seconds: mean, spread, faultEvery, repair, ...(live && source && { source, aas }) }
     }),
     recipe,
+    ...(product && { product: product.id }), // the scheduler goes by the process of its newest order
     shuttles,
     vials,
     load,
