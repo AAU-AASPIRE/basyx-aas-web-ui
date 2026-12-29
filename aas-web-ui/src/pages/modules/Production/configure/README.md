@@ -1,6 +1,6 @@
-# Configurator module
+# The configurator
 
-Open **Configurator** from the module selector, or `/modules/configurator`. This is a native Vue/Vuetify module discovered by the existing module router; it needs no React runtime or additional drag library.
+The Production module's **Configure** pages: Products, Production line, Process AASs and Order AASs (`/modules/production/configure/…`). They are one component (`ConfigureSection.vue`), so drafts are kept when moving between them. No React runtime or additional drag library.
 
 ## Included in this first version
 
@@ -10,13 +10,13 @@ Open **Configurator** from the module selector, or `/modules/configurator`. This
 - Shuttle routing for the planar controller's line mode: lanes, turn spots and the idle area, kept in the line's AAS (below).
 - Composition references remain in Hierarchical Structures. Placement changes X/Y/Yaw and RelativeTo in each resource's ModuleBase. Saving targets that coordinate element rather than overwriting the Variables submodel containing live data. Unknown/unresolved members are retained.
 - Process AAS assignment browsing and a link to the existing Process Sequence editor. Product recipe authoring remains there; this module does not migrate sequence documents or rewrite Process bindings.
-- **Write a Process AAS** (Process assignments tab): the skill service (iec61499-mgmt-py's `modreg serve`, `POST /process/<product>`) builds the product's Process AAS on the selected line from the bindings the Process Sequence editor saved in the recipe, with the plan check's result as its Validation, and publishes it; the catalog is read again. The service's address is the one set in the Process Sequence editor.
+- **Write a Process AAS** (the Process AASs page): the skill service (iec61499-mgmt-py's `modreg serve`, `POST /process/<product>`) builds the product's Process AAS on the selected line from the bindings the Process Sequence editor saved in the recipe, with the plan check's result as its Validation, and publishes it; the catalog is read again. The service's address is the one set in the Process Sequence editor.
 
 ## The planar table and shuttle routing
 
 **The table is read, never written.** The board is drawn from the planar table's AAS as `modreg` describes it from the planar controller, which reads it from the PMC: the frame from the table's `Parameters` (`Columns`, `Rows`, `FlywaySize`, as the PMC is set up) and the flyways that are there from its `Variables/Measurements/Coordinates` (`Flyway_<c>_<r>`). A position of the frame without a flyway is shown as such (on the Modules board, a lighter square). A table AAS from before the frame was added is drawn as before, its frame ending at the outermost flyways.
 
-**Shuttle routing** (Production lines, the second view of the board) lays out the planar controller's line mode for the selected line: lanes the shuttles travel on (one-way or two-way), turn spots (where they turn: a flyway's centre, or where four flyways meet; a shuttle turns on the one nearest to it and waits there while another turns) and the idle area (the loading queue, the loading position first). Click slot centres to draw a lane (a corner is added between clicks not in line; click its first slot again to close a loop), a flyway's centre or a corner where four flyways meet to toggle a turn spot, slots in queue order for the idle area. The routing is checked as the controller checks it at its Reset (slot centres on flyways, along rows and columns, no missing flyway crossed, every lane slot leading to every other, a lane slot under every turn spot) and the problems are listed, with a warning when the idle area has fewer slots than the table has shuttles.
+**Shuttle routing** (Production line, the second view of the board) lays out the planar controller's line mode for the selected line: lanes the shuttles travel on (one-way or two-way), turn spots (where they turn: a flyway's centre, or where four flyways meet; a shuttle turns on the one nearest to it and waits there while another turns) and the idle area (the loading queue, the loading position first). Click slot centres to draw a lane (a corner is added between clicks not in line; click its first slot again to close a loop), a flyway's centre or a corner where four flyways meet to toggle a turn spot, slots in queue order for the idle area. The routing is checked as the controller checks it at its Reset (slot centres on flyways, along rows and columns, no missing flyway crossed, every lane slot leading to every other, a lane slot under every turn spot) and the problems are listed, with a warning when the idle area has fewer slots than the table has shuttles.
 
 The routing is the line's, not the planar table's (`modreg` writes the table's AAS again from the controller): it is saved in the line's `Parameters` submodel (ARSO Parameters, created with the first routing) as the collection `PlanarRouting`:
 
@@ -40,7 +40,7 @@ Where a person puts a shuttle on the line or takes it out (D66 (4)), drawn on th
 
 ## Repository behavior
 
-Uses configured infrastructure, authenticated request handling, and `allow-editing` / `allow-uploading` feature controls. No hardcoded repository URL in application code. All changes are drafts until **Review and save**. New products use POST with identifier preflight. Existing models are reread and compared to baselines before writing. Only changed documents are saved, followed by readback. This is optimistic conflict detection, not an atomic transaction: a repository write failure reports partial progress and requires reload. Leaving a dirty module prompts before discarding drafts.
+Uses configured infrastructure, authenticated request handling, and `allow-editing` / `allow-uploading` feature controls. No hardcoded repository URL in application code. All changes are drafts until **Review and save**. New products use POST with identifier preflight. Existing models are reread and compared to baselines before writing. Only changed documents are saved, followed by readback. This is optimistic conflict detection, not an atomic transaction: a repository write failure reports partial progress and requires reload. Leaving the pages with drafts prompts before discarding drafts.
 
 Placement changes modify shared resource AASs; they affect every line referencing that resource. They do not command the controller or deploy skills. Revalidate existing Process AASs after changing a product or line. The separate process validator remains authoritative.
 
@@ -57,7 +57,7 @@ Placement changes modify shared resource AASs; they affect every line referencin
 Run with the repository's supported Node version and pnpm:
 
 ```sh
-pnpm exec eslint src/pages/modules/Configurator tests/pages/configurator*.test.ts scripts/check-configurator.mjs --max-warnings=0
+pnpm exec eslint src/pages/modules/Production/configure tests/pages/configurator*.test.ts scripts/check-configurator.mjs --max-warnings=0
 pnpm exec vitest run tests/pages/configurator.test.ts tests/pages/configuratorRepository.test.ts
 pnpm run type-check
 ```
@@ -70,7 +70,7 @@ Drag operations update local drafts immediately, with edited model IDs tracked e
 
 ## Orders
 
-The Orders tab creates production requests using the original configurator's application-owned `production-order/1.0` contract. Select a saved product with a complete recipe, a saved line and a positive integer quantity. Review the request, then **Place order** to POST the OrderInformation submodel and ProductionOrder instance AAS, followed by readback. Existing orders appear in a searchable table with their stored status and an AAS inspection link. Canceling review returns to the form without publishing.
+The Order AASs page creates production requests using the original configurator's application-owned `production-order/1.0` contract. Select a saved product with a complete recipe, a saved line and a positive integer quantity. Review the request, then **Place order** to POST the OrderInformation submodel and ProductionOrder instance AAS, followed by readback. Existing orders appear in a searchable table with their stored status and an AAS inspection link. Canceling review returns to the form without publishing.
 
 OrderInformation contains Schema, OrderId, Name, Quantity (`xs:positiveInteger`), CreatedAt (`xs:dateTime`), Status (`Created`) and model references named Product, ProductionSystem, ProductionSequence and SystemComposition. The referenced product and line are reread before submission; changes require refreshing and reviewing again. Editing and uploading permissions apply. Save or discard configuration drafts before ordering.
 

@@ -1,8 +1,8 @@
-# Execution Trace
+# Execution trace
 
 What the executors (the BT_Controller, later AAS-MAS) did to each unit and why, from their records in InfluxDB's bucket
 `execution` (aas-model's execution-model.md 17.10; the plan's 4.15, D48), against the scheduler's plan where it wrote one
-(`exec_solve`, `exec_planned`). Also a section of the Production module, under Analyze (`/modules/production/trace`).
+(`exec_solve`, `exec_planned`). A page of the Production module, under Analyze (`/modules/production/trace`).
 
 - **Units**: a task's steps in order, each with its planned span behind it (start delay, overrun against the assumed
   duration, the reason the scheduler gave for its start; planned steps not run listed), each split into its call cycle's phases (device, waiting for a condition, awaiting an

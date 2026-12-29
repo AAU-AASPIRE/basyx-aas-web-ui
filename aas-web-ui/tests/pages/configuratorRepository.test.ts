@@ -1,8 +1,8 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { canonical, clone, newProduct, properties, setParameter } from '../../src/pages/modules/Configurator/model'
-import { createOrder } from '../../src/pages/modules/Configurator/orders'
-import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
+import { canonical, clone, newProduct, properties, setParameter } from '../../src/pages/modules/Production/configure/model'
+import { createOrder } from '../../src/pages/modules/Production/configure/orders'
+import { useRepository } from '../../src/pages/modules/Production/configure/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as string[], failAfter: Infinity, editing: true }))
 vi.mock('@/composables/AAS/AASHandling', () => ({ useAASHandling: () => ({ fetchAasList: async () => [], getAasEndpointById: async () => {

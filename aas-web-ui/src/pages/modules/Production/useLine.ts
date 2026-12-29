@@ -1,7 +1,7 @@
-import type { Model, Pose } from '../Configurator/model'
+import type { Model, Pose } from './configure/model'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { asset, children, coordinate, entry, inStorage, kind, label, pose, tableGeometry } from '../Configurator/model'
-import { useRepository } from '../Configurator/useRepository'
+import { asset, children, coordinate, entry, inStorage, kind, label, pose, tableGeometry } from './configure/model'
+import { useRepository } from './configure/useRepository'
 
 /** The lab's table when the server has no planar table AAS: 3 by 4 flyways of 240 mm (deploy's places.yaml). */
 export const LAB_TABLE = { columns: 3, rows: 4, pitch: 240 }

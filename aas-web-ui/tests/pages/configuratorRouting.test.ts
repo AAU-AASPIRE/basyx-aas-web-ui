@@ -1,10 +1,10 @@
-import type { Element, Model } from '../../src/pages/modules/Configurator/model'
-import type { Routing } from '../../src/pages/modules/Configurator/routing'
+import type { Element, Model } from '../../src/pages/modules/Production/configure/model'
+import type { Routing } from '../../src/pages/modules/Production/configure/routing'
 import { jsonization, verification } from '@aas-core-works/aas-core3.1-typescript'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { canonical, clone, field, newSystem, submodel, tableFrame, tableGeometry } from '../../src/pages/modules/Configurator/model'
-import { problems, readRouting, ROUTING, routingUrl, spotOf, spotSlots, trace, writeRouting } from '../../src/pages/modules/Configurator/routing'
-import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
+import { canonical, clone, field, newSystem, submodel, tableFrame, tableGeometry } from '../../src/pages/modules/Production/configure/model'
+import { problems, readRouting, ROUTING, routingUrl, spotOf, spotSlots, trace, writeRouting } from '../../src/pages/modules/Production/configure/routing'
+import { useRepository } from '../../src/pages/modules/Production/configure/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as string[] }))
 vi.mock('@/composables/AAS/AASHandling', () => ({ useAASHandling: () => ({ fetchAasList: async () => [] }) }))

@@ -1,4 +1,4 @@
-import type { Pose } from '../../Configurator/model'
+import type { Pose } from '../configure/model'
 import type { LineConfig, LineModule, Place } from './engine/config'
 import { moduleKind } from '../frames'
 import { COLUMNS, labLine, MOST_SHUTTLES, PLACE_NAMES, PLACES, ROWS } from './engine/config'

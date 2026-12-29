@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { createServer } from 'vite'
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
 try {
-  const { newProduct, newPart, entry } = await server.ssrLoadModule('/src/pages/modules/Configurator/model.ts')
+  const { newProduct, newPart, entry } = await server.ssrLoadModule('/src/pages/modules/Production/configure/model.ts')
   const base = 'http://localhost:8081'
   const shells = (await (await fetch(`${base}/shells?limit=100`)).json()).result
   const products = []

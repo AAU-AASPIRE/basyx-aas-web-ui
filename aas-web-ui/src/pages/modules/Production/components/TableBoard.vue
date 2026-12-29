@@ -446,11 +446,11 @@
 </template>
 
 <script setup lang="ts">
-  import type { Corner, Pose } from '../../Configurator/model'
+  import type { Corner, Pose } from '../configure/model'
   import type { Frame } from '../frames'
   import type { Stand } from '../robots'
   import type { Geometry } from '../useLine'
-  import { moduleCenter, moduleSide } from '../../Configurator/model'
+  import { moduleCenter, moduleSide } from '../configure/model'
   import { frameLabel, nearestTurn } from '../frames'
   import { shuttleColor } from '../live'
 

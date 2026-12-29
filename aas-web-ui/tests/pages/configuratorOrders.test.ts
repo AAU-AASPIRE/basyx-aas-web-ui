@@ -1,7 +1,7 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { clone, newProduct, submodel } from '../../src/pages/modules/Configurator/model'
-import { cancellable, cancelOrder, createOrder, orderDetails, orderError, releasable, releaseOrder } from '../../src/pages/modules/Configurator/orders'
+import { clone, newProduct, submodel } from '../../src/pages/modules/Production/configure/model'
+import { cancellable, cancelOrder, createOrder, orderDetails, orderError, releasable, releaseOrder } from '../../src/pages/modules/Production/configure/orders'
 
 const product = newProduct('vial', 'Vial', 'urn:product')
 const system = { shell: { id: 'urn:line' }, submodels: [{ modelType: 'Submodel', id: 'urn:line:composition', idShort: 'HierarchicalStructures' }] }

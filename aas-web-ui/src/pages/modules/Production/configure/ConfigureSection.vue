@@ -37,8 +37,6 @@
         variant="tonal"
       >Read-only access. Enable editing in the Web UI configuration to change AAS models.</v-alert>
 
-      <v-tabs v-if="!section" v-model="tab" class="workspace-tabs mb-5" color="primary"><v-tab prepend-icon="mdi-package-variant-closed" value="products">Products</v-tab><v-tab prepend-icon="mdi-floor-plan" value="lines">Production lines</v-tab><v-tab prepend-icon="mdi-link-variant" value="processes">Process assignments</v-tab><v-tab prepend-icon="mdi-clipboard-text-outline" value="orders">Orders</v-tab></v-tabs>
-
       <template v-if="tab === 'products'">
         <div class="selection-toolbar d-flex ga-3 align-center flex-wrap pa-4 mb-5">
           <v-autocomplete
@@ -179,12 +177,12 @@
 
 <script setup lang="ts">
   import type { Model } from './model'
-  import { onBeforeRouteLeave, useRouter } from 'vue-router'
+  import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
-  import SavedLayouts from '../Production/orders/SavedLayouts.vue'
-  import SharedProcesses from '../Production/orders/SharedProcesses.vue'
-  import { processLine, writeProcess } from '../Production/process/skills/skillService'
+  import SavedLayouts from '../orders/SavedLayouts.vue'
+  import SharedProcesses from '../orders/SharedProcesses.vue'
+  import { processLine, writeProcess } from '../process/skills/skillService'
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
@@ -194,9 +192,9 @@
   import ProductEditor from './ProductEditor.vue'
   import { useRepository } from './useRepository'
   import { uuid } from './uuid'
-  defineOptions({ inheritAttrs: false, moduleTitle: 'Configurator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false, preserveRouteQuery: true })
-  /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it). */
-  const props = defineProps<{ section?: string }>()
+  const route = useRoute()
+  /** What is shown, chosen in the sidebar: products, lines, processes or orders. */
+  const tab = computed(() => String(route.params.section ?? 'products'))
   const repository = useRepository()
   const environment = useEnvStore()
   const infrastructure = useInfrastructureStore()
@@ -208,7 +206,6 @@
   const error = ref('')
   const notice = ref('')
   const needsReload = ref(false)
-  const tab = ref(props.section ?? 'products')
   const productId = ref('')
   const systemId = ref('')
   const newDialog = ref(false)
@@ -255,10 +252,7 @@
     processes: { title: 'Process AASs', text: 'What ties a product\'s recipe to a line: which resource and skill does each step.' },
     orders: { title: 'Order AASs', text: 'Orders for the agents (MAS), each written as an AAS of its own. For the BT controller, use New order.' },
   }
-  const heading = computed(() => props.section ? headings[props.section] ?? headings.products! : { title: 'Configurator', text: 'Configure products, arrange your line and place production orders.' })
-  watch(() => props.section, next => {
-    if (next) tab.value = next
-  })
+  const heading = computed(() => headings[tab.value] ?? headings.products!)
   /** The kinds of AAS each section shows (model.ts shellKind): only those are loaded, the others when a
    * section that shows them is opened. (Declared before the watcher below, which refreshes at once.) */
   const SECTION_KINDS: Record<string, string[]> = {

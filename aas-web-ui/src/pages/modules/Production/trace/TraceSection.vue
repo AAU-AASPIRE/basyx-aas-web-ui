@@ -90,10 +90,9 @@
   import BatchTrace from './BatchTrace.vue'
   import { seconds, shortName, statusColor, statusIcon, traceGet } from './trace'
   import UnitTrace from './UnitTrace.vue'
-  defineOptions({ inheritAttrs: false, moduleTitle: 'Execution Trace', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false })
 
   const ranges = [{ title: 'Last hour', value: '-1h' }, { title: 'Last day', value: '-1d' }, { title: 'Last week', value: '-7d' }, { title: 'Last 30 days', value: '-30d' }]
-  // An order opens its own trace: ?batch=<the Order AAS id>&range=<-1h, -1d, -7d, -30d> (the Orders module's Trace).
+  // An order opens its own trace: ?batch=<the Order AAS id>&range=<-1h, -1d, -7d, -30d> (the Orders page's Trace).
   const route = useRoute()
   const asked = (name: string) => typeof route.query[name] === 'string' ? route.query[name] as string : undefined
   const range = ref(ranges.some(r => r.value === asked('range')) ? asked('range')! : '-1d')

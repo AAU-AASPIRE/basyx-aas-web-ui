@@ -1,5 +1,5 @@
-import type { Element, Model, Pose } from '../Configurator/model'
-import { children, field, label, meanings, submodel } from '../Configurator/model'
+import type { Element, Model, Pose } from './configure/model'
+import { children, field, label, meanings, submodel } from './configure/model'
 
 /** Where things are, as aaspire-tools' modreg/frames.py has it: each coordinate in an AAS's
  * Variables (Measurements/Coordinates/<name>) is a pose relative to the coordinate its RelativeTo

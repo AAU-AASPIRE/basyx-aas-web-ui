@@ -1,7 +1,7 @@
 import type { Batch, TableLayout, TableMessage } from './live'
 import type { MqttClient } from 'mqtt'
 import { useInfrastructureStore } from '@/store/InfrastructureStore'
-import { uuid } from '../Configurator/uuid'
+import { uuid } from './configure/uuid'
 import { liveEndpoints, parseBatch, parseLayout, parseTable } from './live'
 import { sharedConnection } from './shared'
 

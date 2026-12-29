@@ -1,7 +1,7 @@
-import type { Element, Model } from '../../src/pages/modules/Configurator/model'
+import type { Element, Model } from '../../src/pages/modules/Production/configure/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { addMember, assemblyParts, asset, atNoPlace, canonical, children, clone, coordinate, coordinateRef, entry, field, install, inStorage, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry, uninstall } from '../../src/pages/modules/Configurator/model'
+import { addMember, assemblyParts, asset, atNoPlace, canonical, children, clone, coordinate, coordinateRef, entry, field, install, inStorage, moduleBase, moduleCenter, moduleFront, moduleSide, newPart, newProduct, newSystem, newTable, parts, perimeterPose, place, pose, properties, setParameter, TABLE_AAS, tableGeometry, uninstall } from '../../src/pages/modules/Production/configure/model'
 
 const property = (idShort: string, value: unknown) => ({ modelType: 'Property', idShort, value })
 function point (name: string, x: number, y: number): Element {

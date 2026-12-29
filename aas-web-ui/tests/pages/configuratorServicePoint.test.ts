@@ -1,10 +1,10 @@
-import type { Element, Model } from '../../src/pages/modules/Configurator/model'
+import type { Element, Model } from '../../src/pages/modules/Production/configure/model'
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import LineEditor from '../../src/pages/modules/Configurator/LineEditor.vue'
-import { addMember, children, clone, coordinateRef, entry, field, isAsset, moduleBase, moduleCenter, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint, shuttleMount } from '../../src/pages/modules/Configurator/model'
-import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
+import LineEditor from '../../src/pages/modules/Production/configure/LineEditor.vue'
+import { addMember, children, clone, coordinateRef, entry, field, isAsset, moduleBase, moduleCenter, moveServicePoint, newSystem, newTable, place, pose, processingPoints, servicePoint, shuttleMount } from '../../src/pages/modules/Production/configure/model'
+import { useRepository } from '../../src/pages/modules/Production/configure/useRepository'
 
 const state = vi.hoisted(() => ({ documents: new Map<string, any>(), writes: [] as { path: string, value: any }[] }))
 vi.mock('@/composables/AAS/AASHandling', () => ({ useAASHandling: () => ({ fetchAasList: async () => [] }) }))

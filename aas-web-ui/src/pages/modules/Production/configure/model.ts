@@ -1,5 +1,5 @@
-import type { AasElement } from '../Production/process/utils/sequenceModel'
-import { readCapabilities } from '../Production/process/utils/capabilities'
+import type { AasElement } from '../process/utils/sequenceModel'
+import { readCapabilities } from '../process/utils/capabilities'
 import cartridge from './templates/Cartridge3mL.json'
 import syringe from './templates/PrefilledSyringe1mL.json'
 import vial from './templates/Vial2mL.json'
