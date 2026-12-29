@@ -22,7 +22,7 @@ SPDX-License-Identifier: MIT
   <v-dialog v-model="isDialogOpen" max-width="560" persistent>
     <v-card>
       <v-card-title class="pa-4 bg-cardHeader d-flex align-center">
-        <span class="text-h6">{{ t('config.title') }}</span>
+        <span class="text-title-large">{{ t('config.title') }}</span>
         <v-spacer />
 
         <v-btn

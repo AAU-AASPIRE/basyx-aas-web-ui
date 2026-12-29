@@ -73,7 +73,7 @@ describe('ModuleCheck', () => {
   it('shows the module name below the title only if they differ', () => {
     const rows = mountModuleCheck().findAll('tbody tr')
 
-    expect(rows.map(row => row.find('.text-caption').exists() ? row.find('.text-caption').text() : null)).toEqual([
+    expect(rows.map(row => row.find('.text-body-small').exists() ? row.find('.text-body-small').text() : null)).toEqual([
       'Test',
       null,
       null,
@@ -115,7 +115,7 @@ describe('ModuleCheck', () => {
     const rows = mountModuleCheck().findAll('tbody tr')
     const firstCells = rows.map(row => row.find('td'))
 
-    expect(firstCells.map(cell => cell.find('.text-caption').exists() ? cell.find('.text-caption').text() : cell.text()))
+    expect(firstCells.map(cell => cell.find('.text-body-small').exists() ? cell.find('.text-body-small').text() : cell.text()))
       .toEqual(['Test', 'TestChildRoutes', 'TestChildRoutes__Inherited', 'TestChildRoutes__FullOnly'])
     expect(firstCells.map(cell => cell.classes('ps-10'))).toEqual([false, false, true, true])
     expect(firstCells.map(cell => cell.find('.icon').exists())).toEqual([false, false, true, true])

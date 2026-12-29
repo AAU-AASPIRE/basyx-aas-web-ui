@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
       <v-icon color="medium-emphasis" icon="mdi-identifier" size="small" />
     </template>
 
-    <v-list-item-title class="text-body-2">User ID</v-list-item-title>
+    <v-list-item-title class="text-body-medium">User ID</v-list-item-title>
 
     <template #append>
       <v-btn
@@ -36,8 +36,8 @@ SPDX-License-Identifier: MIT
   </v-list-item>
 
   <div v-if="shown || message" class="px-4 pb-2">
-    <p v-if="shown" class="text-caption text-break font-monospace bg-surface-light rounded pa-2">{{ userId }}</p>
-    <p v-if="message" class="text-caption mt-1" role="status">{{ message }}</p>
+    <p v-if="shown" class="text-body-small text-break font-monospace bg-surface-light rounded pa-2">{{ userId }}</p>
+    <p v-if="message" class="text-body-small mt-1" role="status">{{ message }}</p>
   </div>
 </template>
 

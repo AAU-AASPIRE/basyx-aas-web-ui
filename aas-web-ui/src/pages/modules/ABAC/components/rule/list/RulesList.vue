@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <v-card class="h-100 d-flex flex-column" variant="flat">
     <v-card-title class="pa-2 d-flex align-center">
-      <span class="text-subtitle-2 my-1" v-bind="i18nData('rules.title')">
+      <span class="text-title-small my-1" v-bind="i18nData('rules.title')">
         {{ t('rules.title', { count: rules?.length ?? 0 }) }}
       </span>
 
@@ -62,7 +62,7 @@ SPDX-License-Identifier: MIT
       >
         <v-icon class="mb-2" size="48">{{ ICONS.RULES }}</v-icon>
 
-        <div class="text-caption" v-bind="i18nData('rules.empty')">
+        <div class="text-body-small" v-bind="i18nData('rules.empty')">
           {{ t('rules.empty') }}
         </div>
       </v-container>

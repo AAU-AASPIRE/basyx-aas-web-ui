@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
       {{ getDescriptorTitle(descriptor) }}
     </v-list-item-title>
 
-    <v-list-item-subtitle class="text-caption text-break">
+    <v-list-item-subtitle class="text-body-small text-break">
       {{ descriptor.id }}
     </v-list-item-subtitle>
 

@@ -106,7 +106,7 @@ SPDX-License-Identifier: MIT
 
     <div
       v-else-if="runtimePartnerLoaded"
-      class="mt-2 text-caption text-medium-emphasis"
+      class="mt-2 text-body-small text-medium-emphasis"
     >
       Remembered in this browser. Permanent partners are managed by the deployment configuration.
     </div>

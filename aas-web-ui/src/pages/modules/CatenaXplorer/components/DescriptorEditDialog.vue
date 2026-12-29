@@ -159,7 +159,7 @@ SPDX-License-Identifier: MIT
           </v-row>
 
           <div class="d-flex align-center justify-space-between ga-2 mt-4 mb-3">
-            <div class="text-subtitle-2">Specific Asset IDs</div>
+            <div class="text-title-small">Specific Asset IDs</div>
 
             <v-tooltip location="bottom">
               <template #activator="{ props: tooltipProps }">
@@ -198,7 +198,7 @@ SPDX-License-Identifier: MIT
             rounded="lg"
           >
             <div class="d-flex align-center justify-space-between ga-2 mb-2">
-              <div class="text-caption text-medium-emphasis">Specific Asset ID {{ assetIdIndex + 1 }}</div>
+              <div class="text-body-small text-medium-emphasis">Specific Asset ID {{ assetIdIndex + 1 }}</div>
 
               <v-btn
                 icon="mdi-delete"
@@ -328,7 +328,7 @@ SPDX-License-Identifier: MIT
                     </div>
 
                     <div
-                      class="text-caption text-medium-emphasis text-break"
+                      class="text-body-small text-medium-emphasis text-break"
                       style="font-size: 0.7rem; line-height: 1rem"
                     >
                       {{ submodelDescriptor.id.trim() || 'No ID yet' }}
@@ -407,7 +407,7 @@ SPDX-License-Identifier: MIT
                 </v-row>
 
                 <div class="d-flex align-center justify-space-between ga-2 mt-3 mb-3">
-                  <div class="text-subtitle-2">Endpoints</div>
+                  <div class="text-title-small">Endpoints</div>
 
                   <v-btn
                     class="text-buttonText"
@@ -439,7 +439,7 @@ SPDX-License-Identifier: MIT
                   rounded="lg"
                 >
                   <div class="d-flex align-center justify-space-between ga-2 mb-2">
-                    <div class="text-caption text-medium-emphasis">
+                    <div class="text-body-small text-medium-emphasis">
                       Endpoint {{ endpointIndex + 1 }}
                     </div>
 

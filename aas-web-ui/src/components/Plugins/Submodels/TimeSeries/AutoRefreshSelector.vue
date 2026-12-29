@@ -51,7 +51,7 @@ SPDX-License-Identifier: MIT
 
         <v-row density="compact">
           <v-col cols="7">
-            <div class="text-caption mb-1">Refresh every</div>
+            <div class="text-body-small mb-1">Refresh every</div>
 
             <v-text-field
               v-model.number="value"
@@ -67,7 +67,7 @@ SPDX-License-Identifier: MIT
           </v-col>
 
           <v-col cols="5">
-            <div class="text-caption mb-1">Unit</div>
+            <div class="text-body-small mb-1">Unit</div>
 
             <div class="d-flex ga-1">
               <v-btn
@@ -91,7 +91,7 @@ SPDX-License-Identifier: MIT
           </v-col>
         </v-row>
 
-        <div v-if="validationError" class="text-error text-caption mt-2" role="alert">
+        <div v-if="validationError" class="text-error text-body-small mt-2" role="alert">
           {{ validationError }}
         </div>
       </v-card-text>

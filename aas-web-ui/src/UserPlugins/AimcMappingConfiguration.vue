@@ -58,10 +58,10 @@
 
           <v-list-item class="mx-2">
             <v-list-item-title>
-              <span class="text-subtitle-2 font-weight-bold">{{ focusedRoute.name }}</span>
+              <span class="text-title-small font-weight-bold">{{ focusedRoute.name }}</span>
             </v-list-item-title>
 
-            <v-list-item-subtitle class="text-caption">
+            <v-list-item-subtitle class="text-body-small">
               Route {{ focusedRouteIndex + 1 }} of {{ routes.length }}
               · {{ kindLabels[focusedRoute.kind] }}
             </v-list-item-subtitle>

@@ -120,7 +120,7 @@ SPDX-License-Identifier: MIT
 
   <v-container v-else class="h-100 d-flex flex-column align-center justify-center text-grey">
     <v-icon class="mb-4" size="128">mdi-office-building-cog</v-icon>
-    <h2 class="text-h5">{{ t('detail.empty') }}</h2>
+    <h2 class="text-headline-small">{{ t('detail.empty') }}</h2>
   </v-container>
 </template>
 

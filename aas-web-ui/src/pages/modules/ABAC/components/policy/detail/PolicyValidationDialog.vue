@@ -17,7 +17,7 @@ SPDX-License-Identifier: MIT
   >
     <v-card>
       <v-card-title class="pa-4 bg-cardHeader d-flex align-center">
-        <span class="text-h6" v-bind="i18nData('policies.policy.validationDialog.title')">
+        <span class="text-title-large" v-bind="i18nData('policies.policy.validationDialog.title')">
           {{ t('policies.policy.validationDialog.title') }}
         </span>
 
@@ -50,7 +50,7 @@ SPDX-License-Identifier: MIT
 
           <v-row
             v-if="hasContent(result.materialized_policy_hash)"
-            class="text-body-2 ga-2 pa-4"
+            class="text-body-medium ga-2 pa-4"
           >
             <v-col class="d-flex align-center text-grey" cols="12">
               <v-icon class="mr-2" :icon="ICONS.HASH" size="small" />
@@ -67,7 +67,7 @@ SPDX-License-Identifier: MIT
 
           <div v-if="hasContent(result.error)" class="d-flex align-center mb-4">
             <v-icon class="mr-1" color="error" :icon="ICONS.INVALID_WARN" size="small" />
-            <code class="font-monospace text-caption text-error">{{ result.error }}</code>
+            <code class="font-monospace text-body-small text-error">{{ result.error }}</code>
           </div>
 
         </div>

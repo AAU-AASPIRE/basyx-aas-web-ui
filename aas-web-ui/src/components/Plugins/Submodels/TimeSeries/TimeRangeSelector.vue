@@ -72,7 +72,7 @@ SPDX-License-Identifier: MIT
 
           <v-row v-if="selectedPreset === 'custom'" density="compact">
             <v-col cols="7">
-              <div class="text-caption mb-1">Range</div>
+              <div class="text-body-small mb-1">Range</div>
 
               <v-text-field
                 v-model.number="relativeValue"
@@ -87,7 +87,7 @@ SPDX-License-Identifier: MIT
             </v-col>
 
             <v-col cols="5">
-              <div class="text-caption mb-1">Unit</div>
+              <div class="text-body-small mb-1">Unit</div>
 
               <v-row density="compact">
                 <v-col v-for="unit in relativeUnits" :key="unit.value" cols="3">
@@ -133,7 +133,7 @@ SPDX-License-Identifier: MIT
           </v-col>
         </v-row>
 
-        <div v-if="validationError" class="text-error text-caption mt-2" role="alert">
+        <div v-if="validationError" class="text-error text-body-small mt-2" role="alert">
           {{ validationError }}
         </div>
       </v-card-text>

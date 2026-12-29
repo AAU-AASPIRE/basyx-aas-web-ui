@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
   <v-dialog v-model="isOpen" max-width="860" persistent scrollable>
     <v-card>
       <v-card-title class="pa-4 bg-cardHeader d-flex align-center justify-space-between">
-        <span class="text-h6">
+        <span class="text-title-large">
           {{ t(`form.${isEditMode ? 'editTitle':'createTitle'}`) }}
         </span>
 

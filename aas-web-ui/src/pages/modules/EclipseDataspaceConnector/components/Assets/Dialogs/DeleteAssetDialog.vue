@@ -75,7 +75,7 @@ SPDX-License-Identifier: MIT
       </v-list>
     </v-alert>
 
-    <div v-if="contractsToDelete.length > 0 || contractsToUpdate.length > 0" class="text-caption mt-2">
+    <div v-if="contractsToDelete.length > 0 || contractsToUpdate.length > 0" class="text-body-small mt-2">
       The contracts are checked again when the asset is deleted, so changes made meanwhile are included.
     </div>
   </DeleteEdcResourceDialog>

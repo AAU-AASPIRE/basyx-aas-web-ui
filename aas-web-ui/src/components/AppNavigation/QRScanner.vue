@@ -96,7 +96,7 @@ SPDX-License-Identifier: MIT
           >
             <v-progress-circular color="primary" indeterminate />
 
-            <p class="mt-4 text-caption">
+            <p class="mt-4 text-body-small">
               {{ isDiscovering ? 'Looking up AAS...' : 'Initializing camera...' }}
             </p>
           </div>

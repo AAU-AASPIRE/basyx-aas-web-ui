@@ -24,8 +24,8 @@ SPDX-License-Identifier: MIT
         <v-card-subtitle>{{ nameToDisplay(displayElement) + ': ' }}</v-card-subtitle>
 
         <v-card-title>
-          <span class="text-h5 text-primary">{{ formatValue(displayElement) }}</span>
-          <span class="ml-2 text-h5">{{ unitSuffix(displayElement) }}</span>
+          <span class="text-headline-small text-primary">{{ formatValue(displayElement) }}</span>
+          <span class="ml-2 text-headline-small">{{ unitSuffix(displayElement) }}</span>
         </v-card-title>
       </div>
     </div>

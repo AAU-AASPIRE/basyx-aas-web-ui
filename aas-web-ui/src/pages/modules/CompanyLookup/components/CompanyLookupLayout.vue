@@ -31,7 +31,7 @@ SPDX-License-Identifier: MIT
         </v-tooltip>
       </v-btn>
 
-      <span class="text-h6">{{ t('layout.title') }}</span>
+      <span class="text-title-large">{{ t('layout.title') }}</span>
 
       <v-spacer />
 

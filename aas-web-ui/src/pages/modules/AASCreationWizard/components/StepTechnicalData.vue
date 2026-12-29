@@ -41,11 +41,11 @@ SPDX-License-Identifier: MIT
             <v-card class="pa-4" variant="flat">
               <div class="d-flex justify-space-between align-center mb-4">
                 <div>
-                  <div class="text-subtitle-1 font-weight-medium">
+                  <div class="text-body-large font-weight-medium">
                     Specific Descriptions
                   </div>
 
-                  <div class="text-body-2 text-medium-emphasis">
+                  <div class="text-body-medium text-medium-emphasis">
                     Create one or more Specific Descriptions. Each area can contain its own custom structure
                   </div>
                 </div>
@@ -58,7 +58,7 @@ SPDX-License-Identifier: MIT
                 >Add Specific Descriptions</v-btn>
               </div>
 
-              <div v-if="specificDescriptions.length===0" class="text-body-2 text-medium-emphasis">
+              <div v-if="specificDescriptions.length===0" class="text-body-medium text-medium-emphasis">
                 No Specific Descriptions added yet
               </div>
 
@@ -70,7 +70,7 @@ SPDX-License-Identifier: MIT
                   variant="flat"
                 >
                   <div class="d-flex justify-space-between align-center mb-4">
-                    <div class="text-subtitle-2 font-weight-medium">
+                    <div class="text-title-small font-weight-medium">
                       Specific Descriptions {{ index + 1 }}
                     </div>
 
@@ -100,11 +100,11 @@ SPDX-License-Identifier: MIT
             <v-card class="pa-4" variant="flat">
               <div class="d-flex justify-space-between align-center mb-4">
                 <div>
-                  <div class="text-subtitle-1 font-weight-medium">
+                  <div class="text-body-large font-weight-medium">
                     Technical Property Areas
                   </div>
 
-                  <div class="text-body-2 text-medium-emphasis">
+                  <div class="text-body-medium text-medium-emphasis">
                     Create one or more technical property areas. Each area can contain its own custom structure
                   </div>
                 </div>
@@ -117,7 +117,7 @@ SPDX-License-Identifier: MIT
                 >Add Technical Property Area</v-btn>
               </div>
 
-              <div v-if="technicalPropertyAreas.length===0" class="text-body-2 text-medium-emphasis">
+              <div v-if="technicalPropertyAreas.length===0" class="text-body-medium text-medium-emphasis">
                 No Technical Property Area added yet
               </div>
 
@@ -129,7 +129,7 @@ SPDX-License-Identifier: MIT
                   variant="flat"
                 >
                   <div class="d-flex justify-space-between align-center mb-4">
-                    <div class="text-subtitle-2 font-weight-medium">
+                    <div class="text-title-small font-weight-medium">
                       Technical Property Area {{ index + 1 }}
                     </div>
 

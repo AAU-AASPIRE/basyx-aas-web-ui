@@ -24,14 +24,14 @@
       <tbody>
         <template v-for="section in sections" :key="section.origin">
           <tr class="aimc-index__origin">
-            <td class="text-caption font-weight-bold" colspan="3">{{ section.origin }}</td>
+            <td class="text-body-small font-weight-bold" colspan="3">{{ section.origin }}</td>
           </tr>
 
           <tr v-for="entry in section.entries" :key="entry.key">
             <td>
               <div class="d-flex align-center ga-2">
                 <v-icon density="compact" size="small">{{ kindIcons[entry.kind] }}</v-icon>
-                <span class="text-body-2">{{ entry.label }}</span>
+                <span class="text-body-medium">{{ entry.label }}</span>
 
                 <v-chip
                   v-if="entry.group"
@@ -61,14 +61,14 @@
                   {{ use.routeName }}
                 </v-chip>
 
-                <span v-if="entry[role].length === 0" class="text-caption opacity-50">—</span>
+                <span v-if="entry[role].length === 0" class="text-body-small opacity-50">—</span>
               </div>
             </td>
           </tr>
         </template>
 
         <tr v-if="sections.length === 0">
-          <td class="text-caption opacity-70" colspan="3">No endpoint matches.</td>
+          <td class="text-body-small opacity-70" colspan="3">No endpoint matches.</td>
         </tr>
       </tbody>
     </v-table>

@@ -17,12 +17,12 @@ SPDX-License-Identifier: MIT
           <v-icon :icon="dialogIcon" />
         </v-avatar>
 
-        <div class="text-h6 font-weight-medium">
+        <div class="text-title-large font-weight-medium">
           {{ title }}
         </div>
       </div>
 
-      <div class="text-body-1 text-medium-emphasis mb-6">
+      <div class="text-body-large text-medium-emphasis mb-6">
         {{ message }}
       </div>
 

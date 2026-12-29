@@ -29,8 +29,8 @@
               {{ data.side === 'source' ? 'mdi-import' : 'mdi-export' }}
             </v-icon>
 
-            <span class="aimc-group__label text-caption font-weight-bold" :title="data.label">{{ data.label }}</span>
-            <span class="text-caption opacity-70">{{ data.members }}</span>
+            <span class="aimc-group__label text-body-small font-weight-bold" :title="data.label">{{ data.label }}</span>
+            <span class="text-body-small opacity-70">{{ data.members }}</span>
           </div>
 
           <div v-if="data.form" class="aimc-group__form">{{ data.form }}</div>
@@ -38,7 +38,7 @@
           <div
             v-for="(section, index) in data.sections"
             :key="section.label"
-            class="aimc-group__section text-caption"
+            class="aimc-group__section text-body-small"
             :class="{ 'aimc-group__section--first': index === 0 }"
             :style="{ top: `${section.top}px` }"
           >
@@ -77,7 +77,7 @@
 
           <div class="aimc-node__header">
             <v-icon density="compact" size="small">mdi-code-braces</v-icon>
-            <span class="text-body-2 font-weight-bold">{{ data.label }}</span>
+            <span class="text-body-medium font-weight-bold">{{ data.label }}</span>
           </div>
 
           <div class="aimc-node__meta">

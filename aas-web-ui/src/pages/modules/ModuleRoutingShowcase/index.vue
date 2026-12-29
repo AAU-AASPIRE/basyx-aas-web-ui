@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <v-container class="pa-md-8">
     <v-card border class="pa-4 mb-4" rounded="lg">
-      <v-card-title class="text-h5">Module Routing Showcase</v-card-title>
+      <v-card-title class="text-headline-small">Module Routing Showcase</v-card-title>
 
       <v-card-text>
         This module demonstrates nested module routes that stay under

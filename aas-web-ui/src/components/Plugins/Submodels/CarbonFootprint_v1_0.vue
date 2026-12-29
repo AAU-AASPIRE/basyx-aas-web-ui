@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
               </template>
 
               <div class="pl-6">
-                <div class="text-h6">
+                <div class="text-title-large">
                   {{
                     valueToDisplay(
                       pcfSMC.value.find(

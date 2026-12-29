@@ -17,7 +17,7 @@ SPDX-License-Identifier: MIT
   >
     <v-card>
       <v-card-title class="pa-4 bg-cardHeader d-flex align-center">
-        <span class="text-h6">{{ messages.title }}</span>
+        <span class="text-title-large">{{ messages.title }}</span>
         <v-spacer />
 
         <v-btn

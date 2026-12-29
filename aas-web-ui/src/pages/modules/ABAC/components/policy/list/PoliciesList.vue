@@ -23,7 +23,7 @@ SPDX-License-Identifier: MIT
         {{ t('policies.list.refresh') }}
       </v-tooltip>
 
-      <span v-bind="i18nData('policies.list.title')" class="text-subtitle-2">{{ t('policies.list.title') }}</span>
+      <span v-bind="i18nData('policies.list.title')" class="text-title-small">{{ t('policies.list.title') }}</span>
 
       <v-spacer />
 
@@ -107,7 +107,7 @@ SPDX-License-Identifier: MIT
         class="h-100 d-flex flex-column align-center justify-center text-grey"
       >
         <v-icon class="mb-2" size="48">{{ ICONS.POLICIES }}</v-icon>
-        <div class="text-caption" v-bind="i18nData('policies.list.empty')">{{ t('policies.list.empty') }}</div>
+        <div class="text-body-small" v-bind="i18nData('policies.list.empty')">{{ t('policies.list.empty') }}</div>
       </v-container>
     </div>
 

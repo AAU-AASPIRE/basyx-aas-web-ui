@@ -50,7 +50,7 @@ SPDX-License-Identifier: MIT
 
     <div class="d-flex align-center mt-2 mb-2">
       <div>
-        <div class="text-subtitle-1 font-weight-medium">Business partners</div>
+        <div class="text-body-large font-weight-medium">Business partners</div>
 
         <div class="text-body-small text-medium-emphasis">
           Choose the default provider used when CatenaXplorer opens.

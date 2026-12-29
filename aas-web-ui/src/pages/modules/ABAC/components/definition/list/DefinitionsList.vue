@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
   <v-card class="h-100 d-flex flex-column" variant="flat">
     <v-card-title class="pa-2 d-flex align-center">
       <span
-        class="text-subtitle-2"
+        class="text-title-small"
         v-bind="i18nData('definitions.title')"
       >
         {{ t('definitions.title', { count: list.length }) }}
@@ -101,7 +101,7 @@ SPDX-License-Identifier: MIT
       >
         <v-icon class="mb-2" size="48">{{ ICONS.DEFINITIONS }}</v-icon>
 
-        <div class="text-caption" v-bind="i18nData('definitions.empty')">
+        <div class="text-body-small" v-bind="i18nData('definitions.empty')">
           {{ t('definitions.empty') }}
         </div>
       </v-container>

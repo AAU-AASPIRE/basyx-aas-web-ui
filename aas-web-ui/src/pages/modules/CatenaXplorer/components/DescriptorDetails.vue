@@ -25,7 +25,7 @@ SPDX-License-Identifier: MIT
   >
     <div class="d-flex flex-column flex-md-row align-start justify-space-between ga-3 mb-3">
       <div>
-        <div class="text-h5 font-weight-medium text-break">{{ getDescriptorTitle(descriptor) }}</div>
+        <div class="text-headline-small font-weight-medium text-break">{{ getDescriptorTitle(descriptor) }}</div>
         <div class="text-body-small text-medium-emphasis text-break">{{ descriptor.id }}</div>
       </div>
 

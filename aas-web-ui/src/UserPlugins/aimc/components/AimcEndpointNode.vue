@@ -22,7 +22,7 @@
 
     <div class="aimc-node__header">
       <v-icon density="compact" size="small">{{ icon }}</v-icon>
-      <span class="text-body-2 font-weight-bold">{{ data.label }}</span>
+      <span class="text-body-medium font-weight-bold">{{ data.label }}</span>
     </div>
 
     <div class="aimc-node__meta">

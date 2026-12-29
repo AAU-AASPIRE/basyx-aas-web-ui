@@ -33,7 +33,7 @@ SPDX-License-Identifier: MIT
           variant="tonal"
         >
           <div class="font-weight-medium">{{ targetLabel }}</div>
-          <div class="text-caption text-break">{{ endpoint }}</div>
+          <div class="text-body-small text-break">{{ endpoint }}</div>
         </v-alert>
 
         <QueryFavoriteActions

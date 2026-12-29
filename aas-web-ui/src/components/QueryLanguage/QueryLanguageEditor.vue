@@ -41,7 +41,7 @@ SPDX-License-Identifier: MIT
       </div>
     </v-alert>
 
-    <div class="mt-1 text-caption text-medium-emphasis">
+    <div class="mt-1 text-body-small text-medium-emphasis">
       Suggestions and validation are provided by the AAS Query Language JSON Schema.
       Press <v-hotkey inline :keys="querySuggestionsShortcut.keys" /> to open suggestions.
     </div>

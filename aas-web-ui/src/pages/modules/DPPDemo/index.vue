@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
   <v-container class="pa-3 pa-md-4">
     <div class="mx-auto" style="max-width: 1280px">
       <v-card border class="pa-4 mb-4" rounded="lg">
-        <v-card-title class="text-h5">Digital Product Passport</v-card-title>
+        <v-card-title class="text-headline-small">Digital Product Passport</v-card-title>
 
         <v-card-text>
           <v-row align="center" class="ma-0" justify="space-between">

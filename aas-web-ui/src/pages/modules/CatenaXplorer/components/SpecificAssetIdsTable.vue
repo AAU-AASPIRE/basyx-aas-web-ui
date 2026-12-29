@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <template>
   <section>
-    <div class="text-h6 mb-2">Specific Asset IDs</div>
+    <div class="text-title-large mb-2">Specific Asset IDs</div>
 
     <v-alert
       v-if="assetIds.length === 0"

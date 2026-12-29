@@ -18,7 +18,7 @@ SPDX-License-Identifier: MIT
             rounded="lg"
           >
             <v-sheet border="thin primary" class="pa-4 mb-2" elevation="2" rounded="lg">
-              <div class="text-h6 font-weight-medium d-flex justify-center align-center">
+              <div class="text-title-large font-weight-medium d-flex justify-center align-center">
                 <v-icon class="mr-4">mdi-account-group</v-icon>Company Data Portal
               </div>
             </v-sheet>
@@ -66,7 +66,7 @@ SPDX-License-Identifier: MIT
 
                 <v-col class="d-flex justify-center align-center" cols="4">
                   <div>
-                    <div class="text-h6 font-weight-bold">{{ settings[model].title }}</div>
+                    <div class="text-title-large font-weight-bold">{{ settings[model].title }}</div>
 
                     <div class="text-body-medium opacity-60">
                       {{ settings[model].subtitle }}

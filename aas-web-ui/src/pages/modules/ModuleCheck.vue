@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <v-container class="pa-md-8">
     <v-card border rounded="lg">
-      <v-card-title class="text-h5">Module Check</v-card-title>
+      <v-card-title class="text-headline-small">Module Check</v-card-title>
       <v-card-subtitle>Availability and visibility of all Test* modules and their child routes</v-card-subtitle>
 
       <v-card-text>
@@ -35,7 +35,7 @@ SPDX-License-Identifier: MIT
                     {{ moduleCheck.title }}
                   </div>
 
-                  <div v-if="moduleCheck.title !== moduleCheck.name" class="text-caption text-medium-emphasis">
+                  <div v-if="moduleCheck.title !== moduleCheck.name" class="text-body-small text-medium-emphasis">
                     {{ moduleCheck.name }}
                   </div>
                 </td>

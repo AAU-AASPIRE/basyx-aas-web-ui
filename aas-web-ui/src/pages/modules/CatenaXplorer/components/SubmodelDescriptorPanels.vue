@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <section>
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
-      <div class="text-h6">Submodel Descriptors</div>
+      <div class="text-title-large">Submodel Descriptors</div>
       <v-chip size="x-small" variant="tonal">{{ descriptors.length }}</v-chip>
     </div>
 
@@ -39,7 +39,7 @@ SPDX-License-Identifier: MIT
                 {{ getDescriptorTitle(submodelDescriptor) }}
               </div>
 
-              <div class="text-caption text-medium-emphasis text-break">
+              <div class="text-body-small text-medium-emphasis text-break">
                 {{ submodelDescriptor.id }}
               </div>
             </div>
@@ -61,14 +61,14 @@ SPDX-License-Identifier: MIT
           <v-row density="comfortable">
             <v-col cols="12" md="6">
               <div class="border rounded pa-3 h-100">
-                <div class="text-caption text-medium-emphasis">Semantic ID</div>
+                <div class="text-body-small text-medium-emphasis">Semantic ID</div>
                 <ReferenceChips :values="getReferenceKeyValues(submodelDescriptor.semanticId)" />
               </div>
             </v-col>
 
             <v-col cols="12" md="6">
               <div class="border rounded pa-3 h-100">
-                <div class="text-caption text-medium-emphasis">Supplemental Semantic IDs</div>
+                <div class="text-body-small text-medium-emphasis">Supplemental Semantic IDs</div>
 
                 <div
                   v-for="(reference, index) in normalizeSupplementalSemanticIds(submodelDescriptor)"
@@ -88,7 +88,7 @@ SPDX-License-Identifier: MIT
             </v-col>
           </v-row>
 
-          <div class="text-subtitle-2 mt-4 mb-2">Endpoints</div>
+          <div class="text-title-small mt-4 mb-2">Endpoints</div>
 
           <v-alert
             v-if="getEndpointRows(submodelDescriptor.endpoints).length === 0"
@@ -149,7 +149,7 @@ SPDX-License-Identifier: MIT
 
             <template v-if="hasSubmodelData(submodelDescriptor)">
               <div class="d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-2 mt-4 mb-2">
-                <div class="text-subtitle-2 text-break">
+                <div class="text-title-small text-break">
                   {{ getLoadedSubmodelTitle(submodelDescriptor) }}{{ getLoadedViaText(submodelDescriptor) }}
                 </div>
 

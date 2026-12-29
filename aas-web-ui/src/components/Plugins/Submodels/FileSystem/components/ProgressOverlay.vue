@@ -10,7 +10,7 @@ SPDX-License-Identifier: MIT
 
     <v-card-text>
       <div class="text-center mb-2">
-        <span class="text-h5">{{ progress.current }}</span>
+        <span class="text-headline-small">{{ progress.current }}</span>
         <span class="text-body-large"> / {{ progress.total }}</span>
       </div>
 

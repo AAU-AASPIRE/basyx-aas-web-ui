@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-card border rounded="lg">
-    <v-card-title class="text-h6 mt-1">Product Carbon Footprint</v-card-title>
+    <v-card-title class="text-title-large mt-1">Product Carbon Footprint</v-card-title>
 
     <v-card-text class="pt-2">
       <v-sheet v-if="isLoading" color="transparent">

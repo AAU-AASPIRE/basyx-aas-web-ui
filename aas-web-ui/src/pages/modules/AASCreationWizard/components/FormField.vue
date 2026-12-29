@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <div class="mb-4">
     <div class="d-flex align-center mb-2">
-      <label class="text-body-1 font-weight-medium mr-2">
+      <label class="text-body-large font-weight-medium mr-2">
         {{ label }}
       </label>
 

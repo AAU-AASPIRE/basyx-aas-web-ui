@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
     <template #activator="{ props: menuProps }">
       <span
         v-bind="menuProps"
-        class="text-subtitle-2 cursor-pointer"
+        class="text-title-small cursor-pointer"
         :class="{ 'text-warning': isEmpty, 'text-error': isInvalid }"
       >
         {{ selectedServiceName }}

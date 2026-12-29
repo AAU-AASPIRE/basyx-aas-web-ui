@@ -8,10 +8,10 @@ SPDX-License-Identifier: MIT
   <v-sheet class="pa-4 rounded-lg" rounded="lg">
     <div class="arbitrary-editor-toolbar">
       <!-- <div class="mb-4"> -->
-      <!-- <div class="text-subtitle-1 font-weight-medium">
+      <!-- <div class="text-body-large font-weight-medium">
           {{ title }}
         </div> -->
-      <div v-if="!props.isNested" class="text-body-2 text-medium-emphasis mt-1">
+      <div v-if="!props.isNested" class="text-body-medium text-medium-emphasis mt-1">
         Build your custom structure by adding sections, properties, multi-language properties, or ranges.
         <!-- </div> -->
       </div>
@@ -60,7 +60,7 @@ SPDX-License-Identifier: MIT
       </div>
     </div>
 
-    <div v-if="nodes.length === 0" class="text-body-2 text-medium-emphasis">
+    <div v-if="nodes.length === 0" class="text-body-medium text-medium-emphasis">
       No items added yet. Start by adding a section or a field
     </div>
 
@@ -72,7 +72,7 @@ SPDX-License-Identifier: MIT
             <v-expansion-panel-title>
               <div class="d-flex justify-space-between align-center w-100 pr-2">
                 <!-- <div> -->
-                <span class="text-subtitle-2 font-weight-medium">
+                <span class="text-title-small font-weight-medium">
                   {{ getNodeTitle(node, index) }}
                 </span>
 
@@ -108,7 +108,7 @@ SPDX-License-Identifier: MIT
         <!-- PROPERTY -->
         <div v-else-if="node.type === 'property'" class="d-flex flex-column ga-3">
           <div class="d-flex justify-space-between align-center">
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               Property
             </div>
 
@@ -147,7 +147,7 @@ SPDX-License-Identifier: MIT
         <!-- MULTI-LANGUAGE PROPERTY -->
         <div v-else-if="node.type === 'multiLanguageProperty'" class="d-flex flex-column ga-3">
           <div class="d-flex justify-space-between align-center">
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               Multi-language Property
             </div>
 
@@ -219,7 +219,7 @@ SPDX-License-Identifier: MIT
         <!-- RANGE -->
         <div v-else-if="node.type === 'range'" class="d-flex flex-column ga-3">
           <div class="d-flex justify-space-between align-center">
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               Range
             </div>
 

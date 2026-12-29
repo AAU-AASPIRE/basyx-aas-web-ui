@@ -31,7 +31,7 @@ SPDX-License-Identifier: MIT
   >
     <v-card>
       <v-card-title class="pa-4 bg-cardHeader d-flex align-center">
-        <span class="text-h6" v-bind="i18nData('config.title')">{{ t('config.title') }}</span>
+        <span class="text-title-large" v-bind="i18nData('config.title')">{{ t('config.title') }}</span>
         <v-spacer />
 
         <v-btn

@@ -16,7 +16,7 @@ SPDX-License-Identifier: MIT
       <v-chip border color="primary" label size="x-small">{{ element.modelType }}</v-chip>
     </template>
 
-    <div v-if="detail" class="text-caption text-subtitleText mt-1">{{ detail }}</div>
+    <div v-if="detail" class="text-body-small text-subtitleText mt-1">{{ detail }}</div>
 
     <template v-if="childCount !== null || icon" #append>
       <v-badge v-if="childCount !== null" :content="childCount" inline />

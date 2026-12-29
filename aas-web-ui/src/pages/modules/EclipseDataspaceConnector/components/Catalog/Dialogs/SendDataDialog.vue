@@ -72,7 +72,7 @@ SPDX-License-Identifier: MIT
       variant="tonal"
     >
       <div class="font-weight-bold mb-1">{{ environmentIssuesSummary }} The partner may refuse the data.</div>
-      <div v-for="issue in environmentIssues" :key="issue" class="text-caption">{{ issue }}</div>
+      <div v-for="issue in environmentIssues" :key="issue" class="text-body-small">{{ issue }}</div>
     </v-alert>
 
     <template #actions>

@@ -126,7 +126,7 @@ SPDX-License-Identifier: MIT
                 <v-row>
                   <v-col v-for="count in operationCounts" :key="count.label">
                     <v-card border variant="flat"><v-card-text class="text-center">
-                      <div class="text-h6">{{ count.value }}</div><div class="text-caption">{{ count.label }}</div>
+                      <div class="text-title-large">{{ count.value }}</div><div class="text-body-small">{{ count.label }}</div>
                     </v-card-text></v-card>
                   </v-col>
                 </v-row>

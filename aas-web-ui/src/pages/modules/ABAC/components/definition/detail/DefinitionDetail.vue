@@ -17,7 +17,7 @@ SPDX-License-Identifier: MIT
       :loading="isSelectedDefinitionLoading"
       :loading-label="t('definitions.loading')"
     >
-      <v-card-title class="pa-2 py-3 text-subtitle-2">
+      <v-card-title class="pa-2 py-3 text-title-small">
         {{ selectedDefinition!.name }}
         <DefinitionUsageBadge :usages="usages" />
 

@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-list-item class="px-3 py-2">
-    <div v-if="isOperationVariable" class="text-caption text-subtitleText">
+    <div v-if="isOperationVariable" class="text-body-small text-subtitleText">
       {{ displayLabel }}
     </div>
 

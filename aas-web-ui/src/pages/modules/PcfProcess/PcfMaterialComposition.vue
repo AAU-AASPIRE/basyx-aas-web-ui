@@ -46,7 +46,7 @@ SPDX-License-Identifier: MIT
               @update:model-value="fetchSubmodelsForMaterial"
             />
 
-            <span class="text-h6 mx-6 mb-5">X</span>
+            <span class="text-title-large mx-6 mb-5">X</span>
 
             <v-number-input
               v-model="material.amount"
@@ -62,7 +62,7 @@ SPDX-License-Identifier: MIT
               @update:model-value="calculateFootprint(material)"
             />
 
-            <span class="text-h6 mx-6 mb-6">=</span>
+            <span class="text-title-large mx-6 mb-6">=</span>
 
             <v-text-field
               v-model="material.footprint"

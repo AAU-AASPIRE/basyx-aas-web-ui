@@ -13,11 +13,11 @@ SPDX-License-Identifier: MIT
   >
     <div class="d-flex justify-space-between align-center mb-4">
       <div>
-        <div class="text-subtitle-1 font-weight-medium">
+        <div class="text-body-large font-weight-medium">
           {{ getDisplayLabel() }}
         </div>
 
-        <div class="text-body-2 text-medium-emphasis">
+        <div class="text-body-medium text-medium-emphasis">
           {{ repeatableItems.length }} item<span v-if="repeatableItems.length !== 1">s</span>
         </div>
       </div>
@@ -32,7 +32,7 @@ SPDX-License-Identifier: MIT
       </v-btn>
     </div>
 
-    <div v-if="repeatableItems.length === 0" class="text-body-2 text-medium-emphasis">
+    <div v-if="repeatableItems.length === 0" class="text-body-medium text-medium-emphasis">
       No entries added yet.
     </div>
 
@@ -49,7 +49,7 @@ SPDX-License-Identifier: MIT
       >
         <v-expansion-panel-title>
           <div class="d-flex justify-space-between align-center w-100 pr-2">
-            <div class="text-subtitle-2 font-weight-medium">
+            <div class="text-title-small font-weight-medium">
               {{ getDisplayLabel() }} {{ index + 1 }}
             </div>
 
@@ -83,7 +83,7 @@ SPDX-License-Identifier: MIT
     variant="flat"
   >
     <div class="d-flex justify-space-between align-center">
-      <div class="text-subtitle-1 font-weight-medium">
+      <div class="text-body-large font-weight-medium">
         {{ getDisplayLabel() }}
       </div>
 
@@ -103,7 +103,7 @@ SPDX-License-Identifier: MIT
     <v-expansion-panel :value="0">
       <v-expansion-panel-title>
         <div class="d-flex justify-space-between align-center w-100 pr-2">
-          <div class="text-subtitle-1 font-weight-medium">
+          <div class="text-body-large font-weight-medium">
             {{ getDisplayLabel() }}
           </div>
 

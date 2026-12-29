@@ -65,7 +65,7 @@ SPDX-License-Identifier: MIT
             rounded="lg"
           >
             <div class="d-flex align-center justify-space-between ga-2">
-              <div class="text-subtitle-2">Request as cURL</div>
+              <div class="text-title-small">Request as cURL</div>
 
               <v-tooltip location="bottom">
                 <template #activator="{ props: tooltipProps }">
@@ -87,7 +87,7 @@ SPDX-License-Identifier: MIT
               <code class="curl-preview__code text-label-small text-break">{{ curlCommand }}</code>
             </v-sheet>
 
-            <div v-if="curlNote" class="mt-2 text-caption text-medium-emphasis">
+            <div v-if="curlNote" class="mt-2 text-body-small text-medium-emphasis">
               {{ curlNote }}
             </div>
           </v-sheet>
