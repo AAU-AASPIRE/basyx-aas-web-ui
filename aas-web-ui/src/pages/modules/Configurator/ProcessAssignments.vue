@@ -1,6 +1,4 @@
 <template>
-  <p class="mb-3">A Process AAS binds a product recipe to a line’s resources and skills. These assignments are separate from product geometry and line placement.</p>
-
   <v-card
     border
     class="mb-4"
@@ -51,7 +49,17 @@
     :subtitle="process.shell.id"
     :title="label(process.shell)"
   >
-    <v-card-text><div v-for="reference in children(submodel(process, 'ProcessInformation')).filter(node => node.modelType === 'ReferenceElement')" :key="reference.idShort"><strong>{{ reference.idShort }}:</strong> {{ reference.value?.keys?.map((key: Element) => key.value).join(' / ') }}</div></v-card-text>
+    <v-card-text class="d-flex flex-wrap ga-2">
+      <v-chip
+        v-for="reference in children(submodel(process, 'ProcessInformation')).filter(node => node.modelType === 'ReferenceElement')"
+        :key="reference.idShort"
+        label
+        size="small"
+        :title="reference.value?.keys?.map((key: Element) => key.value).join(' / ')"
+        variant="tonal"
+      >{{ reference.idShort }}: {{ pointsAt(reference) }}</v-chip>
+    </v-card-text>
+
     <v-card-actions><v-btn @click="$emit('inspect', process)">Inspect assignments and validation</v-btn></v-card-actions>
   </v-card>
 
@@ -59,9 +67,20 @@
 </template>
 <script setup lang="ts">
   import type { Element, Model } from './model'
+  import { base64Decode } from '@/utils/EncodeDecodeUtils'
   import { children, label, submodel } from './model'
-  defineProps<{ products: Model[], systems: Model[], processes: Model[], working: boolean, dirty: boolean, needsReload: boolean, editable: boolean, uploading: boolean, writing: boolean }>()
+  const props = defineProps<{ products: Model[], systems: Model[], processes: Model[], working: boolean, dirty: boolean, needsReload: boolean, editable: boolean, uploading: boolean, writing: boolean }>()
   defineEmits<{ write: [], inspect: [model: Model] }>()
   const productId = defineModel<string>('productId')
   const systemId = defineModel<string>('systemId')
+
+  /** What a reference points at, by its AAS's name; an id made from another one (a plan's) by the one it was made from. */
+  function pointsAt (reference: Element): string {
+    const id = String(reference.value?.keys?.at(-1)?.value ?? '')
+    const known = [...props.products, ...props.systems].find(item => item.shell.id === id)
+    if (known) return label(known.shell)
+    const last = id.split('/').findLast(Boolean) ?? id
+    const from = last.startsWith('aHR0c') ? base64Decode(last) : last
+    return from.split('/').findLast(Boolean) ?? from
+  }
 </script>

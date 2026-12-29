@@ -109,7 +109,7 @@
 
         <g v-for="module in modules" :key="module.name" class="module">
           <rect :height="frame.flyway" :width="frame.flyway" :x="module.x - frame.flyway / 2" :y="height - module.y - frame.flyway / 2" />
-          <text :x="module.x" :y="height - module.y">{{ module.name }}</text>
+          <text :x="module.x" :y="height - module.y">{{ module.name.replace(/Module$/, '') }}</text>
         </g>
 
         <template v-if="routing">
@@ -448,7 +448,7 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
 </script>
 
 <style scoped>
-.route-board { position: relative; width: 100%; background: rgb(var(--v-theme-surface-variant)); border: 2px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 6px; }
+.route-board { position: relative; width: 100%; background: rgba(var(--v-theme-on-surface), .04); border: thin solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 8px; overflow: hidden; }
 .route-board svg { position: absolute; width: 100%; height: 100%; }
 .route-board svg.editing { cursor: crosshair; }
 .frame { fill: none; stroke: rgba(var(--v-border-color), .6); stroke-dasharray: 6 6; }
@@ -456,13 +456,13 @@ LINE_LAYOUT={{ url ?? '(saved to the repository first)' }}</pre>
 .no-flyway { fill: rgba(var(--v-theme-on-surface), .04); stroke: rgba(var(--v-theme-on-surface), .25); stroke-dasharray: 8 6; }
 .no-flyway-label { fill: #bdbdbd; font-size: 18px; text-anchor: middle; dominant-baseline: middle; }
 .slot-line { stroke: #3d4140; stroke-width: 1; }
-.module rect { fill: rgb(var(--v-theme-surface)); stroke: rgba(var(--v-border-color), .5); opacity: .8; }
-.module text { fill: rgb(var(--v-theme-on-surface)); font-size: 16px; text-anchor: middle; dominant-baseline: middle; }
+.module rect { fill: rgb(var(--v-theme-surface)); stroke: rgba(var(--v-border-color), .3); }
+.module text { fill: rgb(var(--v-theme-on-surface)); font-size: 30px; font-weight: 500; text-anchor: middle; dominant-baseline: middle; }
 .turn-spot rect { fill: rgba(255, 179, 0, .12); stroke: #ffb300; stroke-width: 3; stroke-dasharray: 10 6; }
 .turn-spot text { fill: #ffb300; font-size: 56px; text-anchor: middle; dominant-baseline: central; }
 .turn-spot.ghost { opacity: .45; pointer-events: none; }
 .idle rect { fill: rgba(76, 175, 80, .3); stroke: #66bb6a; stroke-width: 2; }
-.idle text { fill: #e8f5e9; font-size: 20px; text-anchor: middle; dominant-baseline: middle; }
+.idle text { fill: #e8f5e9; font-size: 28px; text-anchor: middle; dominant-baseline: middle; }
 .lane polyline { fill: none; stroke: rgb(var(--v-theme-primary)); stroke-width: 10; stroke-linejoin: round; stroke-linecap: round; opacity: .7; }
 .lane.two-way polyline { stroke-dasharray: 2 14; stroke-width: 12; }
 .lane.selected polyline { opacity: 1; stroke-width: 14; }

@@ -3,32 +3,43 @@
     <v-col class="catalog-column" cols="12" md="3">
       <v-text-field v-model="search" density="compact" label="Search module catalog" prepend-inner-icon="mdi-magnify" />
 
-      <v-expansion-panels :model-value="groups.map((_, i) => i)" multiple>
-        <v-expansion-panel v-for="group in groups" :key="group.id" :title="`${group.name} (${group.models.length})`">
-          <v-expansion-panel-text>
-            <v-card
-              v-for="module in group.models"
-              :key="module.shell.id"
-              class="mb-2 pa-3 catalog-module"
-              :color="picked === module.shell.id ? 'primary' : undefined"
-              :draggable="!readonly"
-              rounded="lg"
-              tabindex="0"
-              variant="tonal"
-              @click="picked = module.shell.id"
-              @dragstart="start($event, module)"
-              @keydown.enter="picked = module.shell.id"
-            >
-              <div class="d-flex align-center ga-3">
-                <LinePicture :name="label(module.shell)" :size="48" />
-                <div><strong>{{ label(module.shell) }}</strong><div class="text-body-small">{{ (capabilities.get(module.shell.id) ?? []).some(cap => cap.availability === 'AfterReconfiguration') ? 'Planned capability' : 'Drag or select to place' }}</div></div>
-              </div>
+      <section v-for="group in groups" :key="group.id" class="mt-4">
+        <h3 class="text-title-small text-medium-emphasis mb-2">{{ group.name }}</h3>
 
-              <v-btn size="x-small" variant="text" @click.stop="$emit('inspect', module)">AAS details</v-btn>
-            </v-card>
-          </v-expansion-panel-text>
-        </v-expansion-panel>
-      </v-expansion-panels>
+        <v-card
+          v-for="module in group.models"
+          :key="module.shell.id"
+          border
+          class="mb-2 px-3 py-2 catalog-module"
+          :color="picked === module.shell.id ? 'primary' : undefined"
+          :draggable="!readonly"
+          flat
+          rounded="lg"
+          tabindex="0"
+          :variant="picked === module.shell.id ? 'tonal' : undefined"
+          @click="picked = module.shell.id"
+          @dragstart="start($event, module)"
+          @keydown.enter="picked = module.shell.id"
+        >
+          <div class="d-flex align-center ga-3">
+            <LinePicture :name="label(module.shell)" :size="48" />
+
+            <div class="flex-grow-1">
+              <div class="text-title-small">{{ named(module) }}</div>
+              <div class="text-body-small text-medium-emphasis">{{ (capabilities.get(module.shell.id) ?? []).some(cap => cap.availability === 'AfterReconfiguration') ? 'Planned capability' : 'Drag or select to place' }}</div>
+            </div>
+
+            <v-btn
+              :aria-label="`AAS details of ${label(module.shell)}`"
+              icon="mdi-information-outline"
+              size="small"
+              title="AAS details"
+              variant="text"
+              @click.stop="$emit('inspect', module)"
+            />
+          </div>
+        </v-card>
+      </section>
     </v-col>
 
     <v-col cols="12" md="9">
@@ -65,7 +76,7 @@
         @change="$emit('change', $event)"
       />
 
-      <p v-if="view === 'modules'" class="mb-3">Drag a module onto a zone around the table, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
+      <p v-if="view === 'modules'" class="text-body-medium text-medium-emphasis mb-3">Drag a module onto a zone around the table, or select it and click an empty zone. Coordinates are in millimetres relative to the table base.</p>
 
       <div v-if="view === 'modules' && geometry && service" class="d-flex align-center ga-3 mb-3 flex-wrap">
         <v-btn
@@ -134,7 +145,7 @@
           :style="box(zone.pose)"
           @click.stop="movingService ? (message = 'Click a slot on the table.') : placeIn(zone, picked)"
         >
-          <span>{{ zone.name }}</span><v-icon v-if="picked && !blocked(zone.pose, picked) && !misplaced(zone, picked)" icon="mdi-plus" size="small" />
+          <span>{{ mark(zone.name) }}</span><v-icon v-if="picked && !blocked(zone.pose, picked) && !misplaced(zone, picked)" icon="mdi-plus" size="small" />
         </button>
 
         <button
@@ -146,10 +157,12 @@
           :disabled="readonly"
           :draggable="!readonly"
           :style="box(item.pose)"
+          :title="`${label(item.model.shell)}: ${item.pose.x}, ${item.pose.y} mm, ${item.pose.yaw}°`"
           @click.stop="picked = item.model.shell.id"
           @dragstart="start($event, item.model)"
         >
-          <span>{{ label(item.model.shell) }}</span><small>{{ item.pose.x }}, {{ item.pose.y }} mm · {{ item.pose.yaw }}°</small>
+          <LinePicture :name="label(item.model.shell)" :size="40" />
+          <span>{{ named(item.model) }}</span>
         </button>
       </div>
 
@@ -213,6 +226,7 @@
 
 <script setup lang="ts">
   import type { Model, Pose } from './model'
+  import { words } from '@/utils/StringUtils'
   import { addMember, atNoPlace, children, coordinate, cornerBase, cornerModule, entry, install, inStorage, isAsset, kind, label, moduleBase, moduleCenter, moveServicePoint, offers, place, pose, processingPoints, registeredPort, servicePoint, shuttleMount, tableFrame, tableGeometry, uninstall } from './model'
   import { hasSlot, slotCenter } from './routing'
   import RoutingEditor from './RoutingEditor.vue'
@@ -295,6 +309,10 @@
     const center = moduleCenter(position, g.pitch)
     return { left: `${(center.x + g.pitch / 2) / (g.width + 2 * g.pitch) * 100}%`, top: `${(g.height - center.y + g.pitch / 2) / (g.height + 2 * g.pitch) * 100}%`, width: `${g.pitch / (g.width + 2 * g.pitch) * 100}%`, height: `${g.pitch / (g.height + 2 * g.pitch) * 100}%` }
   }
+  /** A module by its name alone: on a page of modules "Module" says nothing. */
+  const named = (model: Model): string => words(label(model.shell)).replace(/(?<=.) module$/i, '')
+  /** A place as the table's print has it: "West 4" is W4, "North east" NE. */
+  const mark = (name: string): string => name.split(' ').map(part => /\d/.test(part) ? part : part[0]!.toUpperCase()).join('')
   const zones = computed(() => {
     const g = geometry.value
     if (!g) return []
@@ -420,19 +438,18 @@
 <style scoped>
 .catalog-column { max-height: max(450px, calc(100vh - 340px)); overflow-y: auto; }
 .catalog-module { cursor: grab; user-select: none; }
-.line-board { position: relative; width: 100%; background: rgb(var(--v-theme-surface-variant)); border: 2px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 6px; }
+.line-board { position: relative; width: 100%; background: rgb(var(--v-theme-surface)); border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 12px; overflow: hidden; }
 .table-surface { position: absolute; width: 100%; height: 100%; pointer-events: none; }
-.magnet-cell { fill: #202221; stroke: #737878; }
+.magnet-cell { fill: #3a3f47; stroke: #59606a; }
 .service-point rect { fill: rgba(255, 179, 0, .2); stroke: #ffb300; stroke-width: 3; }
 .service-point text { fill: #ffb300; font-size: 22px; text-anchor: middle; dominant-baseline: middle; }
 .table-frame { fill: rgba(var(--v-theme-on-surface), .04); stroke: rgba(var(--v-theme-on-surface), .25); stroke-dasharray: 8 6; }
-.drop-zone, .placed-module { position: absolute; border: 1px solid rgba(var(--v-border-color), .35); border-radius: 3px; padding: 6px; overflow: hidden; font-size: clamp(10px, 1vw, 14px); }
-.drop-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgb(var(--v-theme-surface)); color: rgba(var(--v-theme-on-surface), .6); border-style: dashed; }
+.drop-zone, .placed-module { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 4px solid transparent; border-radius: 12px; background-clip: padding-box !important; padding: 2px; overflow: hidden; font-size: clamp(10px, .85vw, 13px); }
+.drop-zone { background: rgba(var(--v-theme-on-surface), .05); color: rgba(var(--v-theme-on-surface), .6); }
 .drop-zone.zone-active { z-index: 2; background: rgba(var(--v-theme-primary), .25); color: rgb(var(--v-theme-on-surface)); outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: -3px; }
 .drop-zone.zone-blocked { outline-color: rgb(var(--v-theme-error)); background: rgba(var(--v-theme-error), .2); }
-.placed-module { background: rgb(var(--v-theme-surface)); color: rgb(var(--v-theme-on-surface)); cursor: grab; user-select: none; }
-.placed-module.selected { border: 2px solid rgb(var(--v-theme-primary)); background: color-mix(in srgb, rgb(var(--v-theme-primary)) 12%, rgb(var(--v-theme-surface))); }
-.placed-module span, .placed-module small { display: block; overflow-wrap: anywhere; }
-.placed-module small { opacity: .7; margin-top: 4px; }
+.placed-module { background: rgba(var(--v-theme-on-surface), .12); font-weight: 500; color: rgb(var(--v-theme-on-surface)); cursor: grab; user-select: none; }
+.placed-module.selected { background: rgba(var(--v-theme-primary), .25); }
+.placed-module span { max-width: 100%; text-align: center; line-height: 1.2; }
 .placed-module:focus-visible, .drop-zone:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); z-index: 1; }
 </style>
