@@ -6,4 +6,4 @@ COPY scripts ./scripts
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY . .
 EXPOSE 3000
-CMD ["pnpm", "exec", "vite", "--config", "src/pages/modules/ProcessSequence/dev/vite.config.mts", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]
+CMD ["pnpm", "exec", "vite", "--config", "src/pages/modules/Production/process/dev/vite.config.mts", "--host", "0.0.0.0", "--port", "3000", "--strictPort"]

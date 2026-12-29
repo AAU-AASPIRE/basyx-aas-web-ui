@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import { amountText, placeText } from '@/composables/OrderManager'
-import Orders from '@/pages/modules/Orders/index.vue'
-import QueuePanel from '@/pages/modules/Orders/QueuePanel.vue'
+import Orders from '@/pages/modules/Production/orders/OrdersSection.vue'
+import QueuePanel from '@/pages/modules/Production/orders/QueuePanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
 const M = `${B}/StopperingModule`

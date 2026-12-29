@@ -10,7 +10,7 @@
 </template>
 
 <script lang="ts" setup>
-  import SkillsOverview from '@/pages/modules/ProcessSequence/skills/SkillsOverview.vue'
+  import SkillsOverview from '@/pages/modules/Production/process/skills/SkillsOverview.vue'
   import { useAASStore } from '@/store/AASDataStore'
 
   // The Skills submodel of a resource (ARSO): an overview of its skills. A single skill, selected in

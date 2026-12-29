@@ -1,8 +1,8 @@
-import type { AasElement } from '../../src/pages/modules/ProcessSequence/utils/sequenceModel'
+import type { AasElement } from '../../src/pages/modules/Production/process/utils/sequenceModel'
 import type { APIRequestContext } from '@playwright/test'
 import { Buffer } from 'node:buffer'
-import { isSequenceDocument, readSequenceDocuments } from '../../src/pages/modules/ProcessSequence/utils/sequenceDocuments'
-import { readSequenceSubmodel } from '../../src/pages/modules/ProcessSequence/utils/sequenceModel'
+import { isSequenceDocument, readSequenceDocuments } from '../../src/pages/modules/Production/process/utils/sequenceDocuments'
+import { readSequenceSubmodel } from '../../src/pages/modules/Production/process/utils/sequenceModel'
 
 export async function readStoredSequence (model: AasElement, request: APIRequestContext, repository: string) {
   if (!isSequenceDocument(model)) {

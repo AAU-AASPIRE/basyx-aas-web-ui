@@ -1,10 +1,10 @@
-import type { DecisionNode, StepNode } from '../../src/pages/modules/ProcessSequence/types/plan'
+import type { DecisionNode, StepNode } from '../../src/pages/modules/Production/process/types/plan'
 import { Buffer } from 'node:buffer'
 import { expect, test } from '@playwright/test'
-import { ARSO_FIXTURE_BASE, buildArsoFixture } from '../../src/pages/modules/ProcessSequence/fixtures/arsoResources'
-import { newPlan } from '../../src/pages/modules/ProcessSequence/utils/plan'
-import { readPlanProcesses } from '../../src/pages/modules/ProcessSequence/utils/planSources'
-import { buildSequenceDocuments, defaultSequenceId } from '../../src/pages/modules/ProcessSequence/utils/sequenceDocuments'
+import { ARSO_FIXTURE_BASE, buildArsoFixture } from '../../src/pages/modules/Production/process/fixtures/arsoResources'
+import { newPlan } from '../../src/pages/modules/Production/process/utils/plan'
+import { readPlanProcesses } from '../../src/pages/modules/Production/process/utils/planSources'
+import { buildSequenceDocuments, defaultSequenceId } from '../../src/pages/modules/Production/process/utils/sequenceDocuments'
 import { normalizeBasePath, toBaseScopedPath } from './basePath'
 import { cleanSequenceDocuments, readStoredSequence } from './processSequence'
 
@@ -56,7 +56,7 @@ test('assigns ARSO skills, binds recipe inputs, links results and rechecks chang
   await page.addInitScript(repository => {
     localStorage.setItem('basyxInfrastructures', JSON.stringify({ selectedInfrastructureId: 'arso-test', infrastructures: [{ id: 'arso-test', name: 'ARSO test', template: 'mono-repo', isDefault: true, auth: { securityType: 'No Authentication' }, components: Object.fromEntries(['AASDiscovery', 'AASRegistry', 'SubmodelRegistry', 'AASRepo', 'SubmodelRepo', 'ConceptDescriptionRepo', 'CompanyLookup'].map(key => [key, { url: ['AASRepo', 'SubmodelRepo', 'ConceptDescriptionRepo'].includes(key) ? repository : '' }])) }] }))
   }, repository!)
-  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/processsequence'))
+  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/production/process'))
   const picker = page.getByRole('combobox', { name: 'Product to plan', exact: true })
   await expect(picker).toBeEnabled({ timeout: 60_000 })
   await picker.fill('Vial2mL')

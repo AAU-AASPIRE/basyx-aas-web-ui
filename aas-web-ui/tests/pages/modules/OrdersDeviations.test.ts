@@ -1,11 +1,11 @@
-import type { Deviation } from '@/pages/modules/Orders/deviations'
-import type { Order } from '@/pages/modules/Orders/orders'
+import type { Deviation } from '@/pages/modules/Production/orders/deviations'
+import type { Order } from '@/pages/modules/Production/orders/orders'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import { causeText, closureText, concernsText, openDeviations, reasonText } from '@/pages/modules/Orders/deviations'
-import DeviationsPanel from '@/pages/modules/Orders/DeviationsPanel.vue'
+import { causeText, closureText, concernsText, openDeviations, reasonText } from '@/pages/modules/Production/orders/deviations'
+import DeviationsPanel from '@/pages/modules/Production/orders/DeviationsPanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
 function deviation (more: Partial<Deviation> = {}): Deviation {

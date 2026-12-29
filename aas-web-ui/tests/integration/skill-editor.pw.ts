@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { expect, test } from '@playwright/test'
-import flowFixture from '../../src/pages/modules/ProcessSequence/skills/fixtures/fillingFlows.json' with { type: 'json' }
-import fixture from '../../src/pages/modules/ProcessSequence/skills/fixtures/fillingModule.json' with { type: 'json' }
+import flowFixture from '../../src/pages/modules/Production/process/skills/fixtures/fillingFlows.json' with { type: 'json' }
+import fixture from '../../src/pages/modules/Production/process/skills/fixtures/fillingModule.json' with { type: 'json' }
 
 /**
  * The skill editor in a browser, on a disposable copy of the filling module (its AAS, its components'

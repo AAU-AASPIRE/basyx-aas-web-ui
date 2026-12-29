@@ -1,12 +1,12 @@
-import type { Call } from '../../../src/pages/modules/Operator/worklist'
+import type { Call } from '../../../src/pages/modules/Production/operator/worklist'
 import type { LineModule, Lot } from '@/composables/OrderManager'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import LoadForm from '../../../src/pages/modules/Operator/LoadForm.vue'
-import ModulesPanel from '../../../src/pages/modules/Operator/ModulesPanel.vue'
-import { enter, instruction, shortName, SKILLS } from '../../../src/pages/modules/Operator/worklist'
+import LoadForm from '../../../src/pages/modules/Production/operator/LoadForm.vue'
+import ModulesPanel from '../../../src/pages/modules/Production/operator/ModulesPanel.vue'
+import { enter, instruction, shortName, SKILLS } from '../../../src/pages/modules/Production/operator/worklist'
 
 const AAS = 'https://example.org/aas'
 const call = (skill: string, parameters: Record<string, string> = {}): Call => ({ id: '1', operator: 'Operator1', skill, session: 't', since: '', parameters })

@@ -128,7 +128,7 @@ test('authors assembly sequences and parallel subprocesses, then reloads the ser
       }],
     }))
   }, repository!)
-  await page.goto(toBaseScopedPath(basePath, 'modules/processsequence'))
+  await page.goto(toBaseScopedPath(basePath, 'modules/production/process'))
   const productPicker = page.getByRole('combobox', { name: 'Product to plan', exact: true })
   await expect(productPicker).toBeEnabled({ timeout: 60_000 })
   await productPicker.fill('PlanIntegrationProduct')

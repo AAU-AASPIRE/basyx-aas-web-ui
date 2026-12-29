@@ -172,7 +172,7 @@
   import { onBeforeRouteLeave, useRouter } from 'vue-router'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
-  import { processLine, writeProcess } from '../ProcessSequence/skills/skillService'
+  import { processLine, writeProcess } from '../Production/process/skills/skillService'
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'
   import { children, clone, coordinate, entry, families, isAsset, isProduct, kind, label, newProduct, submodel } from './model'
@@ -183,8 +183,8 @@
   import { useRepository } from './useRepository'
   import { uuid } from './uuid'
   defineOptions({ inheritAttrs: false, moduleTitle: 'Configurator', isDesktopModule: true, isOnlyVisibleWithSelectedAas: false, preserveRouteQuery: true })
-  /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it); ``sequencePath`` is where the process sequence editor is. */
-  const props = defineProps<{ section?: string, sequencePath?: string }>()
+  /** With ``section`` one tab is shown without the tab bar (the Production module's sidebar chooses it). */
+  const props = defineProps<{ section?: string }>()
   const repository = useRepository()
   const environment = useEnvStore()
   const infrastructure = useInfrastructureStore()
@@ -475,7 +475,7 @@
   async function openSequence () {
     if (!product.value) return
     try {
-      await router.push({ path: props.sequencePath ?? '/modules/processsequence', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
+      await router.push({ path: '/modules/production/process', query: { aas: await repository.getAasEndpointById(product.value.shell.id) } })
     } catch (error_) {
       error.value = String(error_)
     }

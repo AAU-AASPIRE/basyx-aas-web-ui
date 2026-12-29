@@ -32,14 +32,14 @@
 </template>
 
 <script lang="ts" setup>
-  import SkillEditor from '@/pages/modules/ProcessSequence/skills/SkillEditor.vue'
-  import { setSkillEditor, skillEditor } from '@/pages/modules/ProcessSequence/skills/skillEditorSetting'
-  import BpmnFlowGraph from '@/pages/modules/ProcessSequenceBpmn/bpmn/BpmnFlowGraph.vue'
+  import BpmnFlowGraph from '@/pages/modules/Production/process/bpmn/BpmnFlowGraph.vue'
+  import SkillEditor from '@/pages/modules/Production/process/skills/SkillEditor.vue'
+  import { setSkillEditor, skillEditor } from '@/pages/modules/Production/process/skills/skillEditorSetting'
   import { useAASStore } from '@/store/AASDataStore'
   import { base64Decode } from '@/utils/EncodeDecodeUtils'
 
   // One skill of a resource's Skills submodel (ARSO) in the skill editor, its steps in BPMN notation
-  // (module ProcessSequenceBpmn). Next to the classic editor (ArsoSkill_v1_0.vue) or instead of it:
+  // (Production/process/bpmn). Next to the classic editor (ArsoSkill_v1_0.vue) or instead of it:
   // the toggle stays here, so either can be brought back.
   defineOptions({
     name: 'ArsoSkillBpmn',

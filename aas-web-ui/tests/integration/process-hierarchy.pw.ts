@@ -106,7 +106,7 @@ test('edits one assembly definition directly and through a parent, including a n
       }],
     }))
   }, repository!)
-  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/processsequence'))
+  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/production/process'))
   await selectProduct(page, 'SharedDriveTest')
   await expect(page.getByRole('treeitem', { name: 'SharedRobotTest', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Assemble drive', exact: true }).click()

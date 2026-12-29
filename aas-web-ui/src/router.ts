@@ -192,6 +192,12 @@ const staticRoutes: Array<RouteRecordRaw> = [
     meta: { name: 'About' },
   },
   { path: '/share-access', name: 'ShareAccess', component: () => import('@/pages/ShareAccess.vue'), meta: { name: 'Accept invitation' } },
+  // What moved into the Production module, by its old address.
+  { path: '/modules/processsequence', redirect: '/modules/production/process' },
+  { path: '/modules/processsequencebpmn', redirect: '/modules/production/process' },
+  { path: '/modules/orders', redirect: '/modules/production/orders' },
+  { path: '/modules/operator', redirect: '/modules/production/operator' },
+  { path: '/modules/production/simulation', redirect: '/modules/production/live/simulation' },
   { path: '/404', name: 'NotFound404', component: Page404, meta: { name: 'Page not found | 404' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: Page404 },
 ]

@@ -100,8 +100,8 @@ services:
     environment:
       PS_REPO_URL: http://aas-environment:8081
     volumes:
-      - ../../aas-web-ui/src/pages/modules/ProcessSequence:/app/src/pages/modules/ProcessSequence:ro
-    command: ["pnpm", "exec", "node", "src/pages/modules/ProcessSequence/demo/seed.ts"]
+      - ../../aas-web-ui/src/pages/modules/Production/process:/app/src/pages/modules/Production/process:ro
+    command: ["pnpm", "exec", "node", "src/pages/modules/Production/process/demo/seed.ts"]
     depends_on:
       aas-environment:
         condition: service_healthy

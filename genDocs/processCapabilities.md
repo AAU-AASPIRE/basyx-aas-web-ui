@@ -7,7 +7,7 @@ it is not required by this editor and no projection to that format is generated.
 
 ## Product discovery
 
-Open `/modules/processsequence` directly or through Modules, then choose **Product to plan**.
+Open `/modules/production/process` directly or through Modules, then choose **Product to plan**.
 The selector lists AASs with an attached submodel whose semantic ID is exactly
 `https://admin-shell-io/idta/SubmodelTemplate/ProcessParameters/1/0`.
 The unusual `admin-shell-io` spelling is from the published template and is intentional.

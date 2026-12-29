@@ -1,6 +1,6 @@
-import type { Order } from '../../../src/pages/modules/Orders/orders'
+import type { Order } from '../../../src/pages/modules/Production/orders/orders'
 import { describe, expect, it } from 'vitest'
-import { ran, traceRange } from '../../../src/pages/modules/Orders/orders'
+import { ran, traceRange } from '../../../src/pages/modules/Production/orders/orders'
 
 const hour = 3_600_000
 const now = Date.parse('2026-12-21T12:00:00Z')

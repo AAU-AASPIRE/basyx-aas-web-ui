@@ -1,11 +1,11 @@
-import type { Order } from '@/pages/modules/Orders/orders'
-import type { Recovery } from '@/pages/modules/Orders/recovery'
+import type { Order } from '@/pages/modules/Production/orders/orders'
+import type { Recovery } from '@/pages/modules/Production/orders/recovery'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
-import { partText, recovering, step } from '@/pages/modules/Orders/recovery'
-import RecoveryPanel from '@/pages/modules/Orders/RecoveryPanel.vue'
+import { partText, recovering, step } from '@/pages/modules/Production/orders/recovery'
+import RecoveryPanel from '@/pages/modules/Production/orders/RecoveryPanel.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
 const UNIT = 'urn:uuid:12345678-aaaa', SHUTTLE = `${B}/PlanarShuttle2`, MODULE = `${B}/FillingModule`

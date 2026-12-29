@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test'
 import { Buffer } from 'node:buffer'
 import { expect, test } from '@playwright/test'
-import { buildPharmaDemo, PHARMA_BASE, PHARMA_RECIPES } from '../../src/pages/modules/ProcessSequence/demo/pharma'
-import { DOCUMENT_SEMANTIC_ID as SEQUENCE_SEMANTIC_ID } from '../../src/pages/modules/ProcessSequence/utils/sequenceDocuments'
+import { buildPharmaDemo, PHARMA_BASE, PHARMA_RECIPES } from '../../src/pages/modules/Production/process/demo/pharma'
+import { DOCUMENT_SEMANTIC_ID as SEQUENCE_SEMANTIC_ID } from '../../src/pages/modules/Production/process/utils/sequenceDocuments'
 import { normalizeBasePath, toBaseScopedPath } from './basePath'
 import { cleanSequenceDocuments, readStoredSequence } from './processSequence'
 
@@ -77,7 +77,7 @@ async function openWorkspace (page: Page): Promise<void> {
       }],
     }))
   }, repository!)
-  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/processsequence'))
+  await page.goto(toBaseScopedPath(normalizeBasePath(process.env.IT_BASE_PATH ?? '/ui/'), 'modules/production/process'))
 }
 
 test('changes an operation on its card and clears its old module assignment', async ({ page, request }) => {

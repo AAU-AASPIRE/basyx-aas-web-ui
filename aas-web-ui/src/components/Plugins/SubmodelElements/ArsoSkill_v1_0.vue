@@ -11,8 +11,8 @@
 </template>
 
 <script lang="ts" setup>
-  import SkillEditor from '@/pages/modules/ProcessSequence/skills/SkillEditor.vue'
-  import { skillEditor } from '@/pages/modules/ProcessSequence/skills/skillEditorSetting'
+  import SkillEditor from '@/pages/modules/Production/process/skills/SkillEditor.vue'
+  import { skillEditor } from '@/pages/modules/Production/process/skills/skillEditorSetting'
   import { useAASStore } from '@/store/AASDataStore'
   import { base64Decode } from '@/utils/EncodeDecodeUtils'
 

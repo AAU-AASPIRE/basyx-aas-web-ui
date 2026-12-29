@@ -52,7 +52,7 @@ export default vuetify({
 }, {
   // Ours: these modules build on each other.
   files: [
-    'src/pages/modules/{Configurator,ProcessSequence,ProcessSequenceBpmn,Production}/**',
+    'src/pages/modules/{Configurator,Production}/**',
     'src/components/Plugins/**/Arso*.vue',
     'tests/pages/*.test.ts',
     'tests/pages/modules/{Operator,OrdersDeviations,OrdersQueue,OrdersRecovery,OrdersTrace}.test.ts',
