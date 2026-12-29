@@ -1,6 +1,6 @@
-import type { Corner, Pose } from '../Configurator/model'
+import type { Corner, Pose } from './configure/model'
 import type { Frame } from './frames'
-import { inModule } from '../Configurator/model'
+import { inModule } from './configure/model'
 import { makeFrame, matrix } from './frames'
 
 /** The lab's KUKA robots, each on a plate at a corner of the table underneath the planar table (the user,

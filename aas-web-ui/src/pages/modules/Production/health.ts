@@ -1,5 +1,5 @@
-import type { Model, Pose } from '../Configurator/model'
-import { label, walk } from '../Configurator/model'
+import type { Model, Pose } from './configure/model'
+import { label, walk } from './configure/model'
 import { shortName } from './frames'
 
 /** A module's own service on its Pi (deploy's module_service): GET /health, /position, /aas on port 8000. A host

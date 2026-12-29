@@ -1,6 +1,6 @@
 import { jsonization } from '@aas-core-works/aas-core3.1-typescript'
 import { describe, expect, it } from 'vitest'
-import { canonical, children, entry, field, newPart, newProduct, parts, removePart, resolve, submodel, walk } from '../../src/pages/modules/Configurator/model'
+import { canonical, children, entry, field, newPart, newProduct, parts, removePart, resolve, submodel, walk } from '../../src/pages/modules/Production/configure/model'
 
 describe('Product component deletion', () => {
   it.each(['vial', 'syringe', 'cartridge'])('removes %s material uses without changing recipe steps or the original model', family => {

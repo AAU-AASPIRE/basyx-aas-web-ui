@@ -50,9 +50,9 @@ export default vuetify({
     'basyx/no-redundant-auto-imported-component': 'error',
   },
 }, {
-  // Ours: these modules build on each other.
+  // Ours: the skill editors and the Production module build on each other.
   files: [
-    'src/pages/modules/{Configurator,Production}/**',
+    'src/pages/modules/Production/**',
     'src/components/Plugins/**/Arso*.vue',
     'tests/pages/*.test.ts',
     'tests/pages/modules/{Operator,OrdersDeviations,OrdersQueue,OrdersRecovery,OrdersTrace}.test.ts',

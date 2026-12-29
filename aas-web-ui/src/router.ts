@@ -197,6 +197,8 @@ const staticRoutes: Array<RouteRecordRaw> = [
   { path: '/modules/processsequencebpmn', redirect: '/modules/production/process' },
   { path: '/modules/orders', redirect: '/modules/production/orders' },
   { path: '/modules/operator', redirect: '/modules/production/operator' },
+  { path: '/modules/configurator', redirect: '/modules/production/configure/products' },
+  { path: '/modules/executiontrace', redirect: '/modules/production/trace' },
   { path: '/modules/production/simulation', redirect: '/modules/production/live/simulation' },
   { path: '/404', name: 'NotFound404', component: Page404, meta: { name: 'Page not found | 404' } },
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: Page404 },

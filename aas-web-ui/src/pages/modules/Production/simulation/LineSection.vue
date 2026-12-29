@@ -193,7 +193,7 @@
 <script setup lang="ts">
   import { useRoute, useRouter } from 'vue-router'
   import * as orderManager from '@/composables/OrderManager'
-  import { label } from '../../Configurator/model'
+  import { label } from '../configure/model'
   import { BASE } from '../sections'
   import { useLine } from '../useLine'
   import CatalogueCard from './components/CatalogueCard.vue'

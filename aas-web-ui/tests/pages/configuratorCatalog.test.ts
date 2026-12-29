@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { shellKind } from '../../src/pages/modules/Configurator/model'
-import { useRepository } from '../../src/pages/modules/Configurator/useRepository'
-import { uuid } from '../../src/pages/modules/Configurator/uuid'
+import { shellKind } from '../../src/pages/modules/Production/configure/model'
+import { useRepository } from '../../src/pages/modules/Production/configure/useRepository'
+import { uuid } from '../../src/pages/modules/Production/configure/uuid'
 import { base64Encode } from '../../src/utils/EncodeDecodeUtils'
 
 const HS = 'https://admin-shell.io/idta/HierarchicalStructures/1/1/Submodel'
