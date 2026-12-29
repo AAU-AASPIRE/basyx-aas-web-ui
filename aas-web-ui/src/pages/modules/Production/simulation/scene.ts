@@ -328,7 +328,7 @@ export function createCables (place: Place): CablesObject {
     [socket, 0.056, -0.212], [socket, 0.056, -0.235], [(socket + held) / 2, 0.047, -0.29], [held, 0.012, z - 0.004],
     [held, -0.0195, z], [held, -0.0595, z], [held, -0.12, z], [held, -0.42, z + 0.004],
   ]), radius), of)
-  const cords = group(cord(0.028, 0.0236, 0.003, -0.3284, MATERIAL.network), cord(-0.024, -0.0273, 0.0042, -0.3295, MATERIAL.cord))
+  const cords = group(cord(-0.028, -0.0226, 0.003, -0.3284, MATERIAL.network), cord(0.024, 0.0238, 0.00375, -0.3291, MATERIAL.cord))
   object.add(cords)
   const plug = (corded: boolean) => {
     cords.visible = corded
@@ -350,8 +350,8 @@ function createElectrics (): Solid {
     box(0.056, 0.085, 0.02, MATERIAL.cap, -0.045, 0.32, -0.224),
     box(0.088, 0.09, 0.02, MATERIAL.slate, 0.029, 0.188, -0.224),
     box(0.018, 0.085, 0.02, MATERIAL.white, -0.066, 0.188, -0.224),
-    box(0.022, 0.022, 0.004, MATERIAL.steel, 0.028, 0.056, -0.206),
-    box(0.05, 0.023, 0.006, MATERIAL.dark, -0.024, 0.056, -0.206),
+    box(0.022, 0.022, 0.004, MATERIAL.steel, -0.028, 0.056, -0.206),
+    box(0.05, 0.023, 0.006, MATERIAL.dark, 0.024, 0.056, -0.206),
   )
 }
 
