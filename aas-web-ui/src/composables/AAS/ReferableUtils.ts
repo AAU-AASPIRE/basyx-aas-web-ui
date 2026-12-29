@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT
 
 import { useIDUtils } from '@/composables/IDUtils'
+import { words } from '@/utils/StringUtils'
 
 function getLangStringText (langStrings: any, language: string): string {
   if (!Array.isArray(langStrings) || langStrings.length === 0) {
@@ -99,6 +100,19 @@ export function useReferableUtils () {
     }
 
     return fallbackName
+  }
+
+  /**
+   * Returns the name of a Referable as the label of its value: its display name or preferred name, or else
+   * its `idShort` written as words, e.g. `Manufacturer name` for `ManufacturerName`.
+   *
+   * @param {Object} referable - The Referable object to label.
+   * @param {string} [language='en'] - The language code for the desired display name text. Defaults to 'en'.
+   * @returns {string} The label.
+   */
+  function labelToDisplay (referable: any, language = 'en'): string {
+    const name = nameToDisplay(referable, language)
+    return name !== '' && name === referable?.idShort ? words(name) : name
   }
 
   /**
@@ -334,6 +348,7 @@ export function useReferableUtils () {
   }
 
   return {
+    labelToDisplay,
     nameToDisplay,
     uniqueNameToDisplay,
     descriptionToDisplay,

@@ -148,3 +148,9 @@ export function splitEmbeddedHtml (text: string): Array<{ html: boolean, text: s
 export function withIndefiniteArticle (noun: string): string {
   return `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`
 }
+
+/** An idShort as words: ``MaxRejectRate`` is "Max reject rate", ``CAPA`` stays. */
+export function words (name: string): string {
+  const spaced = name.replaceAll('PackML', 'Packml').replaceAll('_', ' ').replaceAll(/([a-z\d])([A-Z])/g, '$1 $2').replaceAll(/([A-Z])([A-Z][a-z])/g, '$1 $2').trim()
+  return spaced.split(' ').map((word, i) => i > 0 && /^[A-Z][a-z]*$/.test(word) ? word.toLowerCase() : word).join(' ').replace(/packml/i, 'PackML')
+}

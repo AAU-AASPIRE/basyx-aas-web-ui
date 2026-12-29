@@ -47,7 +47,7 @@ SPDX-License-Identifier: MIT
                     >
                       <td>
                         <div class="text-subtitleText text-body-small">
-                          <span>{{ nameToDisplay(contactInformationProperty) }}</span>
+                          <span>{{ labelToDisplay(contactInformationProperty) }}</span>
 
                           <DescriptionTooltip
                             :description-array="contactInformationProperty?.description"
@@ -302,7 +302,7 @@ SPDX-License-Identifier: MIT
 
   // Composables
   const { setData } = useSMHandling()
-  const { checkIdShort, getSubmodelElementByIdShort, nameToDisplay } = useReferableUtils()
+  const { checkIdShort, getSubmodelElementByIdShort, labelToDisplay, nameToDisplay } = useReferableUtils()
   const {
     semanticIdSMCContactInformation,
     determineAddress,

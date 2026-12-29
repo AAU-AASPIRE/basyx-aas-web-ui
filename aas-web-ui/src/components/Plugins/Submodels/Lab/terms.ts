@@ -2,6 +2,10 @@
  * Reading the lab's submodels for their views: small helpers over the AAS JSON, and the conditions, effects and formulas of the
  * execution semantics (aas-model, submodel_templates/execution.py) written out as one line of text each.
  */
+import { words } from '@/utils/StringUtils'
+
+export { words } from '@/utils/StringUtils'
+
 // A submodel (element) as the repository gives it: plain JSON, of any shape.
 export type Element = Record<string, any>
 
@@ -23,12 +27,6 @@ export function at (node: Element | undefined, ...path: string[]): Element | und
 const english = (texts: unknown): string => Array.isArray(texts) ? (texts.find((t: Element) => t.language === 'en') ?? texts[0])?.text ?? '' : ''
 export const displayName = (node?: Element): string => english(node?.displayName)
 export const label = (node?: Element): string => displayName(node) || node?.idShort || ''
-
-/** An idShort as words: ``MaxRejectRate`` is "Max reject rate", ``CAPA`` stays. */
-export function words (name: string): string {
-  const spaced = name.replaceAll('PackML', 'Packml').replaceAll('_', ' ').replaceAll(/([a-z\d])([A-Z])/g, '$1 $2').replaceAll(/([A-Z])([A-Z][a-z])/g, '$1 $2').trim()
-  return spaced.split(' ').map((word, i) => i > 0 && /^[A-Z][a-z]*$/.test(word) ? word.toLowerCase() : word).join(' ').replace(/packml/i, 'PackML')
-}
 
 /** The last part of an IRI that says something: its version and a generic end are left out. */
 export function short (iri: string): string {

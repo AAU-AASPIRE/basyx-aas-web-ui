@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <v-card border rounded="lg">
     <v-card-title class="d-flex flex-column flex-sm-row align-start align-sm-center ga-2 px-4 py-3">
-      <span class="text-h6">General Product Passport Information</span>
+      <span class="text-title-large">General Product Passport Information</span>
       <v-chip color="primary" size="small" variant="tonal">Digital Nameplate</v-chip>
     </v-card-title>
 
@@ -100,7 +100,7 @@ SPDX-License-Identifier: MIT
 
   const aasStore = useAASStore()
   const { resolveSubmodelBySemanticId } = useDppSubmodelResolver()
-  const { getSubmodelElementByIdShort, checkIdShort, nameToDisplay } = useReferableUtils()
+  const { getSubmodelElementByIdShort, checkIdShort, labelToDisplay } = useReferableUtils()
   const { hasValue, valueToDisplay } = useSME()
   const { valueBlob } = useSMEFile()
   const { determineAddress, getTypeOfEmailAddress, getTypeOfFaxNumber, getTypeOfTelephone }
@@ -208,7 +208,7 @@ SPDX-License-Identifier: MIT
 
           generalRows.value.push({
             idShort: idShort,
-            label: nameToDisplay(sme, 'en', idShort),
+            label: labelToDisplay(sme) || idShort,
             value,
             type: 'text',
           })
@@ -220,7 +220,7 @@ SPDX-License-Identifier: MIT
           const fallbackValue = firstLangStringSetText(sme)
           generalRows.value.push({
             idShort: idShort,
-            label: nameToDisplay(sme, 'en', idShort),
+            label: labelToDisplay(sme) || idShort,
             value: idShort === 'CompanyLogo' ? 'Logo' : valueToDisplay(sme, 'en', fallbackValue),
             type: idShort === 'CompanyLogo' ? 'logo' : 'text',
           })

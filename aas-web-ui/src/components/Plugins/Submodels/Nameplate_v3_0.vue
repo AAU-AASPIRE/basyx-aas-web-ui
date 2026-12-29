@@ -43,7 +43,7 @@ SPDX-License-Identifier: MIT
                   >
                     <td>
                       <div class="text-subtitleText text-body-small">
-                        <span>{{ nameToDisplay(productProperty) }}</span>
+                        <span>{{ labelToDisplay(productProperty) }}</span>
                         <DescriptionTooltip :description-array="productProperty?.description" />
                       </div>
                     </td>
@@ -163,7 +163,7 @@ SPDX-License-Identifier: MIT
                   >
                     <td>
                       <div class="text-subtitleText text-body-small">
-                        <span>{{ nameToDisplay(manufacturerProperty) }}</span>
+                        <span>{{ labelToDisplay(manufacturerProperty) }}</span>
 
                         <DescriptionTooltip
                           :description-array="manufacturerProperty?.description"
@@ -385,7 +385,7 @@ SPDX-License-Identifier: MIT
 
   // Composables
   const { setData } = useSMHandling()
-  const { checkIdShort, getSubmodelElementByIdShort, nameToDisplay } = useReferableUtils()
+  const { checkIdShort, getSubmodelElementByIdShort, labelToDisplay, nameToDisplay } = useReferableUtils()
   const { hasValue, valueToDisplay } = useSME()
   const { determineAddress, generateVCard, getTypeOfEmailAddress, getTypeOfFaxNumber, getTypeOfTelephone }
     = useContactInformation_v1_0Utils()

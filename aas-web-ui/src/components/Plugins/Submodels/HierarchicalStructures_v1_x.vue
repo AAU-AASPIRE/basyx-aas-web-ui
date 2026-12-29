@@ -272,7 +272,7 @@ SPDX-License-Identifier: MIT
   const { setData, fetchAndDispatchSm } = useSMHandling()
   const { getAasId } = useAASDiscoveryClient()
   const { postSubmodelElement, putSubmodelElement } = useSMRepositoryClient()
-  const { nameToDisplay } = useReferableUtils()
+  const { labelToDisplay } = useReferableUtils()
   const { jumpToAasById } = useJumpHandling()
   const { deleteRequest } = useRequestHandling()
   const {
@@ -611,7 +611,7 @@ SPDX-License-Identifier: MIT
     return {
       id: nodeData.idShort as string,
       type: 'default',
-      label: nameToDisplay(nodeData),
+      label: labelToDisplay(nodeData),
       position: { x, y: level * 150 },
       style: getNodeStyle(),
       data: {
@@ -1263,6 +1263,10 @@ SPDX-License-Identifier: MIT
 </script>
 
 <style scoped>
+    :deep(.vue-flow__node-default) {
+        width: 170px;
+    }
+
     :deep(.vue-flow__node) {
         transition: all 0.2s ease;
     }

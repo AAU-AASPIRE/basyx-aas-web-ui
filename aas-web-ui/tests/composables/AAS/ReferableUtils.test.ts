@@ -9,7 +9,7 @@ import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
 const pinia = createPinia()
 setActivePinia(pinia) // Activate Pinia for the test environment
 
-const { checkIdShort, descriptionToDisplay, nameToDisplay, referableMatchesSearch, uniqueNameToDisplay } = useReferableUtils()
+const { checkIdShort, descriptionToDisplay, labelToDisplay, nameToDisplay, referableMatchesSearch, uniqueNameToDisplay } = useReferableUtils()
 
 describe('ReferableUtils.ts; Tests for \'nameToDisplay()\'', () => {
   // Define test data for nameToDisplay()
@@ -388,6 +388,14 @@ describe('ReferableUtils.ts; Tests for \'nameToDisplay()\'', () => {
       expect(nameToDisplay(referable, 'en', defaultNameToDisplay)).toStrictEqual(result)
     })
   }
+})
+
+describe('ReferableUtils.ts; Tests for \'labelToDisplay()\'', () => {
+  it('writes an idShort as words, and leaves a display name as it is', () => {
+    expect(labelToDisplay({ idShort: 'ManufacturerName' })).toBe('Manufacturer name')
+    expect(labelToDisplay({ idShort: 'ManufacturerName', displayName: [{ language: 'en', text: 'Made By ACME' }] })).toBe('Made By ACME')
+    expect(labelToDisplay(null)).toBe('')
+  })
 })
 
 describe('ReferableUtils.ts; Tests for \'uniqueNameToDisplay()\'', () => {
