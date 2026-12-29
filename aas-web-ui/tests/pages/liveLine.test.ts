@@ -3,6 +3,7 @@ import type { Real } from '../../src/pages/modules/Production/simulation/useFiel
 import type { Reading } from '../../src/pages/modules/Production/useHealth'
 import { describe, expect, it } from 'vitest'
 import routes from '../../src/pages/modules/Production/routes'
+import { sections } from '../../src/pages/modules/Production/sections'
 import { ago, cycleOf, lineCycle, modulesOf, realModulesOf, realOf, slowest, toldOf, troublesOf } from '../../src/pages/modules/Production/simulation/realLine'
 
 const real = (name: string, kind: string, more: Partial<Real> = {}): Real => ({ aas: `aas/${name}`, name, kind, connected: true, why: '', state: 6, doing: null, took: null, sensors: {}, ...more })
@@ -74,6 +75,7 @@ describe('the cycle time of the real line', () => {
 describe('Live and Simulation', () => {
   it('are one page, for the picture to stay when going from one to the other', () => {
     const of = (path: string) => routes.children.find(route => route.path === path)!
-    expect(of('live').component).toBe(of('simulation').component)
+    expect(of('live').component).toBe(of('live/simulation').component)
+    expect(sections.filter(section => /live|simulation/.test(section.path)).map(section => section.path)).toEqual(['live'])
   })
 })

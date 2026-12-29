@@ -4,6 +4,18 @@
     :title="shadowing ? 'Live' : 'Simulation'"
   >
     <template #actions>
+      <v-btn-toggle
+        v-model="shadowing"
+        aria-label="What is shown"
+        color="primary"
+        density="compact"
+        mandatory
+        variant="outlined"
+      >
+        <v-btn prepend-icon="mdi-access-point" title="The real line, by its own data" :value="true">Live</v-btn>
+        <v-btn prepend-icon="mdi-chart-timeline" title="A line of your own, simulated or together with real modules" :value="false">Simulation</v-btn>
+      </v-btn-toggle>
+
       <template v-if="shadowing">
         <v-select
           v-if="lines.length > 1"
@@ -205,16 +217,16 @@
   const { line, live, past, said, kept, reading, selected, say, use, undo, rename, removeModule, readAas, shadowing, realLine } = provideSimulation()
   const { lines, line: chosen, lineId, error, refresh } = useLine()
 
-  // The live view and the simulation are two addresses of this one page: the picture, and a run in it, stay through the change.
+  // The live view and the simulation are one page with a switch, and an address each: the picture, and a run in it, stay through the change.
   const route = useRoute()
   const router = useRouter()
-  const LIVE = `${BASE}/live`
+  const SIMULATION = `${BASE}/live/simulation`
   watch(() => route.path, path => {
-    shadowing.value = path.startsWith(LIVE)
+    shadowing.value = !path.startsWith(SIMULATION)
   }, { immediate: true, flush: 'sync' })
   watch(shadowing, on => {
-    if (on !== route.path.startsWith(LIVE)) {
-      void router.push({ path: on ? LIVE : `${BASE}/simulation`, query: route.query })
+    if (on === route.path.startsWith(SIMULATION)) {
+      void router.push({ path: on ? `${BASE}/live` : SIMULATION, query: route.query })
     }
   })
   const under = ref<'timeline' | 'frames'>('timeline')

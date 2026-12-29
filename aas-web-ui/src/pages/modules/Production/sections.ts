@@ -3,7 +3,8 @@
 export interface Section { path: string, title: string, icon: string, group: 'operate' | 'configure' | 'analyze' }
 
 export const sections: Section[] = [
-  { path: 'live', title: 'Live', icon: 'mdi-play-circle-outline', group: 'operate' },
+  // The real line, or a simulated one: the page has a switch between them.
+  { path: 'live', title: 'Live and simulation', icon: 'mdi-play-circle-outline', group: 'operate' },
   // One screen for people who look on: the table, the vials and what the agents decide, in plain words.
   { path: 'present', title: 'For an audience', icon: 'mdi-presentation', group: 'operate' },
   // The order manager's orders (modorder): planned against the line, checked, released to the BT orchestrator.
@@ -16,7 +17,6 @@ export const sections: Section[] = [
   { path: 'configure/products', title: 'Products', icon: 'mdi-package-variant-closed', group: 'configure' },
   { path: 'process', title: 'Process sequence', icon: 'mdi-source-branch', group: 'configure' },
   { path: 'configure/lines', title: 'Production line', icon: 'mdi-floor-plan', group: 'configure' },
-  { path: 'simulation', title: 'Simulation', icon: 'mdi-chart-timeline', group: 'configure' },
   { path: 'configure/processes', title: 'Process AASs', icon: 'mdi-link-variant', group: 'configure' },
   { path: 'configure/orders', title: 'Order AASs', icon: 'mdi-clipboard-text-outline', group: 'configure' },
   // What the executors did to each unit and why, against the scheduler's plan (the execution trace, plan 4.15).
