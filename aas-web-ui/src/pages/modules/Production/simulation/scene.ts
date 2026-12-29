@@ -75,7 +75,7 @@ async function readParts (base: string): Promise<boolean> {
   await Promise.all([
     ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
     // These came later than the other parts: a server may not have them yet.
-    ...['nest', 'nest-syringe', 'nest-holder', 'gripper', 'reject-box'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['nest', 'nest-syringe', 'nest-holder', 'gripper', 'reject-box', 'reject-fixture'].map(name => read(name, creased, true).catch(() => undefined)),
     read('kr4', creased, false).catch(() => undefined),
     read('camera-module', flat, true).catch(() => undefined),
   ])
@@ -630,10 +630,10 @@ export function createNest (holds: 'empty' | 'finished' | 'syringes'): NestObjec
   return { object: group(part('nest-holder', plainHolder), part(holds === 'syringes' && parts.has('nest-syringe') ? 'nest-syringe' : 'nest', plainNest), ...products), show }
 }
 
-/** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x. */
+/** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x, in the brackets that hold it on its plate. */
 export function createRejectBox (): THREE.Group {
   const [long, wide, high, wall] = [0.27, 0.17, 0.075, 0.003]
-  return group(part('reject-box', () => group(
+  return group(part('reject-fixture', () => group()), part('reject-box', () => group(
     box(long, wall, wide, MATERIAL.slate, 0, 0.01, 0),
     ...[1, -1].flatMap(side => [
       box(wall, high, wide, MATERIAL.slate, side * long / 2, high / 2, 0),
