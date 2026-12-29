@@ -14,6 +14,7 @@ const { fetchFileTextMock, setDataMock } = vi.hoisted(() => ({
 
 vi.mock('@/composables/AAS/ReferableUtils', () => ({
   useReferableUtils: () => ({
+    descriptionToDisplay: () => '',
     checkIdShort: (sme: any, idShort: string) => sme?.idShort === idShort,
     nameToDisplay: (_sme: any, _lang: string, fallback: string) => fallback,
   }),
@@ -32,6 +33,8 @@ const slotStub = { template: '<div><slot /></div>' }
 const globalStubs = {
   'v-container': slotStub,
   'v-card': slotStub,
+  'v-card-title': slotStub,
+  'v-card-subtitle': slotStub,
   'v-alert': slotStub,
   'v-chip': slotStub,
   'v-icon': true,

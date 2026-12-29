@@ -21,7 +21,7 @@
         <title>{{ place.names.join(', ') }}: x {{ Math.round(place.x) }}, y {{ Math.round(place.y) }} mm, turned {{ Math.round(place.yaw) }}°</title>
         <line :x1="place.x" :x2="place.x + arm * Math.cos(place.yaw * Math.PI / 180)" :y1="-place.y" :y2="-place.y - arm * Math.sin(place.yaw * Math.PI / 180)" />
         <circle :cx="place.x" :cy="-place.y" :r="size / 90" />
-        <text :font-size="size / 34" text-anchor="middle" :x="place.x" :y="-place.y - size / 45">{{ words(place.name) }}{{ place.names.length > 1 ? ` +${place.names.length - 1}` : '' }}</text>
+        <text :font-size="size / 28" text-anchor="middle" :x="place.x" :y="-place.y - size / 45">{{ words(place.name) }}{{ place.names.length > 1 ? ` +${place.names.length - 1}` : '' }}</text>
       </g>
     </svg>
 
@@ -62,8 +62,8 @@
 
 <style scoped>
   .lab-plan {
-    margin: 0 16px 16px;
-    max-width: 560px;
+    margin: 0 auto;
+    max-width: 640px;
   }
 
   .lab-plan svg {

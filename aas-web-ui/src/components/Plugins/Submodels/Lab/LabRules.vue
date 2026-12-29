@@ -22,7 +22,7 @@
     display: grid;
     grid-template-columns: minmax(120px, 160px) 1fr;
     gap: 8px 20px;
-    font-size: 0.875rem;
+    font-size: 0.75rem;
   }
 
   .lab-rules dd {
@@ -36,7 +36,7 @@
     border-radius: 4px;
     background: rgba(var(--v-theme-on-surface), 0.06);
     font-family: monospace;
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     overflow-wrap: anywhere;
   }
 

@@ -6,22 +6,11 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-container class="pa-0" fluid>
-    <v-card class="mb-4">
-      <v-card-title class="text-body-large">
-        <div class="d-flex align-center w-100 ga-2">
-          <span>{{ nameToDisplay(submodelElementData, 'en', 'Production Plan') }}</span>
-          <v-spacer />
-
-          <v-chip :color="isFinishedChipColor" size="small" variant="tonal">
-            {{ isFinishedLabel }}
-          </v-chip>
-        </div>
-      </v-card-title>
-
-      <v-card-subtitle v-if="descriptionToDisplay(submodelElementData)" class="mb-2 text-body-small">
-        {{ descriptionToDisplay(submodelElementData) }}
-      </v-card-subtitle>
-    </v-card>
+    <VisualizationHeader default-title="Production Plan" :submodel-element-data="submodelElementData">
+      <v-chip :color="isFinishedChipColor" label size="small" variant="tonal">
+        {{ isFinishedLabel }}
+      </v-chip>
+    </VisualizationHeader>
 
     <v-sheet v-if="isLoading" class="mb-4" color="transparent">
       <v-card>
@@ -166,7 +155,7 @@ SPDX-License-Identifier: MIT
   }
 
   // Composables
-  const { checkIdShort, descriptionToDisplay, nameToDisplay } = useReferableUtils()
+  const { checkIdShort, nameToDisplay } = useReferableUtils()
   const { jumpToAasById } = useJumpHandling()
 
   // Properties

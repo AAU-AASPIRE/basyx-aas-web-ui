@@ -2,6 +2,7 @@ import type { CapabilityDescription } from '../utils/capabilities'
 import type { AasElement } from '../utils/sequenceModel'
 import type * as SkillService from './skillService'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createVuetify } from 'vuetify'
 import fixture from './fixtures/fillingModule.json'
@@ -77,6 +78,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   saved.length = 0
   pushed.length = 0
   planRequests.length = 0

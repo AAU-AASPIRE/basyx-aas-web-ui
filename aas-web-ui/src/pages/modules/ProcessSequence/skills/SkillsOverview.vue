@@ -1,13 +1,15 @@
 <template>
-  <v-card>
-    <v-card-title class="d-flex flex-wrap align-center ga-2">
-      <span class="text-body-large">Skills of {{ shellName(aasId) }}</span>
-
-      <v-chip v-if="view?.ruleSet" prepend-icon="mdi-file-certificate-outline" size="small" variant="tonal">
+  <div>
+    <VisualizationHeader note="What it can be told to do, and how each skill is made of its components' skills." :title="`Skills of ${shellName(aasId)}`">
+      <v-chip
+        v-if="view?.ruleSet"
+        label
+        prepend-icon="mdi-file-certificate-outline"
+        size="small"
+        variant="tonal"
+      >
         {{ view.ruleSet.split('/').slice(-2).join(' ') }}
       </v-chip>
-
-      <v-spacer />
 
       <v-btn
         :disabled="!view || view.composites.length === 0"
@@ -47,9 +49,9 @@
           />
         </v-card>
       </v-menu>
-    </v-card-title>
+    </VisualizationHeader>
 
-    <v-card-text>
+    <div>
       <v-alert
         v-if="failure"
         class="mb-3"
@@ -71,103 +73,97 @@
       <v-progress-linear v-if="!view && !failure" indeterminate />
 
       <template v-if="view">
-        <div class="text-title-small mb-1">The module's skills</div>
+        <LabGroup note="Made of its components' skills; select one in the tree, or here, to edit it." title="The module's skills">
+          <v-sheet border rounded>
+            <v-table density="compact">
+              <thead>
+                <tr>
+                  <th>Skill</th>
+                  <th>Runs</th>
+                  <th>Takes</th>
+                  <th>Gives</th>
+                  <th>Offers</th>
+                  <th />
+                </tr>
+              </thead>
 
-        <p class="text-body-small text-medium-emphasis mb-2">
-          Made of its components' skills; select one in the tree, or here, to edit it.
-        </p>
+              <tbody>
+                <tr v-for="skill in view.composites" :key="skill.idShort">
+                  <td>
+                    <a class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
+                    <div class="text-body-small text-medium-emphasis">{{ skill.description }}</div>
+                  </td>
 
-        <v-table class="mb-4" density="compact">
-          <thead>
-            <tr>
-              <th>Skill</th>
-              <th>Runs</th>
-              <th>Takes</th>
-              <th>Gives</th>
-              <th>Offers</th>
-              <th />
-            </tr>
-          </thead>
+                  <td class="text-body-small">
+                    <div v-for="(steps, command) in skill.runs" :key="command">{{ command }}: {{ (steps ?? []).join(' → ') }}</div>
+                  </td>
 
-          <tbody>
-            <tr v-for="skill in view.composites" :key="skill.idShort">
-              <td>
-                <a class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
-                <div class="text-body-small text-medium-emphasis">{{ skill.description }}</div>
-              </td>
+                  <td class="text-body-small">
+                    <div v-for="item in skill.inputs" :key="item.idShort">{{ parameterLine(item) }}</div>
+                  </td>
 
-              <td class="text-body-small">
-                <div v-for="(steps, command) in skill.runs" :key="command">{{ command }}: {{ (steps ?? []).join(' → ') }}</div>
-              </td>
+                  <td class="text-body-small">
+                    <div v-for="item in skill.outputs" :key="item.idShort">{{ item.idShort }}{{ item.unit ? ` (${item.unit})` : '' }}</div>
+                  </td>
 
-              <td class="text-body-small">
-                <div v-for="item in skill.inputs" :key="item.idShort">{{ parameterLine(item) }}</div>
-              </td>
+                  <td class="text-body-small">
+                    <div v-for="offer in skill.offers" :key="offer.name">
+                      {{ offer.name }}{{ offer.properties.length > 0 ? `: ${offer.properties.join(', ')}` : '' }}
+                      <span v-if="offer.availability === 'AfterReconfiguration'" class="text-info">(after a reconfiguration)</span>
+                    </div>
 
-              <td class="text-body-small">
-                <div v-for="item in skill.outputs" :key="item.idShort">{{ item.idShort }}{{ item.unit ? ` (${item.unit})` : '' }}</div>
-              </td>
+                    <span v-if="skill.offers.length === 0" class="text-medium-emphasis">–</span>
+                  </td>
 
-              <td class="text-body-small">
-                <div v-for="offer in skill.offers" :key="offer.name">
-                  {{ offer.name }}{{ offer.properties.length > 0 ? `: ${offer.properties.join(', ')}` : '' }}
-                  <span v-if="offer.availability === 'AfterReconfiguration'" class="text-info">(after a reconfiguration)</span>
-                </div>
+                  <td>
+                    <v-chip
+                      :color="skill.deployment === 'Built' ? 'success' : 'info'"
+                      :prepend-icon="skill.deployment === 'Built' ? 'mdi-check-circle-outline' : 'mdi-wrench-clock'"
+                      size="small"
+                      variant="tonal"
+                    >{{ skill.deployment === 'Built' ? 'Built' : 'Described' }}</v-chip>
+                  </td>
+                </tr>
+              </tbody>
+            </v-table>
+          </v-sheet>
+        </LabGroup>
 
-                <span v-if="skill.offers.length === 0" class="text-medium-emphasis">–</span>
-              </td>
+        <LabGroup note="Block types of the module's program. A new one is a new FORTE build, not a change of the AAS." title="Building blocks: the components' skills">
+          <v-expansion-panels class="border rounded overflow-hidden" elevation="0" multiple variant="accordion">
+            <v-expansion-panel v-for="component in view.components" :key="component.aasId">
+              <v-expansion-panel-title>
+                {{ component.name }}
+                <span class="text-body-small text-medium-emphasis ms-2">{{ component.skills.map(skill => skill.idShort).join(', ') }}</span>
+              </v-expansion-panel-title>
 
-              <td>
-                <v-chip
-                  :color="skill.deployment === 'Built' ? 'success' : 'info'"
-                  :prepend-icon="skill.deployment === 'Built' ? 'mdi-check-circle-outline' : 'mdi-wrench-clock'"
-                  size="small"
-                  variant="tonal"
-                >{{ skill.deployment === 'Built' ? 'Built' : 'Described' }}</v-chip>
-              </td>
-            </tr>
-          </tbody>
-        </v-table>
+              <v-expansion-panel-text>
+                <v-table density="compact">
+                  <tbody>
+                    <tr v-for="skill in component.skills" :key="skill.idShort">
+                      <td class="font-weight-medium">{{ skill.idShort }}</td>
+                      <td class="text-body-small">{{ skill.inputs.map(parameterLine).join('; ') || 'no parameters' }}</td>
+                      <td class="text-body-small">{{ skill.outputs.map(item => item.idShort).join(', ') }}</td>
+                      <td class="text-body-small">{{ skill.usedBy.length > 0 ? `used by ${skill.usedBy.join(', ')}` : 'not used by a skill of the module' }}</td>
+                    </tr>
+                  </tbody>
+                </v-table>
+              </v-expansion-panel-text>
+            </v-expansion-panel>
+          </v-expansion-panels>
+        </LabGroup>
 
-        <div class="text-title-small mb-1">Building blocks: the components' skills</div>
-
-        <p class="text-body-small text-medium-emphasis mb-2">
-          Block types of the module's program. A new one is a new FORTE build, not a change of the AAS.
-        </p>
-
-        <v-expansion-panels class="mb-4" multiple variant="accordion">
-          <v-expansion-panel v-for="component in view.components" :key="component.aasId">
-            <v-expansion-panel-title>
-              {{ component.name }}
-              <span class="text-body-small text-medium-emphasis ms-2">{{ component.skills.map(skill => skill.idShort).join(', ') }}</span>
-            </v-expansion-panel-title>
-
-            <v-expansion-panel-text>
-              <v-table density="compact">
-                <tbody>
-                  <tr v-for="skill in component.skills" :key="skill.idShort">
-                    <td class="font-weight-medium">{{ skill.idShort }}</td>
-                    <td class="text-body-small">{{ skill.inputs.map(parameterLine).join('; ') || 'no parameters' }}</td>
-                    <td class="text-body-small">{{ skill.outputs.map(item => item.idShort).join(', ') }}</td>
-                    <td class="text-body-small">{{ skill.usedBy.length > 0 ? `used by ${skill.usedBy.join(', ')}` : 'not used by a skill of the module' }}</td>
-                  </tr>
-                </tbody>
-              </v-table>
-            </v-expansion-panel-text>
-          </v-expansion-panel>
-        </v-expansion-panels>
-
-        <div class="text-title-small mb-1">The module itself</div>
-
-        <p class="text-body-small">
-          <span v-for="(skill, index) in view.control" :key="skill.idShort">
-            <a v-if="skill.flows.length > 0" class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
-            <span v-else>{{ skill.idShort }}</span>
-            <span v-if="skill.runs.Start" class="text-body-small text-medium-emphasis"> ({{ skill.runs.Start.join(' → ') }})</span>{{ index < view.control.length - 1 ? ', ' : '' }}
-          </span>
-        </p>
+        <LabGroup title="The module itself">
+          <p class="text-body-small">
+            <span v-for="(skill, index) in view.control" :key="skill.idShort">
+              <a v-if="skill.flows.length > 0" class="skill-link" href="#" @click.prevent="open(skill.idShort)">{{ skill.idShort }}</a>
+              <span v-else>{{ skill.idShort }}</span>
+              <span v-if="skill.runs.Start" class="text-body-small text-medium-emphasis"> ({{ skill.runs.Start.join(' → ') }})</span>{{ index < view.control.length - 1 ? ', ' : '' }}
+            </span>
+          </p>
+        </LabGroup>
       </template>
-    </v-card-text>
+    </div>
 
     <v-dialog v-model="naming" max-width="440">
       <v-card title="New skill">
@@ -283,7 +279,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-  </v-card>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -449,6 +445,7 @@
 
 <style scoped>
   .skill-link {
+    color: rgb(var(--v-theme-primary));
     font-weight: 500;
     text-decoration: none;
   }

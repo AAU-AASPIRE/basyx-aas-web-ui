@@ -11,7 +11,7 @@
       >{{ item.protocol }}</v-chip>
     </template>
 
-    <v-tabs v-if="interfaces.length > 1" v-model="chosen" class="px-4 mb-3" density="compact">
+    <v-tabs v-if="interfaces.length > 1" v-model="chosen" class="mb-4" density="compact">
       <v-tab v-for="(item, i) in interfaces" :key="i" :value="i">{{ item.name || item.protocol }}</v-tab>
     </v-tabs>
 

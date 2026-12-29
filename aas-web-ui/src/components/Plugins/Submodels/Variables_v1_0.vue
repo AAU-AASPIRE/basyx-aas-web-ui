@@ -1,6 +1,9 @@
 <template>
   <LabCard note="What changes about it: where it is, what is known of its state, and what is recorded." title="Variables">
-    <LabPlan v-for="plan in drawn" :key="plan.from" :plan="plan" />
+    <LabGroup v-if="drawn.length > 0" title="From above">
+      <LabPlan v-for="plan in drawn" :key="plan.from" :plan="plan" />
+    </LabGroup>
+
     <LabSections empty="No variable is described." :sections="sections" />
   </LabCard>
 </template>

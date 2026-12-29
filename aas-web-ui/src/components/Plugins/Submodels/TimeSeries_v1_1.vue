@@ -7,17 +7,7 @@ SPDX-License-Identifier: MIT
 <template>
   <v-container class="pa-0" fluid>
     <!-- Header -->
-    <v-card class="mb-4">
-      <v-card-title>
-        <div class="text-body-large">
-          {{ nameToDisplay(submodelElementData, 'en', 'Time Series Data') }}
-        </div>
-      </v-card-title>
-
-      <v-card-text v-if="descriptionToDisplay(submodelElementData)" class="pt-0">
-        {{ descriptionToDisplay(submodelElementData) }}
-      </v-card-text>
-    </v-card>
+    <VisualizationHeader default-title="Time Series Data" :submodel-element-data="submodelElementData" />
     <!-- Data Preview Config -->
     <v-card class="mb-4">
       <!-- Title -->
@@ -267,7 +257,7 @@ SPDX-License-Identifier: MIT
   // Composables
   const { fetchCds } = useConceptDescriptionHandling()
   const { valueUrl } = useSMEFile()
-  const { checkIdShort, descriptionToDisplay, nameToDisplay } = useReferableUtils()
+  const { checkIdShort } = useReferableUtils()
   const { getRequest, postRequest } = useRequestHandling()
 
   const timeSeriesData = ref({} as any) // Object to store the data of the time series smt

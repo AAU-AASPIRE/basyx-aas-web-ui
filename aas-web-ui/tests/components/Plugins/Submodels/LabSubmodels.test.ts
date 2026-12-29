@@ -5,7 +5,7 @@ import { readInterfaces } from '@/components/Plugins/Submodels/Lab/interfaces'
 import LabRules from '@/components/Plugins/Submodels/Lab/LabRules.vue'
 import { readDeviations } from '@/components/Plugins/Submodels/Lab/order'
 import { type Element, formula, lines, nth, type Section, short, target, term, valueOf, words } from '@/components/Plugins/Submodels/Lab/terms'
-import { plans, readFrames, readVariables } from '@/components/Plugins/Submodels/Lab/variables'
+import { plans, readFrames, readParameters, readVariables } from '@/components/Plugins/Submodels/Lab/variables'
 import { LAB_VIEWS, viewOf } from '@/components/Plugins/Submodels/Lab/views'
 import aas from './fixtures/labSubmodels.json'
 
@@ -96,6 +96,14 @@ describe('variables', () => {
   it('leaves out places that go round in a circle', () => {
     const at = (name: string, relativeTo: string) => ({ name, relativeTo, x: 0, y: 0, z: 0, roll: 0, pitch: 0, yaw: 0 })
     expect(plans([at('A', 'B'), at('B', 'A')])).toEqual([])
+  })
+
+  it('puts a point in one row and numbers the members of a list', () => {
+    const point = (x: number, y: number): Element => ({ modelType: 'SubmodelElementCollection', value: [prop('X', x), prop('Y', y)] })
+    const lane: Element = { modelType: 'SubmodelElementList', idShort: 'LanePoints', value: [point(300, 60), point(300, 180)] }
+    const speed = group('MaxSpeed', prop('Value', 1.5), prop('Unit', 'm/s'))
+    const [values] = readParameters({ modelType: 'Submodel', idShort: 'Parameters', submodelElements: [lane, speed] })
+    expect(texts(values)).toEqual([['Lane points / 1', 'X 300, Y 60'], ['Lane points / 2', 'X 300, Y 180'], ['Max speed', '1.5 m/s']])
   })
 
   it('lists its state and its series', () => {

@@ -126,16 +126,20 @@ export function readVariables (submodel: Element): Section[] {
   ])
 }
 
-/** The Parameters of an AAS: each a value with its unit, a limit, or a group of them. */
+/** The Parameters of an AAS: each a value with its unit, a limit, or a group of them; a small group of bare values (a point) is one row. */
 export function readParameters (submodel: Element): Section[] {
+  const bare = (item: Element): boolean => item.modelType === 'Property' && children(item).length === 0
   function rows (node: Element, above: string[]): Cell[][] {
-    return children(node).flatMap(item => {
+    return children(node).flatMap((item, i) => {
       const inner = children(item)
       const value = field(item, 'Value') ?? field(item, 'parameter')
-      const name = [...above, words(item.idShort ?? '')]
+      const name = [...above, words(item.idShort ?? '') || String(i + 1)]
       if (value || inner.length === 0) {
         const text = [valueOf(value ?? item), valueOf(field(item, 'Unit'))].filter(Boolean).join(' ')
         return [[cell(name.join(' / ')), cell(text || '—', { hint: value?.modelType === 'ReferenceElement' ? path(value.value) : undefined })]]
+      }
+      if (!item.idShort && inner.length <= 4 && inner.every(part => bare(part))) {
+        return [[cell(name.join(' / ')), cell(inner.map(part => `${words(part.idShort ?? '')} ${valueOf(part)}`.trim()).join(', '))]]
       }
       return rows(item, name)
     })

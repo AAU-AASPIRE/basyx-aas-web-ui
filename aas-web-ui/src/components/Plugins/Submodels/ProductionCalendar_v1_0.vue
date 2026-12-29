@@ -6,30 +6,23 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-container class="pa-0" fluid>
+    <VisualizationHeader
+      default-title="Production Calendar"
+      :submodel-element-data="submodelElementData"
+      :title="calendar?.name"
+    >
+      <v-chip
+        v-if="calendar"
+        label
+        prepend-icon="mdi-earth"
+        size="small"
+        variant="tonal"
+      >
+        {{ calendar.timeZone }}
+      </v-chip>
+    </VisualizationHeader>
+
     <v-card>
-      <!-- Header -->
-      <div class="d-flex align-center px-4 py-3">
-        <v-icon class="mr-2" color="primary" size="small">mdi-calendar-clock</v-icon>
-
-        <div class="text-title-small text-break">
-          {{ calendar?.name ?? nameToDisplay(submodelElementData, 'en', 'Production Calendar') }}
-        </div>
-
-        <v-spacer />
-
-        <v-chip
-          v-if="calendar"
-          border
-          label
-          prepend-icon="mdi-earth"
-          size="x-small"
-        >
-          {{ calendar.timeZone }}
-        </v-chip>
-      </div>
-
-      <v-divider />
-
       <v-skeleton-loader v-if="isLoading" type="image, paragraph" />
 
       <div v-else-if="errorMessage" class="pa-4">
@@ -74,7 +67,7 @@ SPDX-License-Identifier: MIT
   }
 
   // Composables
-  const { checkIdShort, nameToDisplay } = useReferableUtils()
+  const { checkIdShort } = useReferableUtils()
   const { setData } = useSMHandling()
   const { fetchFileText } = useFileText()
 

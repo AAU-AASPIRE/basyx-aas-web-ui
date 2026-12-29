@@ -7,12 +7,14 @@ SPDX-License-Identifier: MIT
 <template>
   <!-- Header -->
   <v-card class="mb-4">
-    <v-card-title class="text-body-large">{{
-      nameToDisplay(submodelElementData, 'en', defaultTitle)
-    }}</v-card-title>
+    <v-card-title class="d-flex align-center flex-wrap ga-2 text-body-large">
+      <span class="text-wrap">{{ title || nameToDisplay(submodelElementData, 'en', defaultTitle) }}</span>
+      <v-spacer />
+      <slot />
+    </v-card-title>
 
-    <v-card-subtitle v-if="descriptionToDisplay(submodelElementData)" class="mb-2 text-body-small">
-      {{ descriptionToDisplay(submodelElementData) }}
+    <v-card-subtitle v-if="shownNote" class="mb-2 text-body-small text-wrap">
+      {{ shownNote }}
     </v-card-subtitle>
   </v-card>
 </template>
@@ -23,7 +25,8 @@ SPDX-License-Identifier: MIT
   // Composables
   const { descriptionToDisplay, nameToDisplay } = useReferableUtils()
 
-  defineProps({
+  // `title` and `note` are shown instead of the element's own name and description; the slot is for chips and buttons.
+  const props = defineProps({
     submodelElementData: {
       type: Object as any,
       default: {} as any,
@@ -32,5 +35,15 @@ SPDX-License-Identifier: MIT
       type: String,
       default: '',
     },
+    title: {
+      type: String,
+      default: '',
+    },
+    note: {
+      type: String,
+      default: '',
+    },
   })
+
+  const shownNote = computed(() => props.note || descriptionToDisplay(props.submodelElementData))
 </script>

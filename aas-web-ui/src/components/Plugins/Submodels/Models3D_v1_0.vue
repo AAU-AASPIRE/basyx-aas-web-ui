@@ -6,19 +6,11 @@ SPDX-License-Identifier: MIT
 
 <template>
   <v-container class="pa-0" fluid>
+    <VisualizationHeader default-title="3D Models" :submodel-element-data="submodelElementData">
+      <v-chip v-if="!isLoading && models.length > 0" label size="small" variant="tonal">{{ models.length }}</v-chip>
+    </VisualizationHeader>
+
     <v-card>
-      <!-- Header -->
-      <div class="d-flex align-center px-4 py-3">
-        <v-icon class="mr-2" color="primary" size="small">mdi-cube-outline</v-icon>
-        <div class="text-title-small text-break">{{ nameToDisplay(submodelElementData, 'en', '3D Models') }}</div>
-
-        <v-spacer />
-
-        <v-chip v-if="!isLoading && models.length > 0" border label size="x-small">{{ models.length }}</v-chip>
-      </div>
-
-      <v-divider />
-
       <v-skeleton-loader v-if="isLoading" type="image, paragraph" />
 
       <div v-else-if="models.length === 0" class="pa-4">
@@ -81,7 +73,6 @@ SPDX-License-Identifier: MIT
 <script lang="ts" setup>
   import type { Model3DEntry } from './Models3D_v1_0/types'
   import type { SubmodelElementLike } from './shared/types'
-  import { useReferableUtils } from '@/composables/AAS/ReferableUtils'
   import { useSMHandling } from '@/composables/AAS/SMHandling'
   import { latestVersion, parseModels3D, versionTitle } from './Models3D_v1_0/utils/parseModel3D'
   import { statusColor } from './Models3D_v1_0/utils/presentation'
@@ -98,7 +89,6 @@ SPDX-License-Identifier: MIT
 
   // Composables
   const { setData } = useSMHandling()
-  const { nameToDisplay } = useReferableUtils()
 
   // Reactive data
   const isLoading = ref(false)

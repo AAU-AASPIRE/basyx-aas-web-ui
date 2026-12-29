@@ -18,6 +18,7 @@ vi.mock('@/composables/AAS/SMHandling', () => ({
 
 vi.mock('@/composables/AAS/ReferableUtils', () => ({
   useReferableUtils: () => ({
+    descriptionToDisplay: () => '',
     nameToDisplay: (_element: any, _language: string, fallback: string) => fallback,
   }),
 }))
@@ -27,6 +28,8 @@ const slotStub = { template: '<div><slot /></div>' }
 const globalStubs = {
   'v-container': slotStub,
   'v-card': slotStub,
+  'v-card-title': slotStub,
+  'v-card-subtitle': slotStub,
   'v-chip': slotStub,
   'v-chip-group': slotStub,
   'v-icon': true,

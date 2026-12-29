@@ -1,16 +1,11 @@
 <template>
   <v-container class="pa-0" fluid>
-    <v-card class="mb-4" variant="outlined">
-      <v-card-title class="text-subtitle-1">Process graph</v-card-title>
+    <VisualizationHeader
+      note="Every process of the unit, side by side. A lane holds the processes one kind of resource runs. A filled card realises a step of the product's Bill of Process; an outlined card is one the resources need (a move, a load, occupying or releasing). A dashed edge is guarded: it is followed only on the outcome or condition it names. A dotted edge lets the two overlap: the second may start with the first, or ends no earlier than it. Click a process to follow its edges."
+      title="Process graph"
+    />
 
-      <v-card-subtitle class="text-wrap">
-        Every process of the unit, side by side. A lane holds the processes one kind of resource runs. A filled card
-        realises a step of the product's Bill of Process; an outlined card is one the resources need (a move, a load,
-        occupying or releasing). A dashed edge is guarded: it is followed only on the outcome or condition it names.
-        A dotted edge lets the two overlap: the second may start with the first, or ends no earlier than it.
-        Click a process to follow its edges.
-      </v-card-subtitle>
-
+    <v-card class="mb-4 pt-4">
       <v-alert
         v-if="error"
         class="ma-3"
@@ -115,8 +110,8 @@
                 >
                   <Handle :position="Position.Left" type="target" />
                   <span class="font-weight-medium text-truncate">{{ data.title }}</span>
-                  <span class="text-caption text-truncate">{{ data.capability }} · {{ data.role }}</span>
-                  <span v-if="data.refines" class="text-caption text-truncate">refines {{ data.refines }}</span>
+                  <span class="text-body-small text-truncate">{{ data.capability }} · {{ data.role }}</span>
+                  <span v-if="data.refines" class="text-body-small text-truncate">refines {{ data.refines }}</span>
                   <Handle :position="Position.Right" type="source" />
                 </div>
               </template>

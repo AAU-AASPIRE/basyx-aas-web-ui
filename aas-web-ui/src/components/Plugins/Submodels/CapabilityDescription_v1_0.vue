@@ -15,17 +15,20 @@
 
     <v-alert
       v-if="groups.length === 0"
-      class="ma-3"
+      class="mb-4"
       density="compact"
       type="info"
       variant="tonal"
     >No capability is described here yet.</v-alert>
 
-    <section v-for="group in groups" :key="group.name" class="px-4 pb-4">
-      <h3 class="text-subtitle-2">{{ group.title }}</h3>
-      <p class="text-body-small text-medium-emphasis mb-2">{{ group.note }}</p>
-
-      <v-expansion-panels :model-value="group.capabilities.length === 1 ? [0] : []" multiple variant="accordion">
+    <LabGroup v-for="group in groups" :key="group.name" :note="group.note" :title="group.title">
+      <v-expansion-panels
+        class="border rounded overflow-hidden"
+        elevation="0"
+        :model-value="group.capabilities.length === 1 ? [0] : []"
+        multiple
+        variant="accordion"
+      >
         <v-expansion-panel v-for="capability in group.capabilities" :key="capability.name">
           <v-expansion-panel-title>
             <div class="d-flex align-center flex-wrap ga-2 w-100 pr-2">
@@ -78,7 +81,7 @@
           </v-expansion-panel-text>
         </v-expansion-panel>
       </v-expansion-panels>
-    </section>
+    </LabGroup>
   </LabCard>
 </template>
 

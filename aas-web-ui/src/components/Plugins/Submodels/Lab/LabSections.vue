@@ -2,16 +2,13 @@
   <div>
     <v-alert
       v-if="sections.length === 0"
-      class="ma-3"
+      class="mb-4"
       density="compact"
       type="info"
       variant="tonal"
     >{{ empty }}</v-alert>
 
-    <section v-for="section in sections" :key="section.title" class="px-4 pb-4">
-      <h3 class="text-subtitle-2">{{ section.title }}</h3>
-      <p v-if="section.note" class="text-body-small text-medium-emphasis mb-1">{{ section.note }}</p>
-
+    <LabGroup v-for="section in sections" :key="section.title" :note="section.note" :title="section.title">
       <template v-if="section.shares">
         <div aria-hidden="true" class="lab-shares">
           <div v-for="share in section.shares" :key="share.label" :class="`bg-${share.colour}`" :style="{ flexGrow: share.count }" />
@@ -29,18 +26,22 @@
         </div>
       </template>
 
-      <dl v-if="section.facts" class="lab-facts">
-        <template v-for="fact in section.facts" :key="fact.label">
-          <dt class="text-medium-emphasis">{{ fact.label }}</dt>
-          <dd :title="fact.hint">{{ fact.value }}</dd>
-        </template>
-      </dl>
+      <v-sheet v-if="section.facts" border rounded>
+        <v-table density="comfortable">
+          <tbody>
+            <tr v-for="(fact, f) in section.facts" :key="fact.label" :class="f % 2 === 0 ? 'bg-tableEven' : 'bg-tableOdd'">
+              <td class="lab-fact text-body-small text-subtitleText">{{ fact.label }}</td>
+              <td class="lab-value text-body-small" :title="fact.hint">{{ fact.value }}</td>
+            </tr>
+          </tbody>
+        </v-table>
+      </v-sheet>
 
       <template v-if="section.rows && section.columns">
         <v-text-field
           v-if="section.rows.length > LONG"
           v-model="wanted[section.title]"
-          class="my-2"
+          class="mb-3"
           clearable
           density="compact"
           hide-details
@@ -49,15 +50,21 @@
           variant="outlined"
         />
 
-        <div class="lab-table">
+        <v-sheet border class="lab-table" rounded>
           <v-table density="compact">
             <thead>
               <tr><th v-for="column in section.columns" :key="column" scope="col">{{ column }}</th></tr>
             </thead>
 
             <tbody>
-              <tr v-for="(row, r) in shown(section)" :key="r">
-                <td v-for="(item, c) in row" :key="c" :class="{ 'lab-mono': item.mono }" :title="item.hint">
+              <tr v-for="(row, r) in shown(section)" :key="r" :class="r % 2 === 0 ? 'bg-tableEven' : 'bg-tableOdd'">
+                <td
+                  v-for="(item, c) in row"
+                  :key="c"
+                  class="text-body-small"
+                  :class="{ 'lab-mono': item.mono }"
+                  :title="item.hint"
+                >
                   <v-chip
                     v-if="item.chip && item.text"
                     :color="item.chip"
@@ -71,7 +78,7 @@
               </tr>
             </tbody>
           </v-table>
-        </div>
+        </v-sheet>
 
         <v-btn
           v-if="found(section).length > shown(section).length"
@@ -83,7 +90,7 @@
       </template>
 
       <LabRules v-if="section.rules" :rules="section.rules.filter(rule => rule.lines.length > 0)" />
-    </section>
+    </LabGroup>
   </div>
 </template>
 
@@ -107,15 +114,12 @@
 </script>
 
 <style scoped>
-  .lab-facts {
-    display: grid;
-    grid-template-columns: minmax(120px, max-content) 1fr;
-    gap: 4px 20px;
-    font-size: 0.875rem;
+  .lab-fact {
+    width: 36%;
+    min-width: 120px;
   }
 
-  .lab-facts dd {
-    margin: 0;
+  .lab-value {
     overflow-wrap: anywhere;
   }
 
@@ -133,8 +137,8 @@
   }
 
   .lab-mono {
+    min-width: 200px;
     font-family: monospace;
-    font-size: 0.8125rem;
     overflow-wrap: anywhere;
   }
 </style>
