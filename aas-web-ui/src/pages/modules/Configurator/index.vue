@@ -101,6 +101,7 @@
         />
 
         <v-empty-state v-else icon="mdi-factory" text="Select a production system with a hierarchy of resource asset references." title="Production line configuration" />
+        <SavedLayouts />
       </template>
 
       <OrdersPanel
@@ -113,6 +114,8 @@
         @inspect="inspect"
         @release="release"
       />
+
+      <SharedProcesses v-if="tab === 'processes'" />
 
       <ProcessAssignments
         v-if="tab === 'processes'"
@@ -179,6 +182,8 @@
   import { onBeforeRouteLeave, useRouter } from 'vue-router'
   import { useEnvStore } from '@/store/EnvironmentStore'
   import { useInfrastructureStore } from '@/store/InfrastructureStore'
+  import SavedLayouts from '../Production/orders/SavedLayouts.vue'
+  import SharedProcesses from '../Production/orders/SharedProcesses.vue'
   import { processLine, writeProcess } from '../Production/process/skills/skillService'
   import CreateSystemDialog from './CreateSystemDialog.vue'
   import LineEditor from './LineEditor.vue'

@@ -22,6 +22,8 @@ when every unit ended or when as many were delivered as ordered, the rejects all
   expected it is planned and asked again. What they are on cannot move: the units are removed where they stand, which is planned
   only with the table stopped. After it an interrupted order makes the units that are still to be made; *Make the other n* does so
   without a recovery.
+- **Processes orders share** (under Process AASs) and **Saved layouts** (under Production line): which process each product has and which
+  orders ran it, *Plan again* to have the next order planned anew; the line configurations, to order on one.
 - **An order**: why it was refused, what the checks warned of, its history, the Process AAS planned for it, and its
   units, its control recipe (index, sampled, status: Released, Running, Delivered, Rejected, Failed; the task).
 

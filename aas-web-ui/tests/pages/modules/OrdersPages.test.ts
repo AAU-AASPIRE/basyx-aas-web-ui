@@ -6,6 +6,8 @@ import { createVuetify } from 'vuetify'
 import * as components from 'vuetify/components'
 import NewOrder from '@/pages/modules/Production/orders/NewOrderSection.vue'
 import Orders from '@/pages/modules/Production/orders/OrdersSection.vue'
+import SavedLayouts from '@/pages/modules/Production/orders/SavedLayouts.vue'
+import SharedProcesses from '@/pages/modules/Production/orders/SharedProcesses.vue'
 
 const B = 'https://smartproductionlab.aau.dk/aas'
 const VIAL = `${B}/Vial2mL`, LAYOUT = `${B}/LineConfiguration01`, PROCESS = `${B}/Vial2mLProcess_0123456789ab`
@@ -95,5 +97,24 @@ describe('Orders', () => {
     expect(wrapper.text()).toContain('Order0001')
     expect(wrapper.findAll('button').some(b => ['Release', 'Abort'].includes(b.text()))).toBe(false)
     wrapper.unmount()
+  })
+})
+
+describe('What orders are made from', () => {
+  it('has a shared process planned again', async () => {
+    const { wrapper, press } = await open(SharedProcesses, '/')
+    expect(wrapper.text()).toContain('2, last 2')
+    await press('Plan again')
+    expect(calls.find(c => c.method === 'POST')?.path).toBe('processes/Vial2mLProcess_0123456789ab/withdraw')
+  })
+  it('leads from a saved layout to an order on it', async () => {
+    const { wrapper } = await open(SavedLayouts, '/')
+    expect(wrapper.text()).toContain('StopperingModule E3')
+    expect(wrapper.find('a').attributes('href')).toBe(`/modules/production/new-order?configuration=${LAYOUT}`)
+  })
+  it('shows neither without an order manager', async () => {
+    answers = {}
+    expect((await open(SharedProcesses, '/')).wrapper.text()).toBe('')
+    expect((await open(SavedLayouts, '/')).wrapper.text()).toBe('')
   })
 })
