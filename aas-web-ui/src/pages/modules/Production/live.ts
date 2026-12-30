@@ -32,7 +32,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
 export interface TableMessage {
   at: number
   table: { name: string, state: string }
-  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string, unit?: string }[]
+  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string, unit?: string, product?: string }[] // ``product``: what the unit is, e.g. cartridge
 }
 
 export function parseTable (text: string): TableMessage | undefined {

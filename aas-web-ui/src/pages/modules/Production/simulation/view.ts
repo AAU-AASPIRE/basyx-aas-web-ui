@@ -3,7 +3,7 @@ import type { ModuleStep, RunLog, UnitLog } from './engine/run'
 import type { Hand, Stop } from './hands'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
-import type { Arm, ModuleObject, RobotObject, ShuttleObject } from './scene'
+import type { Arm, ModuleObject, ProductKind, RobotObject, ShuttleObject } from './scene'
 import type { RobotName, Shadow } from './shadow'
 import type { Tracks } from './tracks'
 import * as THREE from 'three'
@@ -171,8 +171,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     return [name, robot]
   })) as Record<RobotName, RobotObject>
   const nests = { load: createNest('empty'), unload: createNest('finished') }
+  const cartridges = { load: createNest('empty', 'cartridge'), unload: createNest('finished', 'cartridge') }
   for (const name of ['load', 'unload'] as const) {
-    for (const [{ object, show }, { at: [x, z], turn }] of [[nests[name], ROBOTS[name].nest], [createNest('syringes'), SPARE[name]]] as const) {
+    for (const [{ object, show }, { at: [x, z], turn }] of [[nests[name], ROBOTS[name].nest], [cartridges[name], ROBOTS[name].nest], [createNest('syringes'), SPARE[name]]] as const) {
       object.position.set(x, PLATE, z)
       object.rotation.y = turn
       show(0, name === 'load' ? SLOTS.length : 0)
@@ -524,6 +525,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   }
 
   function drawRun ({ log, units, hands }: Played) {
+    make('vial') // a simulated run says nothing of its product
     for (const [i, track] of log.shuttles.entries()) {
       const shuttle = shuttles[i]!
       const pose = poseAt(track, time, log.motion)
@@ -595,12 +597,26 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     tracks = moves
     overlay.classList.toggle('picks', next !== undefined)
   }
+  /** Vials or cartridges, on the shuttles, in the robots' hands and in their nests. */
+  function make (kind: ProductKind) {
+    for (const { vial } of [...shuttles, ...Object.values(robots)]) {
+      vial.be(kind)
+    }
+    for (const name of ['load', 'unload'] as const) {
+      nests[name].object.visible = kind === 'vial'
+      cartridges[name].object.visible = kind === 'cartridge'
+    }
+  }
+  make('vial')
+  let product: ProductKind = 'vial'
   function drawShadow (found: Shadow, now: number) {
+    product = found.product ?? product // the last one carried, while none carries any
     while (shuttles.length < found.shuttles.length) {
       const shuttle = createShuttle()
       shuttles.push(shuttle)
       scene.add(shuttle.object)
     }
+    make(product)
     for (const [i, shuttle] of shuttles.entries()) {
       const told = found.shuttles[i]
       const pose = told && tracks?.shuttle(told.id, now / 1000)

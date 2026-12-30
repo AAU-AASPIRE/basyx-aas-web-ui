@@ -1,5 +1,6 @@
 import type { TableMessage } from '../live'
 import type { LineModule, Place } from './engine/config'
+import type { ProductKind } from './scene'
 import type { Real } from './useField'
 import { boardShuttles } from '../live'
 import { EXECUTE, readings, stateName } from './useField'
@@ -13,6 +14,8 @@ export interface Shadow {
   modules: Partial<Record<Place, Mark & { aas?: string }>>
   robots: Partial<Record<RobotName, Mark & { name: string, aas: string }>>
   shuttles: { id: number, unit?: string }[]
+  /** What the shuttles carry, if the table says it; not while none carries anything. */
+  product?: ProductKind
 }
 
 export const ROBOT_KINDS: Record<string, RobotName> = { loading: 'load', unloading: 'unload', rejecting: 'reject' }
@@ -46,5 +49,9 @@ export function shadowOf (modules: LineModule[], reals: Real[], table?: TableMes
     }
   }
   shadow.shuttles = boardShuttles(table).map(({ number, product }) => ({ id: number, ...(product && { unit: product }) }))
+  const carried = table?.shuttles.find(({ unit, product }) => unit && product)?.product
+  if (carried) {
+    shadow.product = /cartridge/i.test(carried) ? 'cartridge' : 'vial'
+  }
   return shadow
 }

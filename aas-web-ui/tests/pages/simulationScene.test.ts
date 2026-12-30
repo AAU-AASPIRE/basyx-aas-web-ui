@@ -54,6 +54,14 @@ describe('the holder that a robot reaches for', () => {
     expect(south).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.087, 4)])
   })
 
+  it('holds a vial or a cartridge, never both', () => {
+    const [vial, cartridge] = there.vial.object.children
+    expect([vial!.visible, cartridge!.visible]).toEqual([true, false])
+    there.vial.be('cartridge')
+    expect([vial!.visible, cartridge!.visible]).toEqual([false, true])
+    there.vial.be('vial')
+  })
+
   it('is nowhere while none stands there', () => {
     there.put(0.12, 0.15, 0, 0)
     expect(holderAt([away, there], [0.12, 0.12])).toBeUndefined()
