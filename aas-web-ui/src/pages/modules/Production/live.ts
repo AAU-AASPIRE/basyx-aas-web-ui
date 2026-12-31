@@ -1,4 +1,5 @@
 import type { BoardPlace, BoardShuttle } from './components/TableBoard.vue'
+import type { Real } from './simulation/useField'
 import type { Geometry } from './useLine'
 
 /** The line whose data is shown: the agents' keys are under ``aaspire/<line>/`` (aaspire-mas, --line). */
@@ -25,6 +26,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
     scheduler: stored('production.scheduler') || `http://${host}:8099`,
     topic: `aaspire/${LINE}/table`,
     robots: `aaspire/${LINE}/robot`,
+    modules: `aaspire/${LINE}/module`,
   }
 }
 
@@ -32,7 +34,7 @@ export function liveEndpoints (repository: string, stored: (key: string) => stri
 export interface TableMessage {
   at: number
   table: { name: string, state: string }
-  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string, unit?: string, product?: string }[] // ``product``: what the unit is, e.g. cartridge
+  shuttles: { id: number, name: string, state: string, x?: number, y?: number, rz?: number, xbot?: string, unit?: string, product?: string, agent?: string }[] // ``product``: what the unit is, e.g. Cartridge3mL; ``agent``: whose it is
 }
 
 export function parseTable (text: string): TableMessage | undefined {
@@ -45,7 +47,8 @@ export function parseTable (text: string): TableMessage | undefined {
 }
 
 /** What moves, as fast as it is measured: on ``.../table/motion`` the shuttles (planar/motion.py; x, y and turn of each in mm and degrees), on
- * ``aaspire/<line>/robot/<Module>/motion`` a robot's joints (modpy/motion.py; ``axes``, degrees). ``at``: the source's clock at the first
+ * ``aaspire/<line>/robot/<Module>/motion`` a robot's joints (modpy/motion.py; ``axes``, degrees), on
+ * ``aaspire/<line>/module/<its AAS>/motion`` a module's axis (aaspire-mas's stream.py; ``axis``, mm). ``at``: the source's clock at the first
  * sample, s; ``ms``: each sample's time after it; ``of``: their numbers one after the other. Sent only while something moves. */
 export interface Batch { at: number, ms: number[], of: Record<string, number[]> }
 
@@ -58,6 +61,29 @@ export function parseBatch (text: string): Batch | undefined {
     return undefined
   }
 }
+
+/** What is told of a module (``Real``): on ``aaspire/<line>/module/<its AAS>`` what is known of it now, with ``at``, the teller's clock; on
+ * ``.../steps`` its last steps. Merged into what was told before; without ``text`` it is on the line no more. */
+export function toldModules (before: Map<string, ToldModule>, topic: string, text: string): Map<string, ToldModule> {
+  const [name = '', part] = topic.split('/')
+  const next = new Map(before)
+  if (!text) {
+    if (!part) {
+      next.delete(name)
+    }
+    return next
+  }
+  try {
+    const found = JSON.parse(text)
+    if (found && typeof found === 'object' && (part === 'steps' ? Array.isArray(found.steps) : typeof found.aas === 'string' && typeof found.at === 'number')) {
+      next.set(name, { ...before.get(name), ...found })
+    }
+  } catch {
+    // no JSON: not from the line
+  }
+  return next
+}
+export interface ToldModule extends Real { at: number }
 
 /** The table's layout as its PMC has it, which the planar controller publishes on
  * ``aaspire/<line>/table/layout``: columns (along x) and rows (along y) of flyways ``flyway`` mm wide,
@@ -125,9 +151,12 @@ const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'
 export const shuttleColor = (number: number): string => SERIES[(number - 1 + SERIES.length) % SERIES.length]!
 
 /** The shuttles of a table message that have a pose, as the board draws them. */
+/** How a shuttle's unit is called: by its agent (vial2ml-3), else by its id, of which a few characters do. */
+export const unitName = ({ unit, agent }: { unit?: string, agent?: string }) => agent ?? unit?.replace(/^urn:uuid:(\w{8})\S*$/, '$1')
+
 export function boardShuttles (message: TableMessage | undefined): BoardShuttle[] {
   return (message?.shuttles ?? []).flatMap(shuttle => [shuttle.x, shuttle.y, shuttle.rz].every(value => typeof value === 'number' && Number.isFinite(value))
-    ? [{ id: shuttle.name, number: shuttle.id, x: shuttle.x!, y: shuttle.y!, rz: shuttle.rz!, ...(shuttle.unit ? { product: shuttle.unit } : {}) }]
+    ? [{ id: shuttle.name, number: shuttle.id, x: shuttle.x!, y: shuttle.y!, rz: shuttle.rz!, ...(shuttle.unit ? { product: unitName(shuttle) } : {}) }]
     : [])
 }
 

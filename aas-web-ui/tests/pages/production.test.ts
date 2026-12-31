@@ -96,7 +96,7 @@ describe('Production: the modules\' services', () => {
 
 describe('Production: the live data', () => {
   it('finds the brokers on the AAS repository\'s host unless the browser sets them', () => {
-    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', gateway: 'http://172.20.100.172:8096', simulation: 'http://172.20.100.172:8097', scheduler: 'http://172.20.100.172:8099', topic: 'aaspire/lab/table', robots: 'aaspire/lab/robot' })
+    expect(liveEndpoints('http://172.20.100.172:8081/shells', () => null)).toEqual({ mqtt: 'ws://172.20.100.172:9001', zenoh: 'ws://172.20.100.172:10000', gateway: 'http://172.20.100.172:8096', simulation: 'http://172.20.100.172:8097', scheduler: 'http://172.20.100.172:8099', topic: 'aaspire/lab/table', robots: 'aaspire/lab/robot', modules: 'aaspire/lab/module' })
     expect(liveEndpoints('', key => key === 'production.mqtt' ? 'ws://localhost:9001' : null).mqtt).toBe('ws://localhost:9001')
   })
 
@@ -106,6 +106,9 @@ describe('Production: the live data', () => {
       { id: 2, name: 'PlanarShuttle2', state: 'Stopped' },
     ] }))
     expect(boardShuttles(message)).toEqual([{ id: 'PlanarShuttle1', number: 1, x: 300, y: 60, rz: 90, product: 'vial2ml-4' }])
+    const named = { ...message!, shuttles: message!.shuttles.map(shuttle => ({ ...shuttle, unit: 'urn:uuid:521b10b5-f746-40c6-99e1-b4f83746cd9d' })) }
+    expect(boardShuttles(named)[0]!.product).toBe('521b10b5')
+    expect(boardShuttles({ ...named, shuttles: named.shuttles.map(shuttle => ({ ...shuttle, agent: 'vial2ml-3' })) })[0]!.product).toBe('vial2ml-3')
     expect(parseTable('not json')).toBeUndefined()
     expect(parseTable('{"shuttles": []}')).toBeUndefined()
   })

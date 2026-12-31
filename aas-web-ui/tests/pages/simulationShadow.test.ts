@@ -103,7 +103,7 @@ describe('the digital shadow', () => {
     expect(shadow.modules.N1).toMatchObject({ text: 'not followed' })
     expect(shadow.robots).toEqual({ load: { name: 'Loading', text: 'Stopped', mark: 'soon', aas: 'aas/LoadingModule' } })
     expect(shadowOf([], [real('RejectingModule', 'rejecting')]).robots.reject?.name).toBe('Rejecting')
-    expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3' }]) // one without a pose is not guessed at
+    expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3', pack: 'vial' }]) // one without a pose is not guessed at
     expect(shadowOf(modules, reals).shuttles).toEqual([])
     table.shuttles[0]!.product = 'cartridge'
     expect(shadowOf(modules, reals, table).shuttles).toEqual([{ id: 1, unit: 'vial#3', pack: 'cartridge' }])
@@ -114,7 +114,7 @@ describe('what moves on the real line', () => {
   /** The source's clock is 1000 s ahead of the page's, a message takes 20 ms. */
   const AHEAD = 1000
   let now = 0
-  const tracks = () => createTracks(() => now)
+  const tracks = () => createTracks(() => now, { waited: () => undefined, now: () => 0.5 })
   const pose = (at: number, x: number, rz = 0) => ({ at: at + AHEAD, table: { name: 'T', state: 'Execute' }, shuttles: [{ id: 1, name: 'S1', state: 'Execute', x, y: 60, rz }] }) as TableMessage
 
   it('is shown where it was half a second ago by the clock of who measured it, however the messages came', () => {
@@ -241,6 +241,62 @@ describe('what moves on the real line', () => {
     expect(hand(84.9)).toMatchObject({ from: 'over from', to: 'over to', holds: true })
     grips(108, false)
     expect(hand(107.9)).toMatchObject({ from: 'to', holds: false }) // it let go before it was seen
+  })
+
+  it('is a module\'s axis, every value of it, when they are told in batches', () => {
+    const line = tracks()
+    now = 0.3
+    line.axisMoved(filling.aas, { at: AHEAD, ms: [0, 100, 200], of: { axis: [0, 4, 6] } })
+    expect(line.axis(filling.aas, 0.05 + 0.1 + 0.5)).toBeCloseTo(2)
+    expect(line.axis(filling.aas, 0.15 + 0.1 + 0.5)).toBeCloseTo(5)
+  })
+
+  it('is as far behind as its values need to come in time, and no further', () => {
+    const line = createTracks(() => now)
+    const moves = (from: number, to: number, late: (i: number) => number) => {
+      for (let i = 0; from + 0.1 * i < to; i++) {
+        const at = from + 0.1 * i
+        now = at + 0.1 + late(i)
+        line.behind()
+        line.moved({ at: at + AHEAD, ms: [0, 50, 100], of: { 1: [0, 50, 100].flatMap(ms => [1000 * at + ms, 60, 0]) } })
+      }
+      return line.behind()
+    }
+    expect(line.behind(0)).toBe(0.5)
+    expect(moves(0, 10, () => 0.02)).toBeCloseTo(0.13, 2) // a value every 0.1 s
+    expect(moves(10, 20, i => i % 10 === 0 ? 0.25 : 0.02)).toBeCloseTo(0.36, 2) // now and then one late
+    expect(moves(20, 50, () => 0.02)).toBeCloseTo(0.13, 2) // that is over
+    expect(moves(50, 60, i => i === 40 ? 0.7 : 0.02)).toBeCloseTo(0.13, 2) // a single one says nothing of the next
+    let last = 0
+    for (let i = 0; i < 100; i++) { // the picture never goes back
+      now = 60 + 0.02 * i
+      const [x] = line.shuttle(1)!
+      expect(x).toBeGreaterThanOrEqual(last)
+      last = x!
+    }
+  })
+
+  it('takes a halt between two moves for no late value', () => {
+    let now = 0
+    const line = createTracks(() => now)
+    for (let i = 0; i < 300; i++) { // an axis measured every 0.2 s that halts for 0.8 s after every second
+      const at = 0.2 * i
+      now = at + 0.02
+      line.behind()
+      if (i % 8 < 5) {
+        line.axisMoved(filling.aas, { at: at + 1000, ms: [0], of: { axis: [i] } })
+      }
+    }
+    expect(line.behind()).toBeCloseTo(0.33, 2)
+    for (let i = 300; i < 600; i++) { // and says until when it stood
+      const at = 0.2 * i
+      now = at + 0.02
+      line.behind()
+      if (i % 8 < 5) {
+        line.axisMoved(filling.aas, i % 8 ? { at: at + 1000, ms: [0], of: { axis: [i] } } : { at: at + 999.9, ms: [0, 100], of: { axis: [i - 4, i] } })
+      }
+    }
+    expect(line.behind()).toBeCloseTo(0.23, 2)
   })
 
   it('is read only when it is a batch', () => {

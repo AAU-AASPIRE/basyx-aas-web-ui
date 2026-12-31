@@ -13,7 +13,7 @@ export interface Mark { text: string, mark: string }
 export interface Shadow {
   modules: Partial<Record<Place, Mark & { aas?: string }>>
   robots: Partial<Record<RobotName, Mark & { name: string, aas: string }>>
-  /** ``pack``: what its unit is packed in, if the table says which product it is. */
+  /** ``pack``: what its unit is packed in, by the product that the table names, else by the unit's own name (product#number). */
   shuttles: { id: number, unit?: string, pack?: Pack }[]
 }
 
@@ -48,7 +48,8 @@ export function shadowOf (modules: LineModule[], reals: Real[], table?: TableMes
     }
   }
   shadow.shuttles = boardShuttles(table).map(({ number, product }) => {
-    const made = product && table?.shuttles.find(({ id }) => id === number)?.product
+    const told = table?.shuttles.find(({ id }) => id === number)
+    const made = told?.unit && (told.product ?? told.unit.split('#', 1)[0])
     return { id: number, ...(product && { unit: product }), ...(made && { pack: packOf(made) }) }
   })
   return shadow

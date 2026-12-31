@@ -34,7 +34,7 @@
         <v-btn v-if="shadowing" size="small" title="From above and to scale, with the shuttles' places and the coordinate frames" value="plan">Plan</v-btn>
       </v-btn-toggle>
 
-      <div v-if="shadowing" class="source text-body-small"><i class="on-air" />The real line, half a second ago. Nothing can be moved here</div>
+      <div v-if="shadowing" class="source text-body-small"><i class="on-air" />The real line, {{ digits(behind, 1) }} s ago. Nothing can be moved here</div>
       <div v-else-if="run?.log" class="source text-body-small"><i v-if="live.running.value" class="on-air" />{{ live.running.value ? (run.tied ? 'Live, in the real time: the line\'s agents, with real modules' : 'Live: the line\'s agents, as they decide') : 'The live run, played again' }}</div>
       <div v-else-if="log" class="source text-body-small"><i v-if="growing" class="on-air" />{{ growing ? `${upperFirst(ENGINES[playedBy])}, computing` : `A run of ${ENGINES[playedBy]}` }}</div>
 
@@ -208,6 +208,12 @@
   const flat = computed(() => shadowing.value && (look.value === 'plan' || failure.value !== ''))
   watch(look, value => localStorage.setItem(LOOK, value))
 
+  /** How far the picture is behind, read now and then. */
+  const behind = ref(tracks.behind())
+  const reader = setInterval(() => {
+    behind.value = tracks.behind()
+  }, 1000)
+
   let closed = false
   let request = 0
   let last = 0
@@ -295,6 +301,7 @@
   })
   onBeforeUnmount(() => {
     closed = true
+    clearInterval(reader)
     document.removeEventListener('fullscreenchange', onFull)
     cancelAnimationFrame(request)
     view.value?.close()

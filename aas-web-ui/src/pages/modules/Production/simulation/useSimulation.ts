@@ -12,6 +12,7 @@ import { useRepository } from '../configure/useRepository'
 import { moduleKind } from '../frames'
 import { liveEndpoints } from '../live'
 import { useLine } from '../useLine'
+import { heardAhead, heardModules } from '../useTable'
 import { createAgents } from './agents'
 import { KINDS, labLine, lacks, moduleNames, MOST_SHUTTLES, parseLine, PLACE_NAMES, POLICIES, RECIPE } from './engine/config'
 import { against, cost, gather, search, ways } from './engine/experiment'
@@ -365,9 +366,12 @@ function createSimulation () {
 
   // The real modules ---------------------------------------------------------------------------------------------------------
 
-  const field = createField(() => services.value.agents.url, () => followed.value && services.value.agents.state === 'there' && services.value.agents.field)
+  const field = createField(() => services.value.agents.url, () => followed.value && services.value.agents.state === 'there' && services.value.agents.field, { modules: heardModules, ahead: heardAhead })
   /** Why the real modules are not followed, if they are not. */
   const fieldLacks = computed(() => {
+    if (heardModules.value) {
+      return ''
+    }
     const { state, field: offered } = services.value.agents
     if (state !== 'there') {
       return state === 'away' ? 'The simulation service does not answer' : 'The simulation service has not been asked'

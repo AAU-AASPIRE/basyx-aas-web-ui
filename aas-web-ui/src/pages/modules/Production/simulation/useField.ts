@@ -1,4 +1,5 @@
 import type { LineModule } from './engine/config'
+import type { Ref } from 'vue'
 import { KINDS } from './engine/config'
 
 /** The line's real modules, as the simulation's service follows them (aaspire-mas, ``field.py``): their states and sensor values as they
@@ -78,12 +79,16 @@ export function followAll (modules: LineModule[], reals: Real[]): LineModule[] {
 
 const AGAIN = 5000
 
-/** Follows them while ``wanted``, on the service at ``url``. */
-export function createField (url: () => string, wanted: () => boolean) {
-  const reals = shallowRef<Real[]>([])
-  const trouble = ref('')
+/** Follows them while ``wanted``, on the service at ``url``; or as they are told of to all (``heard``, with the teller's clock less this
+ * page's), which needs no connection of this page's own. */
+export function createField (url: () => string, wanted: () => boolean, heard?: { modules: Readonly<Ref<Real[] | undefined>>, ahead: Readonly<Ref<number>> }) {
+  const followed = shallowRef<Real[]>([])
+  const complaint = ref('')
+  const late = ref(0)
+  const reals = computed(() => heard?.modules.value ?? followed.value)
+  const trouble = computed(() => heard?.modules.value ? '' : complaint.value)
   /** The service's clock less this page's, s. */
-  const ahead = ref(0)
+  const ahead = computed(() => heard?.modules.value ? heard.ahead.value : late.value)
   let socket: WebSocket | undefined
   let again: ReturnType<typeof setTimeout> | undefined
 
@@ -96,18 +101,18 @@ export function createField (url: () => string, wanted: () => boolean) {
       }
       const { modules, error, now } = JSON.parse(data) as { modules?: Real[], error?: string, now?: number }
       if (now) {
-        ahead.value = now - Date.now() / 1000
+        late.value = now - Date.now() / 1000
       }
-      trouble.value = error ?? ''
+      complaint.value = error ?? ''
       if (modules) {
         const fresh = new Map(modules.map(real => [real.aas, real]))
-        reals.value = [...reals.value.map(real => ({ ...real, ...fresh.get(real.aas) })), ...modules.filter(({ aas }) => reals.value.every(real => real.aas !== aas))]
+        followed.value = [...followed.value.map(real => ({ ...real, ...fresh.get(real.aas) })), ...modules.filter(({ aas }) => followed.value.every(real => real.aas !== aas))]
       }
     })
     mine.addEventListener('close', () => {
       if (mine === socket) {
-        reals.value = []
-        trouble.value ||= `the simulation service (${url()}) does not tell of the real modules`
+        followed.value = []
+        complaint.value ||= `the simulation service (${url()}) does not tell of the real modules`
         again = setTimeout(open, AGAIN)
       }
     })
@@ -117,10 +122,10 @@ export function createField (url: () => string, wanted: () => boolean) {
     const old = socket
     socket = undefined
     old?.close()
-    reals.value = []
-    trouble.value = ''
+    followed.value = []
+    complaint.value = ''
   }
-  watch(wanted, on => on ? open() : close(), { immediate: true })
+  watch(() => wanted() && !heard?.modules.value, on => on ? open() : close(), { immediate: true })
   onScopeDispose(close)
-  return { reals, trouble, ahead: readonly(ahead), of: (aas?: string) => reals.value.find(real => real.aas === aas) }
+  return { reals, trouble, ahead, of: (aas?: string) => reals.value.find(real => real.aas === aas) }
 }

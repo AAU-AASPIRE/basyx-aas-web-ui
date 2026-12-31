@@ -26,7 +26,15 @@ interface Page {
  * and the picture of it all. Only read: nothing goes from here to the line. */
 export function createRealLine ({ field, followed, shadow, tracks, realModules }: Page) {
   followed.value = true
-  const table = useTable((batch, robot) => robot ? tracks.robotMoved(robot, batch) : tracks.moved(batch))
+  const table = useTable((batch, of) => {
+    if (!of) {
+      tracks.moved(batch)
+    } else if ('robot' in of) {
+      tracks.robotMoved(of.robot, batch)
+    } else if (of.module) {
+      tracks.axisMoved(of.module, batch)
+    }
+  })
   const { message, layout, connected, age, fresh } = table
   const { list: readings } = useHealth()
   const { view: gateway } = useGateway()
