@@ -14,6 +14,21 @@ export const KINDS: Record<Kind, { name: string, reach: number, does: string, ti
   capping: { name: 'Capping', reach: 120, does: 'Crimps the cap on', time: { mean: 9.4, spread: 0.45 } },
   inspection: { name: 'Inspection', reach: 120, does: 'One camera from the side: OK or NOK', time: { mean: 2.14, spread: 0.23 } },
 }
+/** What a product is packed in: the lab's big vial (19 x 65 mm), its small one (12 x 32 mm), its cartridge and its 1 ml syringe. */
+export const PACKS = { 'vial': 'Vial', 'small-vial': 'Small vial', 'cartridge': 'Cartridge', 'syringe': 'Syringe' }
+export type Pack = keyof typeof PACKS
+/** The packaging that a product's name or id tells; a vial if it tells none. */
+export function packOf (product: string): Pack {
+  if (/syringe/i.test(product)) {
+    return 'syringe'
+  }
+  if (/cartridge/i.test(product)) {
+    return 'cartridge'
+  }
+  return /small.?vial|vial.?(?:12|small)/i.test(product) ? 'small-vial' : 'vial'
+}
+/** The packagings on a line: those chosen, else its product's. */
+export const packsOf = ({ packs, product }: Pick<LineConfig, 'packs' | 'product'>): Pack[] => packs?.length ? packs : [packOf(product ? `${product.id} ${product.name}` : '')]
 export const RECIPE: Kind[] = ['filling', 'stoppering', 'capping', 'inspection']
 
 /** The simulated table: the lab's, 3 by 4 tiles. */
@@ -77,6 +92,8 @@ export interface LineConfig {
   name: string
   /** The product it makes (its AAS), whose steps ``recipe`` has then; none: the steps were chosen here. */
   product?: { id: string, name: string }
+  /** What they are packed in, one or two in one batch: a shuttle has the holder of one of them, by turns. Only seen: a step takes as long. */
+  packs?: Pack[]
   modules: LineModule[]
   shuttles: number
   vials: number
@@ -150,6 +167,7 @@ export function lacks (config: Pick<LineConfig, 'modules' | 'recipe'>): string[]
   return [...new Set(config.recipe)].filter(kind => !kinds.has(kind)).map(kind => `No module does ${KINDS[kind].name.toLowerCase()}`)
 }
 
+const arePacks = (packs?: unknown) => packs === undefined || (Array.isArray(packs) && [1, 2].includes(packs.length) && packs.every(pack => pack in PACKS))
 const within = (value: unknown, least: number, most: number) => typeof value === 'number' && value >= least && value <= most
 
 /** A line from a file or the browser's store, or undefined when it is none. */
@@ -161,7 +179,7 @@ export function parseLine (found: any): LineConfig | undefined {
     && ['undefined', 'string'].includes(typeof module.aas) && (!module.source || (module.aas && ['shadow', 'real'].includes(module.source))))
   return modules && new Set(line.modules.map(module => module.place)).size === line.modules.length
     && (!line.product || (typeof line.product.id === 'string' && typeof line.product.name === 'string'))
-    && Array.isArray(line.recipe) && line.recipe.every(kind => kind in KINDS)
+    && arePacks(line.packs) && Array.isArray(line.recipe) && line.recipe.every(kind => kind in KINDS)
     && Number.isInteger(line.shuttles) && within(line.shuttles, 1, MOST_SHUTTLES) && Number.isInteger(line.vials) && within(line.vials, 1, 200)
     && within(line.load, 0, 60) && within(line.unload, 0, 60) && within(line.reject, 0, 1) && within(line.short, 0, 1)
     && Number.isInteger(line.pieces) && within(line.pieces, 0, 1000) && within(line.person, 0, 3600) && within(line.robot, 0, 3600)
