@@ -183,6 +183,7 @@
 
 <script setup lang="ts">
   import { useTheme } from 'vuetify'
+  import { packsOf } from '../engine/config'
   import { ENGINES } from '../engine/experiment'
   import { digits, upperFirst } from '../format'
   import { SEEDS, useSimulation } from '../useSimulation'
@@ -252,7 +253,8 @@
   }
   watchEffect(() => view.value?.setModules(modules.value))
   watchEffect(() => view.value?.select(selected.value))
-  watchEffect(() => view.value?.play(shadowing.value ? undefined : log.value))
+  const packs = computed(() => packsOf(line.value))
+  watchEffect(() => view.value?.play(shadowing.value ? undefined : log.value, packs.value))
   watchEffect(() => view.value?.follow(shadowing.value ? shadow.value : undefined, tracks))
   watchEffect(() => view.value?.setSpeed(speed.value))
   watchEffect(() => view.value?.setMessages(showMessages.value))

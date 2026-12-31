@@ -195,7 +195,7 @@ describe('the robots', () => {
   })
 
   it('have nests of 25 vials, shown as they are taken or put in', () => {
-    const { object, show } = createNest('empty')
+    const { object, show } = createNest('empty', 'vial')
     const count = () => object.children.filter(({ visible }) => visible).length
     show(0, 0)
     const empty = count()

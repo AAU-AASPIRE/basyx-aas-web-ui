@@ -64,7 +64,7 @@ const nothing = { url: '', workers: 0, live: false, field: false, commands: fals
 
 const clone = (line: LineConfig): LineConfig => structuredClone(line)
 /** What a line comes to: all of it but its name and which real modules it is made of. */
-const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '', modules: line.modules.map(({ aas: _, source: __, ...module }) => module) })
+const matters = (line?: LineConfig) => JSON.stringify(line && { ...line, name: '', packs: undefined, modules: line.modules.map(({ aas: _, source: __, ...module }) => module) })
 const differs = (a: LineConfig, b?: LineConfig) => matters(a) !== matters(b)
 const seedsOf = (config: LineConfig, count: number): Job[] => Array.from({ length: count }, (_, i) => ({ config, seed: i + 1 }))
 
@@ -239,12 +239,13 @@ function createSimulation () {
       return
     }
     change(next => {
+      delete next.packs // it has its own
       next.product = { id, name: product.name }
       next.recipe = [...product.recipe]
     }, product.left.length > 0 ? `${product.name}, without what the simulation does not know: ${product.left.join(', ')}` : `The line makes ${product.name}`)
   }
   /** What the line makes, for another line that is to make the same. */
-  const making = () => line.value.product ? { product: line.value.product, recipe: line.value.recipe } : {}
+  const making = () => ({ packs: line.value.packs, ...(line.value.product && { product: line.value.product, recipe: line.value.recipe }) })
 
   function undo () {
     const before = past.value.at(-1)

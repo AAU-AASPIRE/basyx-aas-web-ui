@@ -105,9 +105,8 @@ describe('the digital shadow', () => {
     expect(shadowOf([], [real('RejectingModule', 'rejecting')]).robots.reject?.name).toBe('Rejecting')
     expect(shadow.shuttles).toEqual([{ id: 1, unit: 'vial#3' }]) // one without a pose is not guessed at
     expect(shadowOf(modules, reals).shuttles).toEqual([])
-    expect(shadow.product).toBeUndefined()
     table.shuttles[0]!.product = 'cartridge'
-    expect(shadowOf(modules, reals, table).product).toBe('cartridge')
+    expect(shadowOf(modules, reals, table).shuttles).toEqual([{ id: 1, unit: 'vial#3', pack: 'cartridge' }])
   })
 })
 

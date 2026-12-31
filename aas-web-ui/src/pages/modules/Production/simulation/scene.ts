@@ -1,4 +1,4 @@
-import type { Kind, Place } from './engine/config'
+import type { Kind, Pack, Place } from './engine/config'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -26,6 +26,8 @@ type Solid = THREE.Mesh | THREE.Group
 interface Part { geometry: THREE.BufferGeometry, material?: THREE.Material, name: string }
 const parts = new Map<string, Part[]>()
 let plateTexture: THREE.Texture | undefined
+/** The film on the tiles, with the places' names. */
+let filmTexture: THREE.Texture | undefined
 
 const PART_NAMES = ['table', 'case-bottom', 'case-top', 'head-filling', 'head-stoppering', 'head-capping', 'pedestal', 'holder']
 let loading: Promise<boolean> | undefined
@@ -35,6 +37,7 @@ export function loadParts (base: string): Promise<boolean> {
   loading ??= readParts(base).catch(() => {
     parts.clear()
     plateTexture = undefined
+    filmTexture = undefined
     return false
   })
   return loading
@@ -71,11 +74,18 @@ async function readParts (base: string): Promise<boolean> {
     faces.computeVertexNormals()
     return faces
   }
-  const texture = new THREE.TextureLoader().loadAsync(`${base}plate.png`)
+  const picture = async (name: string) => {
+    const texture = await new THREE.TextureLoader().loadAsync(`${base}${name}.png`)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = 16
+    return texture
+  }
+  const plate = picture('plate')
+  const film = picture('film').catch(() => undefined)
   await Promise.all([
     ...PART_NAMES.map(name => read(name, flat, true)), read('kr3', creased, false), read('ebox', creased, true),
     // These came later than the other parts: a server may not have them yet.
-    ...['nest', 'nest-cartridge', 'nest-syringe', 'nest-holder', 'gripper', 'reject-box', 'reject-fixture'].map(name => read(name, creased, true).catch(() => undefined)),
+    ...['nest', 'nest-vial-12mm', 'nest-cartridge', 'nest-syringe', 'nest-holder', 'gripper', 'reject-box', 'reject-fixture'].map(name => read(name, creased, true).catch(() => undefined)),
     read('kr4', creased, false).catch(() => undefined),
     read('camera-module', flat, true).catch(() => undefined),
   ])
@@ -83,10 +93,9 @@ async function readParts (base: string): Promise<boolean> {
     own!.depthWrite = !own!.transparent // what is behind the clear door stays to be seen
   }
   // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder.
-  await Promise.all(['tube-clip', 'tube-clip-side', 'cable-holder'].map(name => read(name, flat, true).catch(() => undefined)))
-  plateTexture = await texture
-  plateTexture.colorSpace = THREE.SRGBColorSpace
-  plateTexture.anisotropy = 16
+  await Promise.all(['tube-clip', 'tube-clip-side', 'cable-holder', 'holder-vial-12mm', 'holder-cartridge', 'holder-syringe'].map(name => read(name, flat, true).catch(() => undefined)))
+  plateTexture = await plate
+  filmTexture = await film
   return true
 }
 
@@ -190,6 +199,12 @@ export function createTable (): THREE.Group {
         table.add(object)
       }
     }
+  }
+  if (filmTexture) {
+    const film = mesh(new THREE.PlaneGeometry(0.72, 0.96), material('#b4b7b8', 0, 0.7, { map: filmTexture }), 0.36, 0.0003, -0.48)
+    film.rotation.x = -Math.PI / 2
+    film.castShadow = false
+    table.add(film)
   }
   return table
 }
@@ -380,9 +395,8 @@ export function createModule (kind: Kind): ModuleObject {
 // The vials and shuttles -----------------------------------------------------------------------------------------------
 
 export interface VialObject { object: THREE.Group, set: (filled: number, stoppered: boolean, capped: boolean) => void }
-export type ProductKind = 'vial' | 'cartridge'
-/** A vial or a cartridge, whichever the line makes. */
-export interface ProductObject extends VialObject { be: (kind: ProductKind) => void }
+/** A product in any packaging, whichever the line makes. */
+export interface ProductObject extends VialObject { be: (pack: Pack) => void }
 
 /** A body of revolution from its outline: (radius, height). */
 function turnedBody (outline: [number, number][], of: THREE.Material): THREE.Mesh {
@@ -419,35 +433,101 @@ export function createCartridge (): VialObject {
   return { object: group(liquid, glass, plunger, seal), set }
 }
 
-/** Both, one of them seen; ``higher``: how far the cartridge's foot is over the vial's in the same place (m). */
-function createProduct (higher: number): ProductObject {
-  const [vial, cartridge] = [createVial(), createCartridge()]
-  cartridge.object.position.y = higher
-  const be = (kind: ProductKind) => {
-    vial.object.visible = kind === 'vial'
-    cartridge.object.visible = kind === 'cartridge'
+/** The lab's small vial, 11.72 x 32 mm as measured. */
+function createSmallVial (): VialObject {
+  const glass = turnedBody([[0, 0], [0.0053, 0], [0.00586, 0.0006], [0.00586, 0.0256], [0.0052, 0.0262], [0.00407, 0.0264], [0.00407, 0.0286], [0.0049, 0.0286], [0.0049, 0.032], [0.0028, 0.032]], MATERIAL.glass)
+  const liquid = mesh(new THREE.CylinderGeometry(0.0051, 0.0051, 1, 28).translate(0, 0.5, 0), MATERIAL.liquid, 0, 0.001, 0)
+  const stopper = group(cylinder(0.0027, 0.005, MATERIAL.rubber, 0, 0.0295, 0), cylinder(0.0047, 0.0012, MATERIAL.rubber, 0, 0.0326, 0))
+  const cap = group(cylinder(0.0051, 0.0042, MATERIAL.crimp, 0, 0.0312, 0), cylinder(0.0048, 0.0008, MATERIAL.cap, 0, 0.0337, 0))
+  const set: VialObject['set'] = (filled, stoppered, capped) => {
+    liquid.visible = filled > 0.01
+    liquid.scale.y = Math.max(0.0005, 0.017 * filled)
+    stopper.visible = stoppered
+    cap.visible = capped
   }
-  be('vial')
-  const set: VialObject['set'] = (...how) => {
-    vial.set(...how)
-    cartridge.set(...how)
-  }
-  return { object: group(vial.object, cartridge.object), set, be }
+  set(0, false, false)
+  return { object: group(liquid, glass, stopper, cap), set }
 }
 
-/** The lab's 1 ml syringe, 81.3 mm long as measured, its needle shield down: how it stands in its nest. */
-function createSyringe (): THREE.Group {
-  return group(
-    turnedBody([[0, 0], [0.003, 0], [0.0038, 0.018], [0, 0.018]], MATERIAL.rubber),
-    cylinder(0.0031, 0.036, MATERIAL.liquid, 0, 0.041, 0),
-    cylinder(0.0032, 0.007, MATERIAL.rubber, 0, 0.0625, 0),
-    turnedBody([[0.0037, 0.017], [0.00405, 0.02], [0.00405, 0.0794], [0.0069, 0.0794], [0.0069, 0.0813], [0.0032, 0.0813]], MATERIAL.glass),
-  )
+/** The lab's 1 ml syringe, 81.3 mm long as measured, its needle shield down: open at the top, its plunger the stopper. */
+function createSyringe (): VialObject {
+  const liquid = mesh(new THREE.CylinderGeometry(0.0031, 0.0031, 1, 24).translate(0, 0.5, 0), MATERIAL.liquid, 0, 0.0185, 0)
+  const plunger = cylinder(0.0032, 0.007, MATERIAL.rubber, 0, 0.0625, 0)
+  const set: VialObject['set'] = (filled, stoppered) => {
+    liquid.visible = filled > 0.01
+    liquid.scale.y = Math.max(0.0005, 0.0405 * filled)
+    plunger.visible = stoppered
+  }
+  set(0, false, false)
+  return {
+    object: group(
+      turnedBody([[0, 0], [0.003, 0], [0.0038, 0.018], [0, 0.018]], MATERIAL.rubber),
+      liquid,
+      plunger,
+      turnedBody([[0.0037, 0.017], [0.00405, 0.02], [0.00405, 0.0794], [0.0069, 0.0794], [0.0069, 0.0813], [0.0032, 0.0813]], MATERIAL.glass),
+    ),
+    set,
+  }
+}
+
+/** The four packagings, m: the CAD's holder and nest for it; how much higher than the big vial's its foot is on a shuttle (``higher``) and in a nest
+ * (``nested``); from its foot up to where the fingers hold it (``held``) and to its top (``high``). The heights are those the robots' places are
+ * reckoned with. */
+interface Form { create: () => VialObject, holder: string, nest: string, higher: number, nested: number, held: number, high: number }
+const FORMS: Record<Pack, Form> = {
+  'vial': { create: createVial, holder: 'holder', nest: 'nest', higher: 0, nested: 0, held: 0.06315, high: 0.0653 },
+  'small-vial': { create: createSmallVial, holder: 'holder-vial-12mm', nest: 'nest-vial-12mm', higher: 0.0135, nested: 0.0025, held: 0.0263, high: 0.032 },
+  'cartridge': { create: createCartridge, holder: 'holder-cartridge', nest: 'nest-cartridge', higher: 0.0027, nested: 0.0025, held: 0.04655, high: 0.06455 },
+  'syringe': { create: createSyringe, holder: 'holder-syringe', nest: 'nest-syringe', higher: 0.00295, nested: 0.002, held: 0.0793, high: 0.0813 },
+}
+/** How much higher than for a big vial a robot's hand is when it takes this packaging from a shuttle or a nest. */
+export const handHigher = (pack: Pack, from: 'shuttle' | 'nest') => FORMS[pack][from === 'nest' ? 'nested' : 'higher'] + FORMS[pack].held - FORMS.vial.held
+/** How far a module's head comes down to this packaging. */
+export const strokeOf = (kind: Kind, pack: Pack) => kind === 'inspection' ? 0 : STROKE[kind] + FORMS.vial.high - FORMS[pack].higher - FORMS[pack].high
+
+/** One of several things in the same place, each made when it is first wanted. */
+function createEither<K, T extends { object: THREE.Object3D }> (create: (kind: K) => T): { object: THREE.Group, be: (kind: K) => T } {
+  const object = new THREE.Group()
+  const made = new Map<K, T>()
+  const be = (kind: K) => {
+    let now = made.get(kind)
+    if (!now) {
+      now = create(kind)
+      made.set(kind, now)
+      object.add(now.object)
+    }
+    for (const one of made.values()) {
+      one.object.visible = one === now
+    }
+    return now
+  }
+  return { object, be }
+}
+/** A product, of the packaging it is told to be; ``up``: how much higher than the big vial's its foot is there. */
+function createProduct (up: (form: Form) => number): ProductObject {
+  let how: Parameters<VialObject['set']> = [0, false, false]
+  const either = createEither((pack: Pack) => {
+    const product = FORMS[pack].create()
+    product.object.position.y = up(FORMS[pack])
+    return product
+  })
+  let now = either.be('vial')
+  const set: VialObject['set'] = (...told) => {
+    how = told
+    now.set(...how)
+  }
+  const be = (pack: Pack) => {
+    now = either.be(pack)
+    now.set(...how)
+  }
+  return { object: either.object, set, be }
 }
 
 export interface ShuttleObject {
   object: THREE.Group
   vial: ProductObject
+  /** The packaging it carries: its holder and what stands in it. */
+  be: (pack: Pack) => void
   /** Put at x, y in metres of the table, turned; ``landed``: 0 floating, 1 on the tile. */
   put: (x: number, y: number, turn: number, landed: number) => void
 }
@@ -455,9 +535,12 @@ export interface ShuttleObject {
 export function createShuttle (): ShuttleObject {
   const body = group(box(0.118, 0.0055, 0.118, MATERIAL.slate, 0, 0.00275, 0, 0.0025), box(0.117, SLAB - 0.0053, 0.117, MATERIAL.white, 0, (SLAB + 0.0053) / 2, 0, 0.002))
   const pedestal = part('pedestal', () => cylinder(0.021, 0.06, MATERIAL.slate, 0, 0.03, 0), MATERIAL.slate)
-  const holder = part('holder', () => cylinder(0.0145, 0.014, MATERIAL.white, 0, 0.067, 0), MATERIAL.white)
-  const vial = createProduct(0.0027)
-  const load = group(group(pedestal), group(holder), vial.object)
+  const holder = createEither((pack: Pack) => {
+    const own = FORMS[pack].holder
+    return { object: group(part(parts.has(own) ? own : 'holder', () => cylinder(0.0145, 0.014, MATERIAL.white, 0, 0.067, 0), MATERIAL.white)) }
+  })
+  const vial = createProduct(({ higher }) => higher)
+  const load = group(group(pedestal), holder.object, vial.object)
   vial.object.position.y = HOLDS
   load.position.set(0, SLAB, -CUP)
   body.add(load)
@@ -467,7 +550,12 @@ export function createShuttle (): ShuttleObject {
     object.rotation.y = turn
     body.position.y = FLOATS - (FLOATS - 0.0002) * landed
   }
-  return { object, vial, put }
+  const be = (pack: Pack) => {
+    holder.be(pack)
+    vial.be(pack)
+  }
+  be('vial')
+  return { object, vial, be, put }
 }
 
 /** Where the shuttle that stands at x, y (m of the table) has its holder, where the foot of a vial goes: by its turn on one side of it or the other. */
@@ -491,7 +579,7 @@ export const ADAPTER = 0.005
 /** The disc between its flange and the gripper, as measured. */
 const DISC = 0.0064
 /** From its flange to the foot of the vial in the gripper: a SCHUNK EGP 25 whose fingers hold the vial under its collar. */
-export const GRIP = DISC + 0.0727 + 0.03 + 0.06315
+export const GRIP = DISC + 0.0727 + 0.03 + FORMS.vial.held
 
 /** The six angles (degrees) that hold a vial's foot at x, y, z of the robot's base (metres, z up), the gripper straight down. */
 export function robotAngles (x: number, y: number, z: number, arm: Arm = 'kr3'): number[] {
@@ -597,7 +685,7 @@ export function createRobot (turned: number, wanted: Arm = 'kr3'): RobotObject {
   joints.at(-1)!.add(tool)
   const { body, fingers } = createGripper()
   body.position.y = -DISC
-  const vial = createProduct(0.0166) // held 46.55 mm over its foot, the vial 63.15
+  const vial = createProduct(({ held }) => FORMS.vial.held - held)
   vial.object.position.y = -GRIP
   tool.add(cylinder(0.02, DISC, MATERIAL.steel, 0, -DISC / 2, 0), body, vial.object)
   const grip = (open: number) => {
@@ -626,7 +714,7 @@ export function createRobot (turned: number, wanted: Arm = 'kr3'): RobotObject {
 
 /** A nest's places, from its holder's middle, in metres: five by five. Its lip, for the robot that changes it, is at +z. */
 export const SLOTS = Array.from({ length: 25 }, (_, i) => ({ x: (i % 5 - 2) * 0.04, z: 0.07 - Math.floor(i / 5) * 0.04 }))
-/** The height of a vial's foot in a nest, from the mounting plate; a cartridge's is 2.5 mm higher. */
+/** The height of a vial's foot in a nest, from the mounting plate. */
 export const NEST_FOOT = 0.077
 
 export interface NestObject {
@@ -635,34 +723,31 @@ export interface NestObject {
   show: (from: number, to: number) => void
 }
 
-/** A nest in its printed holder, on the mounting plate beside a robot: of vials or cartridges, empty or ``finished``, or the one for syringes. */
-export function createNest (holds: 'empty' | 'finished' | 'syringes', kind: ProductKind = 'vial'): NestObject {
+/** A nest of a packaging, empty or ``finished``, in its printed holder on the mounting plate beside a robot; without a packaging the holder alone. */
+export function createNest (holds: 'empty' | 'finished', pack?: Pack): NestObject {
   const plainHolder = () => box(0.22, 0.07, 0.22, MATERIAL.slate, 0, 0.035, 0)
   const plainNest = () => group(
     box(0.206, 0.007, 0.206, MATERIAL.white, 0, 0.0735, 0),
     box(0.068, 0.008, 0.017, MATERIAL.white, 0, 0.074, 0.1115),
     ...SLOTS.map(({ x, z }) => cylinder(0.0105, 0.004, MATERIAL.white, x, 0.079, z)),
   )
-  const create = () => {
-    if (holds === 'syringes') {
-      return createSyringe()
-    }
-    const { object, set } = kind === 'cartridge' ? createCartridge() : createVial()
-    set(holds === 'finished' ? 1 : 0, holds === 'finished', holds === 'finished')
-    return object
+  const holder = part('nest-holder', plainHolder)
+  if (!pack) {
+    return { object: group(holder), show: () => undefined }
   }
+  const { create, nest, nested } = FORMS[pack]
   const products = SLOTS.map(({ x, z }) => {
-    const product = create()
-    product.position.set(x, NEST_FOOT + (kind === 'cartridge' && holds !== 'syringes' ? 0.0025 : 0), z)
-    return product
+    const { object, set } = create()
+    set(holds === 'finished' ? 1 : 0, holds === 'finished', holds === 'finished')
+    object.position.set(x, NEST_FOOT + nested, z)
+    return object
   })
   const show = (from: number, to: number) => {
     for (const [i, product] of products.entries()) {
       product.visible = i >= from && i < to
     }
   }
-  const own = holds === 'syringes' ? 'nest-syringe' : (kind === 'cartridge' ? 'nest-cartridge' : 'nest')
-  return { object: group(part('nest-holder', plainHolder), part(parts.has(own) ? own : 'nest', plainNest), ...products), show }
+  return { object: group(holder, part(parts.has(nest) ? nest : 'nest', plainNest), ...products), show }
 }
 
 /** The grey EU box for rejected vials, 300 x 200 x 75 mm, its long side along x, in the brackets that hold it on its plate. */

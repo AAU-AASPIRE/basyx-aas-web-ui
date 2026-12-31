@@ -1,19 +1,21 @@
-import type { Kind, Place, Source } from './engine/config'
+import type { Kind, Pack, Place, Source } from './engine/config'
 import type { ModuleStep, RunLog, UnitLog } from './engine/run'
 import type { Hand, Stop } from './hands'
+import type { HelperObject, Stay } from './helpers'
 import type { ModuleState } from './live'
 import type { Isolator } from './pharma'
-import type { Arm, ModuleObject, ProductKind, RobotObject, ShuttleObject } from './scene'
+import type { Arm, ModuleObject, NestObject, RobotObject, ShuttleObject } from './scene'
 import type { RobotName, Shadow } from './shadow'
 import type { Tracks } from './tracks'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { PLACE_NAMES } from './engine/config'
+import { PACKS, PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
+import { createMobileRobot, createOperator, stanceOf, staysOf } from './helpers'
 import { changeAt, placeOf, STATES } from './live'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { ADAPTER, createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP, CUP_HEIGHT, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, STROKE, underTool } from './scene'
+import { ADAPTER, createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP, CUP_HEIGHT, handHigher, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, strokeOf, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -39,23 +41,22 @@ type Point = [x: number, y: number, z: number]
 /** What stands beside a robot: its middle in the scene, and its turn. */
 interface Stand { at: [x: number, z: number], turn: number }
 /** The robots, KUKA1, KUKA4 and KUKA5: the middle of their corner plates (m of the table) and where their base's X points, as their controllers
- * have it (28 Dec 2026; the flat plan's ``LAB_ROBOTS`` are the frames the AASs still say); where they rest; their nest of vials, its lip to the
- * table's outer edge, or their box; where the shuttle stands for them. */
-const ROBOTS: Record<RobotName, { base: [number, number], turn: number, arm: Arm, rest: Point, nest: Stand, end: [number, number] }> = {
-  load: { base: [-0.12, -0.12], turn: 0, arm: 'kr3', rest: [-0.02, 0.17, -0.06], nest: { at: [-0.12, -0.12], turn: -Math.PI / 2 }, end: [0.12, 0.12] },
-  unload: { base: [0.84, -0.12], turn: 180, arm: 'kr3', rest: [0.74, 0.17, -0.06], nest: { at: [0.84, -0.12], turn: Math.PI / 2 }, end: [0.6, 0.12] },
-  reject: { base: [0.84, 1.08], turn: 180, arm: 'kr4', rest: [0.63, 0.2, -0.88], nest: { at: [0.6, -1.12], turn: Math.PI / 2 }, end: [0.6, 0.84] },
+ * have it (28 Dec 2026; the flat plan's ``LAB_ROBOTS`` are the frames the AASs still say); where they rest; their nests, one for each of two
+ * packagings, their lips to the table's outer edge (W1 and S1, E1 and S3), or their box; where the shuttle stands for them. */
+const ROBOTS: Record<RobotName, { base: [number, number], turn: number, arm: Arm, rest: Point, nests: [Stand, ...Stand[]], end: [number, number] }> = {
+  load: { base: [-0.12, -0.12], turn: 0, arm: 'kr3', rest: [-0.02, 0.17, -0.06], nests: [{ at: [-0.12, -0.12], turn: -Math.PI / 2 }, { at: [0.12, 0.12], turn: 0 }], end: [0.12, 0.12] },
+  unload: { base: [0.84, -0.12], turn: 180, arm: 'kr3', rest: [0.74, 0.17, -0.06], nests: [{ at: [0.84, -0.12], turn: Math.PI / 2 }, { at: [0.6, 0.12], turn: 0 }], end: [0.6, 0.12] },
+  reject: { base: [0.84, 1.08], turn: 180, arm: 'kr4', rest: [0.63, 0.2, -0.88], nests: [{ at: [0.6, -1.12], turn: Math.PI / 2 }], end: [0.6, 0.84] },
 }
-/** The nests of syringes on their other side: they stand ready, the run does not use them. */
-const SPARE: Record<'load' | 'unload', Stand> = { load: { at: [0.12, 0.12], turn: 0 }, unload: { at: [0.6, 0.12], turn: 0 } }
 /** Where the messages of those without a module leave from. */
 const DESKS: Record<string, Point> = { Table: [0.36, 0.05, 0.02], Loading: [-0.12, 0.45, 0.12], Unloading: [0.845, 0.45, 0.12], Rejecting: [0.845, 0.45, -1.08], Controller: [0.36, 0.55, -0.48] }
 const DOTS = 160
 const CENTRE = new THREE.Vector3(0.36, -0.05, -0.47)
 
-interface Handling { from: number, to: number }
+/** ``which``: the first or the second packaging of the line; ``nth``: how many of it were handled before. */
+interface Handling { from: number, to: number, which: number, nth: number }
 /** What the player needs of a run, prepared once. */
-interface Played { log: RunLog, units: UnitLog[][], hands: Record<RobotName, Handling[]>, next: number }
+interface Played { log: RunLog, packs: Pack[], units: UnitLog[][], hands: Record<RobotName, Handling[]>, helpers: Map<string, Stay[]>, next: number }
 /** A module on the table; of a live run also its name, its state, and whether it is unplugged (``out``: pulled off its place). */
 export interface Shown { kind: Kind, place: Place, id?: string, state?: ModuleState, out?: boolean, source?: Source }
 /** How far an unplugged module is pulled off its place, m. */
@@ -126,6 +127,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   })
   let isolator: Isolator | undefined
   let isolated = false
+  /** Whether somebody comes to refill the modules in the run that is played. */
+  let attended = false
   let background = '#eef1f2'
   const paintBackground = () => {
     scene.background = new THREE.Color(isolated ? CLEAN_ROOM : background)
@@ -134,11 +137,11 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let height = 1
   function lookHome () {
     const around = THREE.MathUtils.degToRad(14)
-    const up = THREE.MathUtils.degToRad(isolated ? 40 : 47)
-    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect)) * (isolated ? 1.3 : 1) // with the isolator round it
+    const up = THREE.MathUtils.degToRad(isolated || attended ? 40 : 47)
+    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect)) * (isolated ? 1.3 : (attended ? 1.42 : 1)) // with the isolator round it, or somebody
     orbit.target.copy(CENTRE)
-    if (isolated) {
-      orbit.target.y += 0.1
+    if (isolated || attended) {
+      orbit.target.y += attended ? 0.24 : 0.1
     }
     camera.position.set(Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)).multiplyScalar(distance).add(orbit.target)
     orbit.update()
@@ -170,19 +173,46 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     robot.reach(restX, restY, restZ)
     return [name, robot]
   })) as Record<RobotName, RobotObject>
-  const nests = { load: createNest('empty'), unload: createNest('finished') }
-  const cartridges = { load: createNest('empty', 'cartridge'), unload: createNest('finished', 'cartridge') }
-  for (const name of ['load', 'unload'] as const) {
-    for (const [{ object, show }, { at: [x, z], turn }] of [[nests[name], ROBOTS[name].nest], [cartridges[name], ROBOTS[name].nest], [createNest('syringes'), SPARE[name]]] as const) {
-      object.position.set(x, PLATE, z)
-      object.rotation.y = turn
-      show(0, name === 'load' ? SLOTS.length : 0)
-      scene.add(object)
+  /** The nests as they were wanted so far, by robot, packaging and which of the two it is. */
+  const nests = new Map<string, NestObject>()
+  let laid = ''
+  /** Lays out the nests of one packaging or two; where the second's would be there is only the holder. */
+  function lay (packs: Pack[]) {
+    if (packs.join(' ') === laid) {
+      return
+    }
+    laid = packs.join(' ')
+    for (const { object } of nests.values()) {
+      object.visible = false
+    }
+    for (const name of ['load', 'unload'] as const) {
+      for (const [which, { at: [x, z], turn }] of ROBOTS[name].nests.entries()) {
+        const key = `${name} ${which} ${packs[which]}`
+        const nest = nests.get(key) ?? createNest(name === 'load' ? 'empty' : 'finished', packs[which])
+        nest.object.position.set(x, PLATE, z)
+        nest.object.rotation.y = turn
+        nest.object.visible = true
+        nest.show(0, name === 'load' ? SLOTS.length : 0)
+        nests.set(key, nest)
+        scene.add(nest.object)
+      }
     }
   }
+  /** What is left in a robot's nest, or has come into it, after so many. A full nest of finished ones, or an empty one, is changed at once. */
+  function fillNest (name: 'load' | 'unload', which: number, count: number) {
+    const nest = nests.get(`${name} ${which} ${laid.split(' ')[which]}`)
+    if (name === 'load') {
+      nest?.show(count % SLOTS.length, SLOTS.length)
+    } else {
+      nest?.show(0, count > 0 ? (count - 1) % SLOTS.length + 1 : 0)
+    }
+  }
+  /** What the simulated line is packed in, seen while no run is played too. */
+  let packed: Pack[] = ['vial']
+  lay(packed)
   const rejects = createRejectBox()
-  rejects.position.set(ROBOTS.reject.nest.at[0], PLATE, ROBOTS.reject.nest.at[1])
-  rejects.rotation.y = ROBOTS.reject.nest.turn
+  rejects.position.set(ROBOTS.reject.nests[0].at[0], PLATE, ROBOTS.reject.nests[0].at[1])
+  rejects.rotation.y = ROBOTS.reject.nests[0].turn
   scene.add(rejects)
 
   // Each place's plate lights up while a module is dragged; a ring marks the selected one.
@@ -368,8 +398,10 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let played: Played | undefined
   let time = 0
 
-  function play (log?: RunLog) {
+  function play (log?: RunLog, packs: Pack[] = ['vial']) {
     stir()
+    packed = packs
+    lay(packs)
     if (!log || log.shuttles !== played?.log.shuttles) { // else the same live run, further on
       flying.fill(undefined)
     }
@@ -385,6 +417,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       for (const module of modules.values()) {
         module.down(0)
       }
+      for (const { object } of helpers.values()) {
+        object.visible = false
+      }
       return
     }
     while (shuttles.length < log.shuttles.length) {
@@ -392,20 +427,33 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       shuttles.push(shuttle)
       scene.add(shuttle.object)
     }
-    for (const [i, { object }] of shuttles.entries()) {
+    for (const [i, { object, be }] of shuttles.entries()) {
       object.visible = i < log.shuttles.length
+      be(packs[i % packs.length]!)
+    }
+    const whichOf = (unit: UnitLog) => Math.max(0, log.shuttles.findIndex(({ id }) => id === unit.shuttle)) % packs.length
+    const numbered = (found: Omit<Handling, 'nth'>[]): Handling[] => {
+      const count = [0, 0]
+      return found.toSorted((a, b) => a.from - b.from).map(one => ({ ...one, nth: count[one.which]!++ }))
     }
     const handling = (what: 'loads' | 'unloads', rejected?: boolean) => log.units.filter(unit => rejected === undefined || (unit.rejected === rejected && !unit.givenUp))
-      .flatMap(unit => unit[what] ? [{ from: unit[what][0], to: unit[what][1] }] : [])
-      .toSorted((a, b) => a.from - b.from)
+      .flatMap(unit => unit[what] ? [{ from: unit[what][0], to: unit[what][1], which: whichOf(unit) }] : [])
     played = {
       log,
+      packs,
       units: log.shuttles.map(({ id }) => log.units.filter(unit => unit.shuttle === id)),
       // A line without a place for rejected vials (the lab's, under its scheduler) takes them off at the outfeed.
       hands: log.docks.Reject
-        ? { load: handling('loads'), unload: handling('unloads', false), reject: handling('unloads', true) }
-        : { load: handling('loads'), unload: [...handling('unloads', false), ...handling('unloads', true)].toSorted((a, b) => a.from - b.from), reject: [] },
+        ? { load: numbered(handling('loads')), unload: numbered(handling('unloads', false)), reject: numbered(handling('unloads', true)) }
+        : { load: numbered(handling('loads')), unload: numbered([...handling('unloads', false), ...handling('unloads', true)]), reject: [] },
+      helpers: staysOf(log.refills, id => named.get(id)?.place ?? log.moduleSteps.find(module => module.id === id)?.place, log.stocks),
       next: firstAfter(log.messages, ({ t }) => t > time),
+    }
+    if (attended !== (played.helpers.size > 0)) {
+      attended = !attended
+      if (!turned) {
+        lookHome()
+      }
     }
   }
 
@@ -436,34 +484,41 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
 
   /** The holder that each robot last had before it: it keeps to that one while the shuttle leaves. */
   const cups: Partial<Record<RobotName, Point>> = {}
-  /** A robot's cup on its shuttle, the place in its nest after ``count`` vials (or its box), and a point from above. */
-  function reachesOf (name: RobotName, count: number): { cup: Point, nest: Point, over: (point: Point) => Point } {
-    const { nest: { at: [nestX, nestZ], turn }, end: [endX, endY] } = ROBOTS[name]
+  /** Where a robot's hand is for a packaging, the line's first or second: at its cup on its shuttle, at the place in its nest after ``count`` of
+   * them (or its box), and above a point. */
+  function reachesOf (name: RobotName, count: number, which: number, pack: Pack): { cup: Point, nest: Point, over: (point: Point) => Point } {
+    const { nests, end: [endX, endY] } = ROBOTS[name]
+    const { at: [nestX, nestZ], turn } = nests[which] ?? nests[0]
     const { x, z } = SLOTS[count % SLOTS.length]!
     const [sin, cos] = [Math.sin(turn), Math.cos(turn)]
     cups[name] = holderAt(shuttles, ROBOTS[name].end) ?? cups[name] ?? [endX, CUP_HEIGHT, -endY - CUP]
+    const [cupX, foot, cupZ] = cups[name]!
     return {
-      cup: cups[name],
-      nest: name === 'reject' ? [nestX, PLATE + 0.12, nestZ] : [nestX + x * cos + z * sin, PLATE + NEST_FOOT, nestZ - x * sin + z * cos],
+      cup: [cupX, foot + handHigher(pack, 'shuttle'), cupZ],
+      nest: name === 'reject' ? [nestX, PLATE + 0.12, nestZ] : [nestX + x * cos + z * sin, PLATE + NEST_FOOT + handHigher(pack, 'nest'), nestZ - x * sin + z * cos],
       over: ([x, , z]) => [x, 0.2, z],
     }
   }
 
   /**
    * A robot's hand: at the shuttle when the run says so, over its nest or the box before and after. It takes the nest's
-   * places in turn; an empty nest of vials, or a full one of finished ones, is changed for another at once.
+   * places in turn.
    */
-  function moveHand (name: RobotName, handlings: Handling[]) {
+  function moveHand (name: RobotName, handlings: Handling[], packs: Pack[]) {
     const robot = robots[name]
     const { rest } = ROBOTS[name]
     const i = handlings.findIndex(({ to }) => to + 2 > time)
     const now = handlings[i]
     const done = i === -1 ? handlings.length : i
-    const { cup, nest, over } = reachesOf(name, done)
+    const last = handlings[done - 1]
+    const here = now ?? (last ? { ...last, nth: last.nth + 1 } : { which: 0, nth: 0 })
+    const next = handlings[done + 1] ?? { ...here, nth: here.nth + 1 }
+    const pack = packs[here.which]!
+    const { cup, nest, over } = reachesOf(name, here.nth, here.which, pack)
     let at: Point = name === 'reject' ? [...rest] : over(nest)
-    const after: Point = name === 'reject' ? [...rest] : over(reachesOf(name, done + 1).nest)
+    const after: Point = name === 'reject' ? [...rest] : over(reachesOf(name, next.nth, next.which, packs[next.which]!).nest)
     let holds = false
-    let moved = done // vials taken from the nest, or put in it
+    const moved = packs.map((_, which) => handlings.slice(0, done).filter(one => one.which === which).length) // taken from each nest, or put in it
     if (now) {
       const { from, to } = now
       const length = to - from
@@ -471,51 +526,52 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       const track: [number, Point][] = name === 'load'
         ? [[from - 3 * quick, over(nest)], [from - 2.4 * quick, nest], [from - 2 * quick, nest], [from - 1.4 * quick, over(nest)], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 2, after]]
         : [[from - 1.6 * quick, at], [from, over(cup)], [from + 0.42 * length, cup], [from + 0.6 * length, cup], [to, over(cup)], [to + 0.9, over(nest)], [to + 1.3, nest], [to + 1.5, nest], [to + 2, after]]
-      const next = track.findIndex(([t]) => t > time)
-      if (next > 0) {
-        const [t0, a] = track[next - 1]!
-        const [t1, b] = track[next]!
+      const stop = track.findIndex(([t]) => t > time)
+      if (stop > 0) {
+        const [t0, a] = track[stop - 1]!
+        const [t1, b] = track[stop]!
         const part = between(time, t0, t1)
         at = [lerp(a[0], b[0], part), lerp(a[1], b[1], part), lerp(a[2], b[2], part)]
       }
       holds = name === 'load'
         ? time > from - 2.2 * quick && time < from + 0.5 * length
         : time > from + 0.5 * length && time < to + 1.4
-      moved += (name === 'load' ? time > from - 2.2 * quick : time >= to + 1.4) ? 1 : 0
+      moved[now.which]! += (name === 'load' ? time > from - 2.2 * quick : time >= to + 1.4) ? 1 : 0
     }
-    if (name === 'load') {
-      nests.load.show(moved % SLOTS.length, SLOTS.length)
-    } else if (name === 'unload') {
-      nests.unload.show(0, moved > 0 ? (moved - 1) % SLOTS.length + 1 : 0)
+    if (name !== 'reject') {
+      for (const [which, count] of moved.entries()) {
+        fillNest(name, which, count)
+      }
     }
     robot.reach(...(played?.log.modules ? goAfter(name, at) : at))
-    holdVial(name, holds)
+    holdVial(name, holds, pack)
   }
-  function holdVial (name: RobotName, holds: boolean) {
+  function holdVial (name: RobotName, holds: boolean, pack: Pack) {
     const { grip, vial } = robots[name]
     grip(holds ? 0 : 1)
+    vial.be(pack)
     vial.object.visible = holds
     vial.set(name === 'load' ? 0 : 1, name !== 'load', name !== 'load')
   }
 
   /** A real robot's hand while nobody tells its joints: on its way through its step (``hands.ts``), else at rest. */
-  function drawHand (name: RobotName, hand: Hand | undefined, now: number) {
-    const { cup, nest, over } = reachesOf(name, 0)
+  function drawHand (name: RobotName, hand: Hand | undefined, now: number, which: number, pack: Pack) {
+    const { cup, nest, over } = reachesOf(name, 0, which, pack)
     const [from, to] = name === 'load' ? [nest, cup] : [cup, nest]
     const stops: Record<Stop, Point> = { 'rest': ROBOTS[name].rest, from, to, 'over from': over(from), 'over to': over(to) }
     const [a, b] = [stops[hand?.from ?? 'rest'], stops[hand?.to ?? 'rest']]
     const part = ease(hand?.part ?? 1)
     robots[name].reach(...goAfter(name, [lerp(a[0], b[0], part), lerp(a[1], b[1], part), lerp(a[2], b[2], part)], now))
-    holdVial(name, hand?.holds ?? false)
+    holdVial(name, hand?.holds ?? false, pack)
   }
 
   /** What a module's label says: its state while that is not on, else what it does. */
-  function labelModule (place: Place, id: string, step?: ModuleStep) {
+  function labelModule (place: Place, id: string, step?: ModuleStep, pack: Pack = 'vial') {
     const state = shown.get(place)?.state ?? 'on'
     const { x, z } = modules.get(place)!.object.position
     let [text, mark]: string[] = [STATES[state], markOf(state)]
     if (state === 'on') {
-      [text, mark] = step ? [`vial ${step.unit}`, 'busy'] : ['free', '']
+      [text, mark] = step ? [`${PACKS[pack].toLowerCase()} ${step.unit}`, 'busy'] : ['free', '']
     }
     if (step?.fault) {
       [text, mark] = ['fault', 'fault']
@@ -524,8 +580,32 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     label(`module ${place}`, 'module', [source ? `${id} (${source})` : id, text!], [x, 0.44, z], mark)
   }
 
-  function drawRun ({ log, units, hands }: Played) {
-    make('vial') // a simulated run says nothing of its product
+  /** Who refills the modules, once somebody came. */
+  const helpers = new Map<string, HelperObject>()
+  function drawHelpers (all: Map<string, Stay[]>) {
+    for (const [who, stays] of all) {
+      const stance = stanceOf(stays, time)
+      let helper = helpers.get(who)
+      if (stance && !helper) {
+        helper = who === 'Operator' ? createOperator() : createMobileRobot()
+        helpers.set(who, helper)
+        scene.add(helper.object)
+      }
+      if (helper) {
+        helper.object.visible = stance !== undefined
+      }
+      if (stance) {
+        helper!.be(stance, time)
+        label(`helper ${who}`, 'module', stance.reach > 0 ? [who, 'refills'] : [who], [stance.x, 0.3, stance.z], stance.reach > 0 ? 'busy' : '')
+      }
+    }
+    for (const [who, { object }] of helpers) {
+      object.visible &&= all.has(who)
+    }
+  }
+
+  function drawRun ({ log, packs, units, hands, helpers }: Played) {
+    const packOfUnit = new Map(units.flatMap((of, i) => of.map(({ n }) => [n, packs[i % packs.length]!] as const)))
     for (const [i, track] of log.shuttles.entries()) {
       const shuttle = shuttles[i]!
       const pose = poseAt(track, time, log.motion)
@@ -565,17 +645,20 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       }
       const step = stepAt(log, id, time)
       const part = step && !step.fault ? (time - step.t0) / ((step.to ?? step.t1) - step.t0) : 0
-      module.down(STROKE[kind] * Math.min(between(part, 0.08, 0.35), 1 - between(part, 0.65, 0.92)))
+      const pack = (step && packOfUnit.get(step.unit)) ?? packs[0]!
+      module.down(strokeOf(kind, pack) * Math.min(between(part, 0.08, 0.35), 1 - between(part, 0.65, 0.92)))
       if (module.stopper) {
         module.stopper.visible = part <= 0.45
+        module.stopper.scale.setScalar(pack === 'vial' ? 1 : 0.66)
       }
       if (!drag) {
-        labelModule(place, id, step)
+        labelModule(place, id, step, pack)
       }
     }
     for (const name of Object.keys(hands) as RobotName[]) {
-      moveHand(name, hands[name])
+      moveHand(name, hands[name], packs)
     }
+    drawHelpers(helpers)
   }
 
   // The real line, followed ----------------------------------------------------------------------------------------------------
@@ -593,30 +676,48 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         robots[name].vial.object.visible = false
       }
     }
+    if (shadow && !next) {
+      lay(packed)
+    }
     shadow = next
     tracks = moves
     overlay.classList.toggle('picks', next !== undefined)
   }
-  /** Vials or cartridges, on the shuttles, in the robots' hands and in their nests. */
-  function make (kind: ProductKind) {
-    for (const { vial } of [...shuttles, ...Object.values(robots)]) {
-      vial.be(kind)
+  /** What each real shuttle carried last, for which it has the holder, and when each packaging was last on the line (ms). */
+  const carried = new Map<number, Pack>()
+  const seen = new Map<Pack, number>()
+  /** A packaging that none of the shuttles has carried for so long is another batch's, ms. */
+  const GONE = 600_000
+  /** What the real line is packed in: the first seen in the first nests. */
+  function realPacks (found: Shadow, now: number): Pack[] {
+    for (const { id, pack } of found.shuttles) {
+      if (pack) {
+        carried.set(id, pack)
+        seen.set(pack, now)
+      }
     }
-    for (const name of ['load', 'unload'] as const) {
-      nests[name].object.visible = kind === 'vial'
-      cartridges[name].object.visible = kind === 'cartridge'
+    const newest = Math.max(...seen.values())
+    for (const [pack, at] of seen) {
+      if (newest - at > GONE) {
+        seen.delete(pack)
+      }
     }
+    return seen.size > 0 ? [...seen.keys()].slice(0, 2) : ['vial']
   }
-  make('vial')
-  let product: ProductKind = 'vial'
+  /** What the real shuttle within 5 cm of x, y (m of the table) carries. */
+  function packAt (x: number, y: number): Pack | undefined {
+    const i = shuttles.findIndex(({ object }) => object.visible && Math.hypot(object.position.x - x, object.position.z + y) < 0.05)
+    const id = shadow?.shuttles[i]?.id
+    return id === undefined ? undefined : carried.get(id)
+  }
   function drawShadow (found: Shadow, now: number) {
-    product = found.product ?? product // the last one carried, while none carries any
+    const packs = realPacks(found, now)
+    lay(packs)
     while (shuttles.length < found.shuttles.length) {
       const shuttle = createShuttle()
       shuttles.push(shuttle)
       scene.add(shuttle.object)
     }
-    make(product)
     for (const [i, shuttle] of shuttles.entries()) {
       const told = found.shuttles[i]
       const pose = told && tracks?.shuttle(told.id, now / 1000)
@@ -626,6 +727,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       }
       const { id, unit } = told
       const [x, y] = [pose[0]! / 1000, pose[1]! / 1000]
+      const pack = carried.get(id)
+      shuttle.be(pack && seen.has(pack) ? pack : packs[0]!)
       shuttle.vial.object.visible = unit !== undefined
       shuttle.vial.set(0, false, false) // what is in it nobody says
       shuttle.put(x, y, THREE.MathUtils.degToRad(pose[2]!), 0)
@@ -634,7 +737,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     for (const [place, module] of modules) {
       const { text, mark, aas } = found.modules[place] ?? { text: 'not followed', mark: 'out' }
       const down = (aas && tracks?.axis(aas, now / 1000)) || 0
-      module.down(Math.min(STROKE[module.kind], Math.max(0, down / 1000)))
+      const under = packAt(...underTool(place))
+      module.down(Math.min(strokeOf(module.kind, under ?? packs[0]!), Math.max(0, down / 1000)))
       const { x, z } = module.object.position
       label(`module ${place}`, 'module', [shown.get(place)?.id ?? module.kind, text], [x, 0.44, z], mark)
     }
@@ -645,7 +749,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         robots[name as RobotName].hold(joints)
         robots[name as RobotName].vial.object.visible = false // whether it holds one nobody says
       } else {
-        drawHand(name as RobotName, tracks?.hand(aas, now / 1000), now / 1000)
+        const [x, y] = ROBOTS[name as RobotName].end
+        const pack = packAt(x, y) ?? packs[0]!
+        drawHand(name as RobotName, tracks?.hand(aas, now / 1000), now / 1000, Math.max(0, packs.indexOf(pack)), pack)
       }
       // Its joints tell more than its service, which knows only the steps it started itself.
       const goes = mark !== 'busy' && mark !== 'fault' && tracks?.robotMoves(robot, now / 1000)

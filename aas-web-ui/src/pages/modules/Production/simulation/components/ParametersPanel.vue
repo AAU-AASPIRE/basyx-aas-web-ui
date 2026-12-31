@@ -194,6 +194,25 @@
           variant="outlined"
           @update:model-value="setRecipe"
         />
+
+        <v-select
+          v-for="(pack, i) in [packs[0], packs[1]]"
+          :key="i"
+          class="mt-3"
+          :clearable="i === 1"
+          density="compact"
+          :hint="i === 1 && pack ? 'By turns: every other shuttle has its holder' : ''"
+          :items="Object.entries(PACKS).map(([value, title]) => ({ value, title })).filter(({ value }) => i === 0 || value !== packs[0])"
+          :label="i === 0 ? 'Packed in (nests W1 and E1)' : 'A second packaging (nests S1 and S3)'"
+          :model-value="pack ?? null"
+          persistent-hint
+          persistent-placeholder
+          placeholder="None"
+          variant="outlined"
+          @update:model-value="pickPack(i, $event ?? undefined)"
+        />
+
+        <p class="note mt-1">The packaging is only seen: the steps take as long as set above.</p>
       </section>
 
       <section>
@@ -293,10 +312,10 @@
 </template>
 
 <script setup lang="ts">
-  import type { Kind, LineModule, Place, Source, StepTime } from '../engine/config'
+  import type { Kind, LineModule, Pack, Place, Source, StepTime } from '../engine/config'
   import type { Motion } from '../engine/table'
   import { shortName } from '../../frames'
-  import { KINDS, MOST_SHUTTLES, NETWORKS, PLACE_NAMES, POLICIES, RECIPE, RULES } from '../engine/config'
+  import { KINDS, MOST_SHUTTLES, NETWORKS, PACKS, packsOf, PLACE_NAMES, POLICIES, RECIPE, RULES } from '../engine/config'
   import { MOTION } from '../engine/table'
   import { digits } from '../format'
   import { about, candidates } from '../useField'
@@ -314,6 +333,14 @@
   watch(() => line.value.modules.some(({ source }) => source), some => {
     followed.value ||= some
   }, { immediate: true })
+
+  const packs = computed(() => packsOf(line.value))
+  function pickPack (i: number, pack?: Pack) {
+    const [first, second] = i === 0 ? [pack, packs.value[1]] : [packs.value[0], pack]
+    change(line => {
+      line.packs = [first, second === first ? undefined : second].filter(pack => pack !== undefined)
+    })
+  }
 
   /** Whether the line is run by the lab's scheduler, which takes nothing from the agents' settings. */
   const ownWay = computed(() => line.value.control === 'scheduler')

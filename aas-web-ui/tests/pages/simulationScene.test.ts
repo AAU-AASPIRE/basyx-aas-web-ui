@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { creased, createShuttle, CUP_HEIGHT, holderAt } from '../../src/pages/modules/Production/simulation/scene'
+import { creased, createNest, createRobot, createShuttle, CUP_HEIGHT, GRIP, handHigher, holderAt, NEST_FOOT, STROKE, strokeOf } from '../../src/pages/modules/Production/simulation/scene'
 
 /** A small plate (m), turned by ``angle`` round z, ``up`` above the origin. */
 function plate (angle: number, up: number) {
@@ -54,12 +54,16 @@ describe('the holder that a robot reaches for', () => {
     expect(south).toEqual([expect.closeTo(0.12), expect.closeTo(CUP_HEIGHT), expect.closeTo(-0.087, 4)])
   })
 
-  it('holds a vial or a cartridge, never both', () => {
-    const [vial, cartridge] = there.vial.object.children
-    expect([vial!.visible, cartridge!.visible]).toEqual([true, false])
-    there.vial.be('cartridge')
-    expect([vial!.visible, cartridge!.visible]).toEqual([false, true])
-    there.vial.be('vial')
+  it('holds one packaging at a time, in its own holder', () => {
+    const seen = () => there.vial.object.children.filter(({ visible }) => visible)
+    const [vial] = seen()
+    for (const pack of ['small-vial', 'cartridge', 'syringe'] as const) {
+      there.be(pack)
+      expect(seen()).toHaveLength(1)
+      expect(seen()[0]).not.toBe(vial)
+    }
+    there.be('vial')
+    expect(seen()).toEqual([vial])
   })
 
   it('is nowhere while none stands there', () => {
@@ -68,5 +72,29 @@ describe('the holder that a robot reaches for', () => {
     there.put(0.12, 0.12, 0, 0)
     there.object.visible = false // of a run with fewer shuttles
     expect(holderAt([away, there], [0.12, 0.12])).toBeUndefined()
+  })
+})
+
+describe('the packagings', () => {
+  const foot = (product: THREE.Object3D) => product.children.find(({ visible }) => visible)!.getWorldPosition(new THREE.Vector3()).y
+
+  it.each(['vial', 'small-vial', 'cartridge', 'syringe'] as const)('are where the hand has them when it takes one from a shuttle: %s', pack => {
+    const [shuttle, robot] = [createShuttle(), createRobot(0)]
+    shuttle.be(pack)
+    robot.vial.be(pack)
+    robot.reach(0.3, 0.1, 0)
+    const hand = foot(robot.vial.object) - robot.vial.object.getWorldPosition(new THREE.Vector3()).y // the hand is told where a big vial's foot would be
+    expect(CUP_HEIGHT + handHigher(pack, 'shuttle') + hand).toBeCloseTo(CUP_HEIGHT + foot(shuttle.vial.object) - shuttle.vial.object.getWorldPosition(new THREE.Vector3()).y, 6)
+    const nest = createNest('empty', pack)
+    nest.show(0, 1)
+    expect(NEST_FOOT + handHigher(pack, 'nest') + hand).toBeCloseTo(nest.object.children.at(-25)!.position.y, 6)
+    expect(robot.vial.object.position.y).toBeCloseTo(-GRIP, 6)
+  })
+
+  it('are met by the heads at their own heights', () => {
+    expect(strokeOf('filling', 'vial')).toBeCloseTo(STROKE.filling, 6)
+    expect(strokeOf('filling', 'small-vial')).toBeCloseTo(STROKE.filling + 0.0198, 4)
+    expect(strokeOf('capping', 'syringe')).toBeCloseTo(STROKE.capping - 0.01895, 4)
+    expect(strokeOf('inspection', 'syringe')).toBe(0)
   })
 })
