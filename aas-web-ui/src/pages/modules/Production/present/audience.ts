@@ -163,8 +163,9 @@ export function told (now: Audience, entry: Entry): Audience {
   }
 }
 
+/** Newest first by when it happened: an entry sent again comes late. */
 function headline (now: Audience, line: Headline): Audience {
-  return { ...now, headlines: [line, ...now.headlines].slice(0, HEADLINES) }
+  return { ...now, headlines: [line, ...now.headlines].toSorted((a, b) => b.time - a.time).slice(0, HEADLINES) }
 }
 
 function product (now: Audience, entry: Entry, change: (found: Product) => Partial<Product>): Audience {
@@ -230,8 +231,8 @@ export function whereabouts (found: Product): string {
   }
 }
 
-/** How many products are on a shuttle. */
-export const underWay = (now: Audience): number => now.products.filter(item => item.ended === undefined && item.shuttle !== undefined).length
+/** How many products are on a shuttle; a shuttle carries one, the one it was given last. */
+export const underWay = (now: Audience): number => new Set(now.products.filter(item => item.ended === undefined && item.shuttle !== undefined).map(item => item.shuttle)).size
 
 // The recorded batch --------------------------------------------------------------------------------------------------
 

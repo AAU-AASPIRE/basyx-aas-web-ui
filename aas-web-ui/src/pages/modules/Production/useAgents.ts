@@ -47,6 +47,24 @@ const shared = sharedConnection(why => {
   error.value = why instanceof Error ? why.message : String(why)
 })
 
+/** Says of a journal entry whether it, or a later one of its agent's run, came before: what the recorder has not
+ * acknowledged the agents send again (aaspire-mas journal.py), and told twice a vial would be made twice. */
+export function heardBefore (): (entry: Record<string, unknown>) => boolean {
+  const last = new Map<string, number>()
+  return ({ agent, run, seq }) => {
+    if (typeof seq !== 'number') {
+      return false
+    }
+    const key = `${agent}/${run}`
+    if (seq <= (last.get(key) ?? 0)) {
+      return true
+    }
+    last.set(key, seq)
+    return false
+  }
+}
+const heard = heardBefore()
+
 function take (key: string, text: string) {
   if (key.endsWith('/state') && key.includes('/resource/')) {
     try {
@@ -58,6 +76,9 @@ function take (key: string, text: string) {
     return
   }
   const line = logLine(key, text)
+  if (line.entry && key.includes('/trace/') && heard(line.entry)) {
+    return
+  }
   log.value = [line, ...log.value].slice(0, LIMIT)
   for (const hear of hearers) {
     hear(line)

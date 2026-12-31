@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseLayout } from '../../src/pages/modules/Production/live'
 import { nothingYet, recordedModules, recordedShuttles, shownName, told, underWay, whereabouts } from '../../src/pages/modules/Production/present/audience'
 import file from '../../src/pages/modules/Production/present/recording.json'
+import { heardBefore } from '../../src/pages/modules/Production/useAgents'
 
 const recording = file as unknown as Recording
 const until = (t: number): Audience => recording.entries.filter(entry => entry.time <= t).reduce((now, entry) => told(now, entry), nothingYet())
@@ -51,6 +52,18 @@ describe('Production: the page for an audience', () => {
     ]).flat()
     const long = entries.reduce((found, entry) => told(found, entry), nothingYet())
     expect([long.products.length, long.products[0]!.name, long.good]).toEqual([12, 'Vial 9', 20])
+  })
+
+  it('tells an entry sent again once, and one that comes late where it belongs', () => {
+    const heard = heardBefore()
+    const entry = (seq: number, run = 'a') => ({ agent: 'vial-1', run, seq })
+    expect([entry(4), entry(5), entry(5), entry(1), entry(6), entry(1, 'b'), { agent: 'vial-1' }].map(item => heard(item)))
+      .toEqual([false, false, true, true, false, false, false])
+    const released = (time: number, agent: string): Entry => ({ time, agent, kind: 'unit', event: 'released', outcome: 'done' })
+    const now = [released(1, 'vial-1'), released(3, 'vial-3'), released(2, 'vial-2')].reduce((found, item) => told(found, item), nothingYet())
+    expect(now.headlines.map(line => line.time)).toEqual([3, 2, 1])
+    const moved = (agent: string): Entry => ({ time: 4, agent, kind: 'transport', event: 'accepted', shuttle: 1 })
+    expect(underWay([moved('vial-4'), moved('vial-5')].reduce((found, item) => told(found, item), now))).toBe(1)
   })
 
   it('says of a vial made to fail that it was on purpose, and of an unplugged module that it is gone', () => {
