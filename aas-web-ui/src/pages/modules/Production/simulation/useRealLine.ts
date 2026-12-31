@@ -10,7 +10,7 @@ import { useGateway } from '../useGateway'
 import { useHealth } from '../useHealth'
 import { useTable } from '../useTable'
 import { placeAt } from './fromAas'
-import { lineCycle, modulesOf, realModulesOf, slowest, toldOf } from './realLine'
+import { ago, lineCycle, modulesOf, realModulesOf, slowest, toldOf } from './realLine'
 import { ROBOT_KINDS, shadowOf } from './shadow'
 
 /** What of the page's state it fills: the picture, and what the service tells. */
@@ -83,7 +83,7 @@ export function createRealLine ({ field, followed, shadow, tracks, realModules }
     if (!message.value) {
       return connected.value ? 'The planar controller has published nothing yet: no shuttles are shown' : 'No connection to the table\'s messages: no shuttles are shown'
     }
-    return fresh.value ? '' : `The planar controller was last heard of ${Math.round(age.value ?? 0)} s ago: the shuttles stand where they were then`
+    return fresh.value ? '' : `The planar controller was last heard of ${ago(age.value ?? 0)}: the shuttles stand where they were then`
   })
   return {
     modules, now, board, shape, table, tableSays, gateway,

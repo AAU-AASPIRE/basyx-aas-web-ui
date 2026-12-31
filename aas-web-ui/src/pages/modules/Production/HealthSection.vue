@@ -70,6 +70,7 @@
   import { stateColor } from './health'
   import { byPort, deviceNode, ICONS, LAB_NETWORK, moduleNode } from './network'
   import { BASE } from './sections'
+  import { ago } from './simulation/realLine'
   import { useHealth } from './useHealth'
   import { useLine } from './useLine'
   import { useNetwork } from './useNetwork'
@@ -95,7 +96,7 @@
       ...base,
       status: live ? message.value.table.state : 'quiet',
       color: live ? stateColor(message.value.table.state) : 'warning',
-      facts: [`${message.value.shuttles.length} shuttles`, `published ${Math.round(age.value)} s ago`, ...(device('table').ip ? [device('table').ip!] : ['PMC address to come'])],
+      facts: [`${message.value.shuttles.length} shuttles`, `published ${ago(age.value)}`, ...(device('table').ip ? [device('table').ip!] : ['PMC address to come'])],
     }
   })
 
