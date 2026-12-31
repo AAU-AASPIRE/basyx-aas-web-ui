@@ -60,7 +60,7 @@ const HIGH = 0.82
 const FLOOR = -0.96
 
 /** What is behind the isolator: a clean room's light walls, whatever the page's theme. */
-export const CLEAN_ROOM = '#dfe6e9'
+export const CLEAN_ROOM = '#f6f9f9'
 
 export interface Isolator {
   object: THREE.Group

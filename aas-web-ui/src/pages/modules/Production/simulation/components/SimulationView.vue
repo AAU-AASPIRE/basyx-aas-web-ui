@@ -240,7 +240,7 @@
     playing.value = !playing.value
   }
 
-  const background = computed(() => theme.current.value.dark ? '#23292d' : '#eef1f2')
+  const background = computed(() => theme.current.value.dark ? '#23292d' : '#fbfcfc')
   watchEffect(() => view.value?.setBackground(background.value))
   watchEffect(() => view.value?.setIsolator(solid.value === 'isolator'))
   const tied = computed(() => live.running.value && run.value!.tied)
@@ -332,10 +332,11 @@
 .player { display: flex; align-items: center; gap: 12px; padding: 8px 12px; }
 .clock { min-width: 96px; font-variant-numeric: tabular-nums; }
 
+.overlay :deep(.notice) { position: absolute; right: 10px; bottom: 52px; max-width: 330px; text-align: right; font-size: 9px; line-height: 1.25; color: rgba(var(--v-theme-on-surface), .62); }
 .overlay :deep(.tag) { position: absolute; top: 0; left: 0; white-space: nowrap; font-size: 12px; line-height: 1.2; border-radius: 5px; padding: 3px 8px; }
 .overlay.picks :deep(.tag) { pointer-events: auto; cursor: pointer; }
 .overlay :deep(.tag b) { font-weight: 600; }
-.overlay :deep(.tag.module) { display: flex; gap: 7px; background: #fffffff0; color: #1d2529; }
+.overlay :deep(.tag.module) { display: flex; gap: 7px; background: #fffffff0; color: #1d2529; box-shadow: 0 0 0 1px #1d252924; }
 .overlay :deep(.tag.module span) { color: #5a666d; }
 .overlay :deep(.tag.module[data-state=busy] span) { color: #1f706c; font-weight: 600; }
 .overlay :deep(.tag.module[data-state=fault]), .overlay :deep(.tag.module[data-state=fault] span) { background: #c23b2e; color: #fff; }
