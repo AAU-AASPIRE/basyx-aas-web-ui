@@ -1,100 +1,185 @@
 import type { Place } from './engine/config'
 import type { Refill, StockNow } from './engine/run'
-import * as THREE from 'three'
+import type * as THREE from 'three'
 import { PLACES } from './engine/config'
 
-/** Those who refill the modules, a person or the mobile robot: where they are at a moment of a run, and how they look. The run says only when
- * they are at a module; the way there and back is drawn, not simulated. */
+/** Those who refill the modules, a person or the mobile robot: where they are at a moment of a run. The run says only when they are at a
+ * module; the way there and back is drawn, not simulated. How they look is in operator.ts and mobileRobot.ts. */
 
-const FLOOR = -0.96
+export const FLOOR = -0.96
 /** Their way round the line: outside the modules and the isolator, from the south-west corner over the north side to the south-east one. */
 const [WEST, EAST, NORTH, SOUTH] = [-0.72, 1.44, -1.68, 0.4]
+const LONG = SOUTH - NORTH
+const WIDE = EAST - WEST
 /** Where they come in, by the way's west side, and how far along the way that is, m. */
 const DOOR = { x: -1.75, z: -0.1 }
 const ENTRY = SOUTH - DOOR.z
+const OUT = WEST - DOOR.x // from the door to the way
 const PACE = 1.1
-/** One stays at the line if the next module wants something within this time, s. */
+/** One stays at the line if the next module wants something within this time, s, over the way there. */
 const STAYS = 8
+/** How long before a stay one takes up the box, and after it puts it down, s; how long a start and a stop take. */
+const LEAD = 1.6
+const RAMP = 1
+
+/** How one goes and stands: a person before the module, looking at it; the mobile robot alongside it, on whose table's side its arm is. */
+export interface Walker {
+  /** Stands so far ahead of the module, m. */
+  ahead: number
+  /** Whether it looks along the way while it stands, and drives back to a module it has passed. */
+  alongside: boolean
+  /** How far it goes out from the line before it turns round, m, and how long that takes, s. */
+  aside: number
+  turning: number
+  /** How much farther out it stands when the isolator is round the line, m. */
+  clear: number
+}
+export const PERSON: Walker = { ahead: 0, alongside: false, aside: 0, turning: 0, clear: 0.27 }
+export const VEHICLE: Walker = { ahead: 0.3075, alongside: true, aside: 0.26, turning: 2.4, clear: 0.42 }
 
 export interface Stay { place: Place, t0: number, t1: number }
-export interface Stance { x: number, z: number, turn: number, walking: boolean, /** 0 to 1: the arms at the module. */ reach: number, /** Still with the pieces. */ carries: boolean }
+export interface Stance {
+  x: number
+  z: number
+  turn: number
+  walking: boolean
+  /** How far it has walked, m, for its steps, and how fast it is, 0 to 1. */
+  walked: number
+  pace: number
+  /** 0 to 1: the arms at the module. */
+  reach: number
+  /** The box: 0 to 1 it is taken up, to 2 the stay at the module, to 3 it is put down; 0 or 3 else. */
+  act: number
+  /** Still with the pieces. */
+  carries: boolean
+}
+interface Spot { x: number, z: number }
 
-/** A point of the way, ``along`` m from its beginning. */
-export function pointAt (along: number): { x: number, z: number } {
-  const west = SOUTH - NORTH
-  const north = EAST - WEST
-  if (along < west) {
-    return { x: WEST, z: SOUTH - along }
+/** A point of the way, ``along`` m from its beginning; ``out``: of the same way so much farther from the line. */
+export function pointAt (along: number, out = 0): Spot {
+  const north = NORTH - out
+  if (along < LONG) {
+    return { x: WEST - out, z: SOUTH - along * (SOUTH - north) / LONG }
   }
-  return along < west + north ? { x: WEST + along - west, z: NORTH } : { x: EAST, z: NORTH + along - west - north }
+  return along < LONG + WIDE ? { x: WEST - out + (along - LONG) * (WIDE + 2 * out) / WIDE, z: north } : { x: EAST + out, z: north + (along - LONG - WIDE) * (SOUTH - north) / LONG }
 }
 /** How far along the way one stands before a place. */
 export function alongOf (place: Place): number {
   const { side, at } = PLACES[place]
-  const west = SOUTH - NORTH
-  const north = EAST - WEST
-  return side === 'W' ? SOUTH + at / 1000 : (side === 'N' ? west + at / 1000 - WEST : west + north - at / 1000 - NORTH)
+  return side === 'W' ? SOUTH + at / 1000 : (side === 'N' ? LONG + at / 1000 - WEST : LONG + WIDE - at / 1000 - NORTH)
 }
-/** The turn (round y) in which one looks at the place's module, from outside. */
+/** The turn (round y) in which one looks at the place's module, from outside, and in which one goes along there. */
 const FACES = { W: Math.PI / 2, N: 0, E: -Math.PI / 2 }
+const GOES = { W: Math.PI, N: Math.PI / 2, E: 0 }
 
-const OUT = WEST - DOOR.x // from the door to the way
-/** Where one is ``far`` m from the door on the way to ``along``, and which way that goes. */
-function onTheWay (far: number, to: number): { x: number, z: number, turn: number } {
-  if (far < OUT) {
-    return { x: DOOR.x + far, z: DOOR.z, turn: Math.PI / 2 }
-  }
-  return walk(ENTRY, to, far - OUT)
+function smooth (t: number) {
+  const x = Math.min(1, Math.max(0, t))
+  return x * x * (3 - 2 * x)
 }
-function walk (from: number, to: number, far: number): { x: number, z: number, turn: number } {
-  const way = Math.sign(to - from) || 1
-  const at = pointAt(from + way * Math.min(far, Math.abs(to - from)))
-  const next = pointAt(from + way * Math.min(far, Math.abs(to - from)) + way * 0.01)
-  return { ...at, turn: Math.atan2(next.x - at.x, next.z - at.z) }
+/** From one turn to another, the short way round. */
+const turned = (from: number, to: number, part: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * part
+
+/** A way: its length, the point so far along it, and which way one goes there. Each point is the mean of what lies up to ``ROUND`` m before
+ * and after it, which makes its corners bends. */
+interface Way { long: number, at: (far: number) => Spot, heading: (far: number) => number }
+const ROUND = 0.35
+function rounded (long: number, at: (far: number) => Spot): Way {
+  const about = (far: number, least: number) => Math.max(least, Math.min(ROUND, far, long - far))
+  const PARTS = 10
+  return {
+    long,
+    at: far => {
+      const round = about(far, 0)
+      const mean = { x: 0, z: 0 }
+      for (let i = 0; i <= PARTS; i++) {
+        const { x, z } = at(far + (i / PARTS * 2 - 1) * round)
+        const share = (i === 0 || i === PARTS ? 0.5 : 1) / PARTS
+        mean.x += x * share
+        mean.z += z * share
+      }
+      return mean
+    },
+    heading: far => {
+      const round = about(far, 0.1)
+      const [a, b] = [at(Math.max(0, far - round)), at(Math.min(long, far + round))]
+      return Math.atan2(b.x - a.x, b.z - a.z)
+    },
+  }
+}
+function between (from: number, to: number, out = 0): Way {
+  return rounded(Math.abs(to - from), far => pointAt(from + Math.sign(to - from) * far, out))
+}
+/** From the door to a point of the way. */
+function fromDoor (to: number, out = 0): Way {
+  const entry = pointAt(ENTRY, out)
+  const long = OUT + Math.abs(to - ENTRY)
+  return rounded(long, far => far < OUT
+    ? { x: DOOR.x + (entry.x - DOOR.x) * far / OUT, z: DOOR.z + (entry.z - DOOR.z) * far / OUT }
+    : pointAt(ENTRY + Math.sign(to - ENTRY) * (far - OUT), out))
+}
+
+/** How far of ``long`` one is after ``part`` of the time ``takes``, with a soft start and stop, and how fast against the pace. */
+function progress (long: number, takes: number, part: number): { far: number, pace: number } {
+  const ramp = Math.min(RAMP, takes / 5)
+  const top = long / Math.max(0.01, takes - ramp)
+  const t = Math.min(1, Math.max(0, part)) * takes
+  const [on, off] = [Math.min(t, ramp), Math.max(0, t - (takes - ramp))]
+  return { far: Math.min(long, top * (on * on / 2 / Math.max(0.01, ramp) + Math.max(0, t - ramp) - off * off / 2 / Math.max(0.01, ramp))), pace: Math.min(1, top / PACE) * Math.min(1, on / Math.max(0.01, ramp), 1 - off / Math.max(0.01, ramp)) }
 }
 
 /** Where who has these stays (in their order) is at ``time``; undefined while away. The way takes as long as it takes, unless the last stay ended too late for it. */
-export function stanceOf (stays: Stay[], time: number): Stance | undefined {
+export function stanceOf (stays: Stay[], time: number, walker = PERSON, isolated = false): Stance | undefined {
+  const clear = isolated ? walker.clear : 0
+  const spotOf = (place: Place) => alongOf(place) + walker.ahead
+  const looks = (place: Place) => (walker.alongside ? GOES : FACES)[PLACES[place].side]
+  const takes = (long: number) => long / PACE + RAMP
+  const standing = (place: Place, more: Partial<Stance>): Stance => ({ ...pointAt(spotOf(place), clear), turn: looks(place), walking: false, walked: 0, pace: 0, reach: 0, act: 0, carries: true, ...more })
+  /** Away from a stay: aside and round, then to the door. */
+  const leaving = (place: Place, since: number): Stance | undefined => {
+    const out = clear + walker.aside * smooth(since / 1.2)
+    const way = fromDoor(spotOf(place), out)
+    const all = takes(way.long)
+    const gone = Math.max(0, since - walker.turning)
+    if (gone >= all) {
+      return undefined
+    }
+    const { far, pace } = progress(way.long, all, gone / all)
+    const back = way.heading(way.long - far) + Math.PI
+    const round = walker.alongside
+      ? back - Math.PI * (1 - smooth((since - 0.5) / (walker.turning - 0.5))) // its front outwards
+      : turned(looks(place), back, smooth(since / 1.3))
+    return { ...way.at(way.long - far), turn: round, walking: true, walked: far, pace, reach: 0, act: 2 + Math.min(1, since / LEAD), carries: false }
+  }
+
   for (const [i, { place, t0, t1 }] of stays.entries()) {
-    const to = alongOf(place)
+    const to = spotOf(place)
     const before = stays[i - 1]
-    const near = before && t0 - before.t1 < STAYS + Math.abs(to - alongOf(before.place)) / PACE
-    const [from, long] = near ? [alongOf(before.place), Math.abs(to - alongOf(before.place))] : [ENTRY, OUT + Math.abs(to - ENTRY)]
-    const leaves = Math.max(t0 - long / PACE, near ? before.t1 : -Infinity)
+    // Out and in again takes longer than the time between: waits there, and goes straight over.
+    const near = before && t0 - before.t1 < Math.max(STAYS + takes(Math.abs(to - spotOf(before.place))), takes(fromDoor(spotOf(before.place), clear).long) + walker.turning + takes(fromDoor(to, clear).long))
+    const way = near ? between(spotOf(before.place), to, clear) : fromDoor(to, clear)
+    const leaves = Math.max(t0 - takes(way.long), near ? before.t1 : -Infinity)
+    const lead = near ? Math.max(0.01, Math.min(LEAD, (t0 - before.t1) / 2)) : LEAD
+    const act = time < t0 && t0 - time < lead ? 1 - (t0 - time) / lead : (near && time - before.t1 < lead ? 2 + (time - before.t1) / lead : 0)
     if (time < leaves) {
-      if (near) { // waits at the last one
-        return standing(before.place, 0, true)
-      }
-      const away = before && time - before.t1
-      const back = before && alongOf(before.place)
-      if (away === undefined || back === undefined || away < 0) {
-        return undefined
-      }
-      return leaving(back, away)
+      return near ? standing(before.place, { act }) : before && leaving(before.place, time - before.t1)
     }
     if (time < t0) {
-      const far = long * (time - leaves) / Math.max(0.01, t0 - leaves)
-      return { ...(near ? walk(from, to, far) : onTheWay(far, to)), walking: true, reach: 0, carries: true }
+      const { far, pace } = progress(way.long, t0 - leaves, (time - leaves) / Math.max(0.01, t0 - leaves))
+      const [first, there] = [near ? looks(before.place) : way.heading(0), looks(place)]
+      let turn = way.heading(far)
+      if (walker.alongside && near && to < spotOf(before.place)) {
+        turn += Math.PI // goes back to it
+      }
+      turn = turned(first, turned(turn, there, smooth((time - t0 + 0.8) / 0.8)), near ? smooth((time - leaves) / 0.8) : 1)
+      return { ...way.at(far), turn, walking: true, walked: far, pace, reach: 0, act, carries: true }
     }
     if (time <= t1) {
       const at = (time - t0) / Math.max(0.01, t1 - t0)
-      return standing(place, Math.min(1, 6 * at, 6 * (1 - at)), at < 0.5)
+      return standing(place, { reach: Math.min(1, 6 * at, 6 * (1 - at)), act: 1 + at, carries: at < 0.5 })
     }
   }
   const last = stays.at(-1)
-  return last && leaving(alongOf(last.place), time - last.t1)
-}
-function standing (place: Place, reach: number, carries: boolean): Stance {
-  return { ...pointAt(alongOf(place)), turn: FACES[PLACES[place].side], walking: false, reach, carries }
-}
-function leaving (from: number, since: number): Stance | undefined {
-  const long = OUT + Math.abs(from - ENTRY)
-  const left = long - since * PACE
-  if (left <= 0) {
-    return undefined
-  }
-  const { turn, ...at } = onTheWay(left, from)
-  return { ...at, turn: turn + Math.PI, walking: true, reach: 0, carries: false }
+  return last && leaving(last.place, time - last.t1)
 }
 
 /** The stays of a run by who has them; ``stocks``: of a live run, whoever is on the way now. */
@@ -120,105 +205,5 @@ export function staysOf (refills: Refill[] = [], placeOf: (id: string) => Place 
   return by
 }
 
-// How they look --------------------------------------------------------------------------------------------------------
-
-export interface HelperObject { object: THREE.Group, be: (stance: Stance, time: number) => void }
-
-const paint = (color: string, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness })
-const PAINT = {
-  gown: paint('#7d9db3', 0.95), seam: paint('#55748b', 0.95), glove: paint('#2f62a8', 0.55), skin: paint('#d9a98a', 0.6), goggles: paint('#33424c', 0.2, 0.2),
-  boots: paint('#e4e9ec', 0.7), box: paint('#F07D2E', 0.5), lid: paint('#fbf3ec', 0.6), light: paint('#a9b1b6', 0.6), dark: paint('#2c3134', 0.6), arm: paint('#c3cbd1', 0.35, 0.3), joint: paint('#2b6f9f', 0.5),
-}
-function solid (geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
-  const object = new THREE.Mesh(geometry, material)
-  object.position.set(x, y, z)
-  object.castShadow = true
-  object.receiveShadow = true
-  return object
-}
-const limb = (radius: number, long: number, material: THREE.Material) => solid(new THREE.CapsuleGeometry(radius, long - 2 * radius, 6, 16), material, 0, -long / 2, 0)
-function joint (x: number, y: number, z: number, ...objects: THREE.Object3D[]): THREE.Group {
-  const object = new THREE.Group()
-  object.position.set(x, y, z)
-  object.add(...objects)
-  return object
-}
-/** The box of stoppers or caps they bring. */
-const createBox = () => joint(0, 0, 0, solid(new THREE.BoxGeometry(0.26, 0.1, 0.18), PAINT.box), solid(new THREE.BoxGeometry(0.27, 0.015, 0.19), PAINT.lid, 0, 0.055, 0))
-
-/** A person of 1.75 m in a clean room's coverall, hood, mask and gloves; looks along +z. */
-export function createOperator (): HelperObject {
-  const legs = [-0.095, 0.095].map(x => {
-    const shin = joint(0, -0.42, 0, limb(0.062, 0.44, PAINT.gown), solid(new THREE.BoxGeometry(0.1, 0.075, 0.25), PAINT.boots, 0, -0.415, 0.045))
-    return { shin, hip: joint(x, 0.87, 0, limb(0.085, 0.47, PAINT.gown), shin) }
-  })
-  const arms = [-0.215, 0.215].map(x => {
-    const fore = joint(0, -0.28, 0, limb(0.043, 0.27, PAINT.gown), solid(new THREE.SphereGeometry(0.047, 16, 12), PAINT.glove, 0, -0.275, 0))
-    return { fore, shoulder: joint(x, 1.4, 0, limb(0.055, 0.32, PAINT.gown), fore) }
-  })
-  const chest = solid(new THREE.CapsuleGeometry(0.165, 0.33, 8, 24), PAINT.gown, 0, 1.17, 0)
-  chest.scale.set(1.12, 1, 0.72)
-  const belt = solid(new THREE.CylinderGeometry(0.17, 0.172, 0.03, 24), PAINT.seam, 0, 1, 0)
-  belt.scale.set(1.1, 1, 0.76)
-  const hood = solid(new THREE.SphereGeometry(0.122, 24, 18), PAINT.gown, 0, 1.63, -0.006)
-  hood.scale.set(0.92, 1.12, 1)
-  const face = solid(new THREE.SphereGeometry(0.1, 24, 16), PAINT.skin, 0, 1.632, 0.03)
-  face.scale.set(0.8, 0.95, 1)
-  const goggles = solid(new THREE.CapsuleGeometry(0.026, 0.1, 6, 12), PAINT.goggles, 0, 1.66, 0.112)
-  goggles.rotation.z = Math.PI / 2
-  const mask = solid(new THREE.SphereGeometry(0.066, 20, 14), PAINT.seam, 0, 1.598, 0.088)
-  mask.scale.set(1, 0.85, 0.72)
-  const box = createBox()
-  const body = joint(0, 0, 0, chest, belt, solid(new THREE.CylinderGeometry(0.075, 0.1, 0.1, 20), PAINT.gown, 0, 1.49, 0), hood, face, goggles, mask, ...arms.map(({ shoulder }) => shoulder), ...legs.map(({ hip }) => hip), box)
-  const object = joint(0, 0, 0, body)
-  const be = ({ x, z, turn, walking, reach, carries }: Stance, time: number) => {
-    object.position.set(x, FLOOR, z)
-    object.rotation.y = turn
-    const swing = walking ? Math.sin(time * 7) : 0
-    body.position.y = walking ? 0.012 * Math.abs(Math.cos(time * 7)) - 0.012 : 0
-    for (const [i, { hip, shin }] of legs.entries()) {
-      const step = i === 0 ? swing : -swing
-      hip.rotation.x = -0.42 * step
-      shin.rotation.x = Math.max(0, 0.5 * -step) + (walking ? 0.12 : 0)
-    }
-    const work = reach > 0 ? 0.06 * Math.sin(time * 5) * reach : 0
-    for (const [i, { shoulder, fore }] of arms.entries()) {
-      const swung = i === 0 ? swing : -swing
-      const holds = carries && reach === 0
-      shoulder.rotation.x = holds ? -0.5 : (0.4 * swung * (1 - reach) - (1.15 + (i === 0 ? work : -work)) * reach)
-      fore.rotation.x = holds ? -1.05 : -0.25 - 0.3 * reach
-      shoulder.rotation.z = (i === 0 ? 1 : -1) * 0.12 * (carries ? 1 : reach - 0.4)
-    }
-    box.visible = carries
-    box.position.set(0, 1.12 + 0.1 * reach, 0.38 + 0.14 * reach)
-  }
-  return { object, be }
-}
-
-/** A driverless vehicle of 0.89 x 0.58 m with a cabinet and an arm, as the lab's mobile robot; it goes along +z. */
-export function createMobileRobot (): HelperObject {
-  const rod = (radius: number, long: number) => solid(new THREE.CapsuleGeometry(radius, long, 8, 20), PAINT.arm, 0, long / 2, 0)
-  const knuckle = (radius: number, long: number) => {
-    const object = solid(new THREE.CylinderGeometry(radius, radius, long, 24), PAINT.joint)
-    object.rotation.z = Math.PI / 2
-    return object
-  }
-  const hand = joint(0, 0.36, 0, knuckle(0.042, 0.13), solid(new THREE.BoxGeometry(0.09, 0.11, 0.06), PAINT.dark, 0, 0.09, 0))
-  const elbow = joint(0, 0.4, 0, knuckle(0.055, 0.16), rod(0.04, 0.36), hand)
-  const shoulder = joint(0, 0.14, 0, knuckle(0.068, 0.18), rod(0.052, 0.4), elbow)
-  const arm = joint(0, 0.82, 0.1, solid(new THREE.CylinderGeometry(0.075, 0.08, 0.14, 24), PAINT.arm, 0, 0.07, 0), shoulder)
-  const box = createBox()
-  box.position.set(0, 0.88, -0.24)
-  const object = joint(0, 0, 0,
-    solid(new THREE.BoxGeometry(0.58, 0.25, 0.89), PAINT.light, 0, 0.2, 0), solid(new THREE.BoxGeometry(0.585, 0.03, 0.895), PAINT.joint, 0, 0.19, 0), solid(new THREE.BoxGeometry(0.5, 0.08, 0.8), PAINT.dark, 0, 0.05, 0),
-    solid(new THREE.BoxGeometry(0.5, 0.5, 0.74), PAINT.light, 0, 0.57, 0), arm, box)
-  const be = ({ x, z, turn, reach, carries }: Stance, time: number) => {
-    object.position.set(x, FLOOR, z)
-    object.rotation.y = turn
-    shoulder.rotation.x = -0.55 + 1.25 * reach
-    elbow.rotation.x = 2.3 - 1.4 * reach + 0.05 * Math.sin(time * 3) * reach
-    hand.rotation.x = 1.1 - 0.4 * reach
-    box.visible = carries
-  }
-  return { object, be }
-}
+/** One of them in the scene; ``high``: where its label is, m over the tiles. */
+export interface HelperObject { object: THREE.Group, high: number, be: (stance: Stance) => void }

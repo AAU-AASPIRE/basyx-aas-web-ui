@@ -94,10 +94,18 @@ async function readParts (base: string): Promise<boolean> {
   }
   // The newest ones, and only what is seen of them: the clip for a head's tube, a place's cable holder.
   await Promise.all(['tube-clip', 'tube-clip-side', 'cable-holder', 'holder-vial-12mm', 'holder-cartridge', 'holder-syringe'].map(name => read(name, flat, true).catch(() => undefined)))
+  // The mobile robot: its normals are smooth where it is round.
+  await Promise.all([read('ur5e', geometry => geometry, true), read('er-ability', creased, true)]).catch(() => {
+    parts.delete('ur5e')
+    parts.delete('er-ability')
+  })
   plateTexture = await plate
   filmTexture = await film
   return true
 }
+
+/** The meshes of a part from the CAD, when it is there. */
+export const cadOf = (name: string): readonly Part[] | undefined => parts.get(name)
 
 function material (color: string, metalness = 0.1, roughness = 0.6, more: THREE.MeshStandardMaterialParameters = {}) {
   return new THREE.MeshStandardMaterial({ color, metalness, roughness, ...more })

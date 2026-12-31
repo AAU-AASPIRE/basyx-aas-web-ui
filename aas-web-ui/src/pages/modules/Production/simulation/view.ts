@@ -12,10 +12,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PACKS, PLACE_NAMES } from './engine/config'
 import { firstAfter, poseAt, stepAt } from './engine/play'
-import { createMobileRobot, createOperator, stanceOf, staysOf } from './helpers'
+import { PERSON, stanceOf, staysOf, VEHICLE } from './helpers'
 import { changeAt, placeOf, STATES } from './live'
+import { createMobileRobot, NOTICE } from './mobileRobot'
+import { createOperator } from './operator'
 import { CLEAN_ROOM, createIsolator, wearSteel } from './pharma'
-import { ADAPTER, createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP, CUP_HEIGHT, handHigher, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, strokeOf, underTool } from './scene'
+import { ADAPTER, cadOf, createCables, createModule, createNest, createRejectBox, createRobot, createShuttle, createTable, CUP, CUP_HEIGHT, handHigher, holderAt, loadParts, NEST_FOOT, PLATE, plateOf, SLOTS, stand, strokeOf, underTool } from './scene'
 import { markOf } from './useLive'
 
 /** The line in 3D: modules dragged onto its places, and a run played on it. */
@@ -129,19 +131,20 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
   let isolated = false
   /** Whether somebody comes to refill the modules in the run that is played. */
   let attended = false
-  let background = '#eef1f2'
+  let background = '#fbfcfc'
   const paintBackground = () => {
     scene.background = new THREE.Color(isolated ? CLEAN_ROOM : background)
   }
   let width = 1
   let height = 1
   function lookHome () {
-    const around = THREE.MathUtils.degToRad(14)
-    const up = THREE.MathUtils.degToRad(isolated || attended ? 40 : 47)
-    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect)) * (isolated ? 1.3 : (attended ? 1.42 : 1)) // with the isolator round it, or somebody
+    const around = THREE.MathUtils.degToRad(attended ? -34 : 14) // from the side they come along
+    const up = THREE.MathUtils.degToRad(attended ? 34 : (isolated ? 40 : 47))
+    const distance = Math.max(3.55, 3.92 / Math.min(1.35, camera.aspect)) * (isolated ? 1.3 : (attended ? 1.5 : 1)) // with the isolator round it, or somebody
     orbit.target.copy(CENTRE)
     if (isolated || attended) {
-      orbit.target.y += attended ? 0.24 : 0.1
+      orbit.target.y += attended ? 0.12 : 0.1
+      orbit.target.x -= attended ? 0.18 : 0
     }
     camera.position.set(Math.cos(up) * Math.sin(around), Math.sin(up), Math.cos(up) * Math.cos(around)).multiplyScalar(distance).add(orbit.target)
     orbit.update()
@@ -451,6 +454,8 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     }
     if (attended !== (played.helpers.size > 0)) {
       attended = !attended
+      const wide = attended ? 2 : 1.3 // their shadows too
+      Object.assign(sun.shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide }).updateProjectionMatrix()
       if (!turned) {
         lookHome()
       }
@@ -580,11 +585,17 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     label(`module ${place}`, 'module', [source ? `${id} (${source})` : id, text!], [x, 0.44, z], mark)
   }
 
+  /** Of the mobile robot's arm, while it is in the picture. */
+  const notice = document.createElement('div')
+  notice.className = 'notice'
+  notice.textContent = NOTICE
+  notice.hidden = true
+  overlay.append(notice)
   /** Who refills the modules, once somebody came. */
   const helpers = new Map<string, HelperObject>()
   function drawHelpers (all: Map<string, Stay[]>) {
     for (const [who, stays] of all) {
-      const stance = stanceOf(stays, time)
+      const stance = stanceOf(stays, time, who === 'Operator' ? PERSON : VEHICLE, isolated)
       let helper = helpers.get(who)
       if (stance && !helper) {
         helper = who === 'Operator' ? createOperator() : createMobileRobot()
@@ -595,13 +606,14 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
         helper.object.visible = stance !== undefined
       }
       if (stance) {
-        helper!.be(stance, time)
-        label(`helper ${who}`, 'module', stance.reach > 0 ? [who, 'refills'] : [who], [stance.x, 0.3, stance.z], stance.reach > 0 ? 'busy' : '')
+        helper!.be(stance)
+        label(`helper ${who}`, 'module', stance.reach > 0 ? [who, 'refills'] : [who], [stance.x, helper!.high, stance.z], stance.reach > 0 ? 'busy' : '')
       }
     }
     for (const [who, { object }] of helpers) {
       object.visible &&= all.has(who)
     }
+    notice.hidden = !(cadOf('ur5e') && [...helpers].some(([who, { object }]) => who !== 'Operator' && object.visible))
   }
 
   function drawRun ({ log, packs, units, hands, helpers }: Played) {
