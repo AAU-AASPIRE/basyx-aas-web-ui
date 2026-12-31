@@ -171,6 +171,7 @@ describe('what moves on the real line', () => {
     line.robotMoved('Loading', { at: AHEAD, ms: [0, 50], of: { axes: [0, -90, 90, 0, 90, 0, 10, -90, 90, 0, 90, 0] } })
     expect(line.joints('Loading', 0.025 + 0.05 + 0.5)![0]).toBeCloseTo(5)
     expect(line.joints('Unloading')).toBeUndefined()
+    expect([line.robotMoves('Loading'), line.robotMoves('Unloading')]).toEqual([true, false])
     line.robotMoved('Unloading', { at: AHEAD, ms: [0, 50], of: { axes: [1, 2] } }) // not whole: left out
     expect(line.joints('Unloading')).toBeUndefined()
   })

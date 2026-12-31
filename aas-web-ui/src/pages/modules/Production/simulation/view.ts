@@ -647,7 +647,9 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
       } else {
         drawHand(name as RobotName, tracks?.hand(aas, now / 1000), now / 1000)
       }
-      label(`robot ${name}`, 'module', [robot, text], [x, 0.56, -y], mark)
+      // Its joints tell more than its service, which knows only the steps it started itself.
+      const goes = mark !== 'busy' && mark !== 'fault' && tracks?.robotMoves(robot, now / 1000)
+      label(`robot ${name}`, 'module', [robot, goes ? 'Moving' : text], [x, 0.56, -y], goes ? 'busy' : mark)
     }
   }
 

@@ -40,8 +40,15 @@
   })
   const { modules, cycle, slowest, now, tableSays, shape, table: { message, fresh } } = real
 
+  /** What the line makes, as the table last said; without a word of it, vials. */
+  const product = ref('vial')
+  watch(message, table => {
+    product.value = table?.shuttles.find(({ unit, product }) => unit && product)?.product ?? product.value
+  }, { immediate: true })
+  const products = computed(() => `${product.value.charAt(0).toUpperCase()}${product.value.slice(1)}s`)
+
   interface Tile { name: string, value: string, unit?: string, note: string, mark?: 'warning' | 'error' }
-  /** Nothing came for so long as three vials take: the line stands. */
+  /** Nothing came for so long as three of them take: the line stands. */
   const stands = computed(() => cycle.value.last !== undefined && now.value - cycle.value.last > Math.max(60, 3 * (cycle.value.every ?? 0)))
 
   const tiles = computed<Tile[]>(() => {
@@ -51,11 +58,11 @@
     const table = message.value
     return [
       every === undefined
-        ? { name: 'Cycle time', value: '–', note: count > 0 ? 'Known from the second vial on' : 'No vial since this view was opened' }
-        : { name: 'Cycle time', value: digits(every, 1), unit: 's a vial', note: stands.value ? `The line stands: the last vial ${ago(now.value - last!)}` : `The last few out of ${at}` },
-      { name: 'Vials', value: String(count), note: last === undefined ? 'Counted while somebody watches' : `${at}: the last ${ago(now.value - last)}` },
+        ? { name: 'Cycle time', value: '–', note: count > 0 ? `Known from the second ${product.value} on` : `No ${product.value} since this view was opened` }
+        : { name: 'Cycle time', value: digits(every, 1), unit: `s a ${product.value}`, note: stands.value ? `The line stands: the last ${product.value} ${ago(now.value - last!)}` : `The last few out of ${at}` },
+      { name: products.value, value: String(count), note: last === undefined ? 'Counted while somebody watches' : `${at}: the last ${ago(now.value - last)}` },
       slowest.value
-        ? { name: 'Slowest step', value: digits(slowest.value.seconds, 1), unit: 's a vial', note: slowest.value.shared > 1 ? `${slowest.value.name}, shared by ${slowest.value.shared}` : slowest.value.name }
+        ? { name: 'Slowest step', value: digits(slowest.value.seconds, 1), unit: `s a ${product.value}`, note: slowest.value.shared > 1 ? `${slowest.value.name}, shared by ${slowest.value.shared}` : slowest.value.name }
         : { name: 'Slowest step', value: '–', note: 'No step seen yet' },
       { name: 'Modules in Execute', value: `${ready.length} of ${modules.value.length}`, note: modules.value.filter(module => !ready.includes(module)).map(({ name, state }) => `${name} ${state.toLowerCase()}`).join(', ') || 'All of them' },
       { name: 'Need a look', value: String(look.length), note: look.map(({ name }) => name).join(', ') || 'Nothing', ...(look.length > 0 && { mark: 'warning' as const }) },

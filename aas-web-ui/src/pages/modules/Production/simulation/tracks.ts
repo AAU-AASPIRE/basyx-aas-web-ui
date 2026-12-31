@@ -156,6 +156,8 @@ export function createTracks (clock = () => performance.now() / 1000) {
     axis: (aas: string, now = clock()) => feeds.get(aas)?.at('axis', now)?.[0],
     /** The six joints' angles, degrees, as the robot has them. */
     joints: (module: string, now = clock()) => feeds.get(`robot ${module}`)?.at('axes', now),
+    /** Whether the picture of a robot moves, by its joints. */
+    robotMoves: (module: string, now = clock()) => now - (feeds.get(`robot ${module}`)?.moved() ?? -Infinity) < 2 * BEHIND,
     /** Where a robot's hand is in its step, for one whose joints nobody tells; nothing before its first step seen. */
     hand: (aas: string, now = clock()) => {
       const step = steps.get(aas)
