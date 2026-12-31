@@ -61,7 +61,7 @@
       </div>
 
       <div v-show="!flat" class="legend text-body-small">
-        <template v-if="!shadowing">
+        <template v-if="!shadowing && showMessages">
           <span class="key"><i :style="{ background: MESSAGE_COLORS.asks }" />asks and quotes</span>
           <span class="key"><i :style="{ background: MESSAGE_COLORS.does }" />books, orders, done</span>
         </template>

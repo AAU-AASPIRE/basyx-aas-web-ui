@@ -824,7 +824,7 @@ function createSimulation () {
 
   // The player ---------------------------------------------------------------------------------------------------------------
 
-  const showMessages = ref(true)
+  const showMessages = ref(false) // the dots distract from the line: shown when asked for
   /** What is shown: the live run while there is one, else the one played. */
   const log = computed(() => live.run.value?.log ?? played.value?.log)
   const span = computed(() => live.run.value?.log ? live.run.value.t : played.value?.span ?? 0)

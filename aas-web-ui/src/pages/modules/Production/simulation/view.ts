@@ -345,7 +345,7 @@ export async function createView (host: HTMLElement, overlay: HTMLElement, on: V
     dots.setColorAt(i, colors.asks)
   }
   let nextDot = 0
-  let showMessages = true
+  let showMessages = false
   let speed = 1
 
   function deskOf (id: string, { log }: Played): Point | undefined {
